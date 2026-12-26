@@ -24,5 +24,5 @@ WORKDIR app
 
 COPY --from=builder /app/publish ./
 
-EXPOSE 1234 1237
+EXPOSE 1334 1337
 ENTRYPOINT ["dotnet", "AAEmu.Login.dll"]

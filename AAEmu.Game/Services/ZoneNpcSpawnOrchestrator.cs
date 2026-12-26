@@ -1,3 +1,4 @@
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.World;
 
@@ -20,12 +21,17 @@ public sealed class ZoneNpcSpawnOrchestrator
     private readonly Dictionary<uint, NpcSpawner> _bySid = [];
     private readonly Dictionary<uint, List<NpcSpawner>> _byZone = [];
     private readonly HashSet<uint> _populatedZones = [];
+    private readonly Dictionary<uint, DateTime> _visitedAt = [];
+    private readonly HashSet<uint> _emptiedZones = []; // Populated zones whose monsters left the world as nobody was there
     private readonly Queue<QueuedSpawn> _queue = new();
     private readonly Dictionary<uint, int> _pendingBySid = [];
     private readonly Lock _queueLock = new();
     private readonly Dictionary<uint, int> _stalledAttempts = [];
     private readonly Dictionary<uint, DateTime> _stallWarnUtc = [];
     private bool _populatedAtLoad;
+
+    /// <summary>Distance in meters around a placement in which the map has to be loaded, some placements are areas</summary>
+    private const float MapRange = 64f;
     private int _scheduleTicks;
 
     public ZoneNpcSpawnOrchestrator(WorldInstance world) => _world = world;
@@ -110,6 +116,8 @@ public sealed class ZoneNpcSpawnOrchestrator
     {
         lock (_queueLock)
         {
+            _visitedAt[zoneKey] = DateTime.UtcNow;
+            _emptiedZones.Remove(zoneKey); // The next look at the schedules fills its places again
             if (!_populatedZones.Add(zoneKey))
                 return false;
         }
@@ -127,6 +135,56 @@ public sealed class ZoneNpcSpawnOrchestrator
         Logger.Info("Zone npc spawn: zone {0} activated — {1} placements, {2} slots queued", zoneKey, placements.Count,
             queued);
         return true;
+    }
+
+    /// <summary>
+    /// Takes the monsters of zones out of the world that nobody has been in for a while. With bots everywhere all zones
+    /// of the world would stay filled otherwise. They come back when somebody enters the zone, killed ones not before their time.
+    /// </summary>
+    /// <param name="emptySince">Zones that had somebody in them after this time are left alone</param>
+    /// <param name="most">The rest waits for the next call once this many have left</param>
+    /// <returns>How many left the world</returns>
+    public int UnloadEmptyZones(DateTime emptySince, int most)
+    {
+        List<uint> unvisited;
+        lock (_queueLock)
+            unvisited = _populatedZones.Where(zoneKey => _visitedAt.TryGetValue(zoneKey, out var visited) && visited < emptySince).ToList();
+
+        var unloaded = 0;
+        foreach (var zoneKey in unvisited)
+        {
+            if (!_byZone.TryGetValue(zoneKey, out var placements))
+                continue;
+
+            // Somebody just across the border sees the monsters too
+            var isSeen = placements.Exists(spawner => spawner.IsSeenByPlayers());
+            lock (_queueLock)
+            {
+                if (isSeen)
+                {
+                    _visitedAt[zoneKey] = DateTime.UtcNow;
+                    _emptiedZones.Remove(zoneKey);
+                    continue;
+                }
+
+                _emptiedZones.Add(zoneKey);
+            }
+
+            foreach (var spawner in placements)
+            {
+                unloaded += spawner.Unload();
+                if (unloaded >= most)
+                    return unloaded;
+            }
+        }
+
+        return unloaded;
+    }
+
+    private bool IsEmptied(NpcSpawner spawner)
+    {
+        lock (_queueLock)
+            return _emptiedZones.Contains(spawner.Position?.ZoneId ?? 0);
     }
 
     private int EnqueuePlacement(NpcSpawner spawner)
@@ -177,7 +235,8 @@ public sealed class ZoneNpcSpawnOrchestrator
         if (!ZoneNpcSpawnRules.MinPopulationEnabled || spawner.Template is not { } template)
             return;
 
-        var min = (int)Math.Max(1, template.MinPopulation);
+        // Nearly all placements have no minimum. Treated as one, every monster and boss was back a moment after its death.
+        var min = (int)template.MinPopulation;
         if (GetLiveCount(spawner) >= min)
             return;
 
@@ -224,7 +283,8 @@ public sealed class ZoneNpcSpawnOrchestrator
                 continue;
             }
 
-            if (!spawner.IsSpawningScheduleEnabled())
+            // Nobody is in the zone, or the map under the place is still being read
+            if (!spawner.IsSpawningScheduleEnabled() || IsEmptied(spawner) || !IsMapReady(spawner))
             {
                 QueuePush(item);
                 continue;
@@ -246,6 +306,12 @@ public sealed class ZoneNpcSpawnOrchestrator
                 RequeueStalled(spawner, item);
             }
         }
+    }
+
+    private bool IsMapReady(NpcSpawner spawner)
+    {
+        return !AppConfiguration.Instance.HeightMapsEnable || spawner.Position == null ||
+               _world.Template.LoadAhead(spawner.Position.AsPositionVector(), MapRange);
     }
 
     /// <summary>
@@ -288,7 +354,7 @@ public sealed class ZoneNpcSpawnOrchestrator
         foreach (var spawner in _placements)
         {
             lock (_queueLock)
-                zonePopulated = _populatedZones.Contains(spawner.Position?.ZoneId ?? 0);
+                zonePopulated = _populatedZones.Contains(spawner.Position?.ZoneId ?? 0) && !_emptiedZones.Contains(spawner.Position?.ZoneId ?? 0);
             if (!zonePopulated)
                 continue;
 

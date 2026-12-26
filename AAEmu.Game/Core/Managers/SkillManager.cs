@@ -153,6 +153,14 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
         return true;
     }
 
+    /// <summary>
+    /// Every skill template, used by the player bots to find what a skill tree can learn
+    /// </summary>
+    public IReadOnlyCollection<SkillTemplate> GetSkillTemplates()
+    {
+        return _skills.Values;
+    }
+
     public List<DefaultSkill> GetDefaultSkills()
     {
         return [.. _defaultSkills.Values];
@@ -225,9 +233,12 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
         return null;
     }
 
+    // Handed out for everything without tags, nobody may add to it
+    private static readonly List<uint> s_noIds = [];
+
     public List<uint> GetBuffTags(uint buffId)
     {
-        return _buffTags.TryGetValue(buffId, out var tags) ? tags : [];
+        return _buffTags.TryGetValue(buffId, out var tags) ? tags : s_noIds;
     }
 
     public List<uint> GetBuffsByTagId(uint tagId)
@@ -237,18 +248,20 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
 
     public List<uint> GetSkillTags(uint skillId)
     {
-        return _skillTags.TryGetValue(skillId, out var tags) ? tags : [];
+        return _skillTags.TryGetValue(skillId, out var tags) ? tags : s_noIds;
     }
 
     public List<uint> GetSkillsByTag(uint tagId)
     {
-        return _taggedSkills.TryGetValue(tagId, out var tag) ? tag : [];
+        return _taggedSkills.TryGetValue(tagId, out var tag) ? tag : s_noIds;
     }
 
     public PassiveBuffTemplate GetPassiveBuffTemplate(uint id)
     {
         return _passiveBuffs.GetValueOrDefault(id);
     }
+
+    public IReadOnlyCollection<PassiveBuffTemplate> GetPassiveBuffTemplates() => _passiveBuffs.Values;
 
     public List<SkillModifier> GetModifiersByOwnerId(uint id)
     {
@@ -299,6 +312,8 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
     public Skill GetNpSkillTemplate(NpcSkill npcSkill)
     {
         var skillTemplate = GetSkillTemplate(npcSkill.SkillId);
+        if (skillTemplate == null)
+            return null;
 
         // Temporary condition to filter for dungeon OnCombat skills.
         if (npcSkill.SkillUseCondition == SkillUseConditionKind.InCombat)
@@ -309,7 +324,7 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
             }
         }
 
-        return skillTemplate != null ? new Skill(skillTemplate) : null;
+        return new Skill(skillTemplate);
     }
 
     public void Load()

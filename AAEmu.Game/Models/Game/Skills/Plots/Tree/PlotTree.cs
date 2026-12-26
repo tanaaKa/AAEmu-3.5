@@ -87,8 +87,8 @@ public class PlotTree(uint plotId)
                         continue;
                     }
 
-                    if (ReadsCombatResult(node.Event))
-                        FlushExecutionQueue(executeQueue, state);
+                    if (executeQueue.Count > 0 && ReadsEarlierEffects(node.Event))
+                        await FlushExecutionQueueAsync(executeQueue, state).ConfigureAwait(false);
                     state.CastingUsePercent = castingUsePercent;
                     item.targetInfo.UpdateTargetInfo(node.Event, state);
 
@@ -125,24 +125,26 @@ public class PlotTree(uint plotId)
                 else
                 {
                     queue.Enqueue(item);
-                    FlushExecutionQueue(executeQueue, state);
+                    await FlushExecutionQueueAsync(executeQueue, state).ConfigureAwait(false);
                 }
 
-                if (queue.Count > 0)
+                if (queue.Count > 0 && TimeUntilNext(queue) > 0)
                 {
-                    var delay = (int)queue.Min(o => (o.timestamp - DateTime.UtcNow).TotalMilliseconds);
-                    delay = Math.Max(delay, 0);
-
-                    // await Task.Delay(delay).ConfigureAwait(false);
+                    // What the events so far do must not wait for the next one
+                    await FlushExecutionQueueAsync(executeQueue, state).ConfigureAwait(false);
+                    var delay = TimeUntilNext(queue);
+                    // The end of a cast that was let go early may stand behind other events in the queue
+                    if (state.IsCastReleased)
+                        delay = Math.Min(delay, 15);
                     if (delay > 0)
-                        await Task.Delay(15).ConfigureAwait(false);
+                        await state.WaitAsync(delay).ConfigureAwait(false);
                 }
 
                 if (nodeWatch.ElapsedMilliseconds > 100)
                     Logger.Trace($"Event:{node.Event.Id} Took {nodeWatch.ElapsedMilliseconds} to finish.");
             }
 
-            FlushExecutionQueue(executeQueue, state);
+            await FlushExecutionQueueAsync(executeQueue, state).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -152,6 +154,13 @@ public class PlotTree(uint plotId)
         DoPlotEnd(state);
         Logger.Trace($"Tree with ID {PlotId} has finished executing took {treeWatch.ElapsedMilliseconds}ms");
     }
+
+    private static int TimeUntilNext(Queue<(PlotNode node, DateTime timestamp, PlotTargetInfo targetInfo, int? castingUsePercent)> queue)
+    {
+        var now = DateTime.UtcNow;
+        return (int)Math.Ceiling(queue.Min(item => (item.timestamp - now).TotalMilliseconds));
+    }
+
     private static void ScheduleChild(PlotNode child, PlotState state, PlotTargetInfo targetInfo, int? castingUsePercent,
         DateTime now, long nowMs, Queue<(PlotNode node, DateTime timestamp, PlotTargetInfo targetInfo, int? castingUsePercent)> queue)
     {
@@ -233,17 +242,21 @@ public class PlotTree(uint plotId)
             //Logger.Debug($"Plot {PlotId}: No channeling node to transition to.");
         }
     }
-    private static bool ReadsCombatResult(PlotEventTemplate plotEvent)
+    /// <summary>
+    /// Says whether an event asks for something that the effects of the events before it set.
+    /// Those effects are queued, and a variable that a die was rolled into still read as 0 without running them first.
+    /// </summary>
+    private static bool ReadsEarlierEffects(PlotEventTemplate plotEvent)
     {
         foreach (var condition in plotEvent.Conditions)
         {
-            if (condition.Condition?.Kind == PlotConditionType.CombatDiceResult)
+            if (condition.Condition?.Kind is PlotConditionType.CombatDiceResult or PlotConditionType.Variable)
                 return true;
         }
         return false;
     }
 
-    private static void FlushExecutionQueue(Queue<(PlotNode node, PlotTargetInfo targetInfo, int? castingUsePercent)> executeQueue, PlotState state)
+    private static async Task FlushExecutionQueueAsync(Queue<(PlotNode node, PlotTargetInfo targetInfo, int? castingUsePercent)> executeQueue, PlotState state)
     {
 
         var packets = new CompressedGamePackets();
@@ -251,7 +264,9 @@ public class PlotTree(uint plotId)
         {
             var item = executeQueue.Dequeue();
             state.CastingUsePercent = item.castingUsePercent;
-            item.node.Execute(state, item.targetInfo, packets);
+            var wait = item.node.Execute(state, item.targetInfo, packets);
+            if (wait > 0)
+                await Task.Delay(wait).ConfigureAwait(false);
         }
 
         if (packets.Packets.Count > 0)

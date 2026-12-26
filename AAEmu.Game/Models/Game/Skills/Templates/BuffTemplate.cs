@@ -5,6 +5,7 @@ using AAEmu.Game.Core.Packets;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills.Buffs;
 using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.Utils;
@@ -400,7 +401,6 @@ public class BuffTemplate
     internal void ApplyBonuses(BaseUnit owner, Buff buff)
     {
         RemoveBonuses(owner, buff);
-
         foreach (var template in Bonuses)
         {
             var value = (template.Value + template.LinearLevelBonus * (buff.AbLevel / 100f)) * Math.Max(1, buff.Stack);
@@ -459,15 +459,33 @@ public class BuffTemplate
                 as SkillControllerTemplate;
             if (scTemplate != null)
             {
-                // Bubbletrap-style buffs set Gliding=true but leave GlidingLiftHeight=0
-                // in the DB, which would make the controller resolve to pull mode.
-                // Default to 5m lift so the controller actually enters lift mode.
-                var effectiveLiftHeight = GlidingLiftHeight > 0f ? GlidingLiftHeight
-                    : (Gliding ? 5f : 0f);
+                float effectiveLiftHeight;
+                float effectiveLiftSpeed;
+                float effectiveLiftDuration;
+                if (scTemplate.KindId == (uint)SkillControllers.SkillControllerKind.Floating && scTemplate.Value[0] > 0)
+                {
+                    // Floating controllers have the height and speed of the launch in millimeters in their first two values.
+                    // The lift columns of these buffs are the glider defaults, which drop the target after half a second.
+                    effectiveLiftHeight = scTemplate.Value[0] / 1000f;
+                    effectiveLiftSpeed = scTemplate.Value[1] > 0
+                        ? scTemplate.Value[1] / 1000f
+                        : (GlidingLiftSpeed > 0f ? GlidingLiftSpeed : 3f);
+                    effectiveLiftDuration = Math.Max(0, GetDuration(buff.AbLevel)) / 1000f;
+                }
+                else
+                {
+                    // Bubbletrap-style buffs set Gliding=true but leave GlidingLiftHeight=0
+                    // in the DB, which would make the controller resolve to pull mode.
+                    // Default to 5m lift so the controller actually enters lift mode.
+                    effectiveLiftHeight = GlidingLiftHeight > 0f ? GlidingLiftHeight
+                        : (Gliding ? 5f : 0f);
+                    effectiveLiftSpeed = GlidingLiftSpeed;
+                    effectiveLiftDuration = GlidingLiftDuration;
+                }
                 Logger.Debug("BuffTemplate.Start: buff {0} creating SC sc_id={1} kind={2} for owner={3} caster={4} psychoSpeed={5} liftH={6}",
                     Id, SkillControllerId, scTemplate.KindId, owner.ObjId, caster.ObjId, PsychokinesisSpeed, effectiveLiftHeight);
                 var sc = SkillControllers.SkillController.CreateSkillController(scTemplate, owner, caster,
-                    PsychokinesisSpeed, effectiveLiftHeight, GlidingLiftSpeed, GlidingLiftDuration);
+                    PsychokinesisSpeed, effectiveLiftHeight, effectiveLiftSpeed, effectiveLiftDuration);
 #pragma warning disable CA1508 // Factory can return null for unimplemented controller kinds
                 if (sc is not null)
 #pragma warning restore CA1508
@@ -485,7 +503,7 @@ public class BuffTemplate
             }
             else
             {
-                Logger.Warn("BuffTemplate.Start: buff {0} SC template not found for sc_id={1}", Id, SkillControllerId);
+                Logger.Debug("BuffTemplate.Start: buff {0} SC template not found for sc_id={1}", Id, SkillControllerId);
             }
         }
         // Gliding/Bubbletrap fallback: buffs that set Gliding=true (sometimes

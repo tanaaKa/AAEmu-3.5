@@ -40,10 +40,12 @@ public class GainLootPackItemEffect : EffectTemplate
         // TODO: Find the related ActAbility
         var actAbility = ActabilityType.None;
 
-        if (!ConsumeSourceItem && ConsumeCount == 0)
+        if (!ConsumeSourceItem && (ConsumeCount == 0 || casterObj is not SkillItem))
         {
             // the tractor collects water
-            character.Inventory.Bag.ConsumeItem(ItemTaskType.ConsumeSkillSource, ConsumeItemId, ConsumeCount, null);
+            if (ConsumeItemId > 0 && ConsumeCount > 0 &&
+                !character.Inventory.Bag.TryConsumeExact(ItemTaskType.ConsumeSkillSource, ConsumeItemId, ConsumeCount))
+                return;
             pack.GiveLootPack(character, actAbility, ItemTaskType.SkillEffectGainItem);
             Logger.Debug($"GainLootPackItemEffect {LootPackId}");
             return;

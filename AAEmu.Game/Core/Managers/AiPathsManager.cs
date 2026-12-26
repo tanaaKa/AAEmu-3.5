@@ -30,7 +30,7 @@ public class AiPathsManager : Singleton<AiPathsManager>, IAiPathsManager
 
     public List<AiPathPoint> LoadAiPathPoints(string aiPathFileName)
     {
-        if (!PathFollowRules.AllowsLegacyDiskPath(aiPathFileName))
+        if (string.IsNullOrWhiteSpace(aiPathFileName))
             return [];
 
         // If cached, return that
@@ -58,11 +58,11 @@ public class AiPathsManager : Singleton<AiPathsManager>, IAiPathsManager
                     var columns = line.Split('|');
                     if (columns.Length != 5)
                         continue;
-                    if (!float.TryParse(columns[1], out var x))
+                    if (!float.TryParse(columns[1], CultureInfo.InvariantCulture, out var x))
                         x = 0f;
-                    if (!float.TryParse(columns[2], out var y))
+                    if (!float.TryParse(columns[2], CultureInfo.InvariantCulture, out var y))
                         y = 0f;
-                    if (!float.TryParse(columns[3], out var z))
+                    if (!float.TryParse(columns[3], CultureInfo.InvariantCulture, out var z))
                         z = 0f;
                     var param = columns[4];
 
@@ -101,7 +101,7 @@ public class AiPathsManager : Singleton<AiPathsManager>, IAiPathsManager
         if (!PathFollowRules.LegacyDiskPathEnabled)
         {
             Logger.Info(
-                "Designer patrol paths from level_design/zone/*/editor/npc.xml (legacy Data/Path disabled; AAEMU_LEGACY_DISK_PATH=1 to enable)");
+                "Designer patrol paths from level_design/zone/*/editor/npc.xml, routes missing there from Data/Path when needed");
             return;
         }
 

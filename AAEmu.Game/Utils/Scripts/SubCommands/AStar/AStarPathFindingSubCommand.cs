@@ -1,6 +1,7 @@
 ﻿using System.Drawing;
 using System.Numerics;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
 
@@ -31,6 +32,14 @@ public class AStarPathFindingSubCommand : SubCommandBase
         if (npc.Ai.PathNode.StartPointPos != Vector3.Zero && npc.Ai.PathNode.EndPointPos != Vector3.Zero)
         {
             npc.Ai.PathNode.ZoneKey = character.Transform.ZoneId;
+            if (AppConfiguration.Instance.World.NavMeshRoutes)
+            {
+                var route = npc.ParentWorld.Template.NavMesh.Find(npc.Ai.PathNode.StartPointPos, npc.Ai.PathNode.EndPointPos, true);
+                npc.Ai.PathNode.FoundPath = new Queue<Vector3>(route.Points);
+                character.SendMessage($"AStar: {route.Kind} route with {route.Points.Count} points");
+                return;
+            }
+
             var resList = npc.Ai.PathNode.FindPath(npc.ParentWorld, npc.Ai.PathNode.StartPointPos, npc.Ai.PathNode.EndPointPos);
             if (resList.Count > 0 && npc.Ai.PathNode.StartPointPos != resList[0]) // Skip the first node in this list if not on it
                 resList.RemoveAt(0);

@@ -4,12 +4,15 @@ using System.Numerics;
 using AAEmu.Game.Models.Game.AI;
 using AAEmu.Game.Models.Game.AI.Utils;
 using AAEmu.Game.Models.Game.AI.v2.Framework;
+using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Utils;
 
 namespace AAEmu.Game.Models.Game.AI.v2.Controls;
 
 public class AiPathHandler(NpcAi aiOwner)
 {
+    private const float MaxGroundDifference = 2f;
+
     public NpcAi Owner { get; } = aiOwner;
 
     /// <summary>
@@ -39,6 +42,90 @@ public class AiPathHandler(NpcAi aiOwner)
     public Vector3 TargetPosition { get; set; } = Vector3.Zero;
 
     /// <summary>
+    /// Walks a route now instead of whatever was left of the one before. The speed and the stance are set by whoever loads the route.
+    /// </summary>
+    /// <param name="points">The points of the route</param>
+    /// <param name="endAction">What to do at the end</param>
+    /// <param name="loop">True to walk the route again and again</param>
+    public void StartRoute(List<AiPathPoint> points, AiPathPointAction endAction, bool loop)
+    {
+        var route = new Queue<AiPathPoint>();
+        var first = GetFirstPoint(points, Owner.Owner.Transform.World.Position);
+        for (var i = 0; i < points.Count; i++)
+        {
+            // Settings such as the speed count even when they stand before the first point
+            if (i >= first || points[i].Position.Equals(Vector3.Zero))
+                route.Enqueue(points[i]);
+        }
+
+        if (endAction != AiPathPointAction.None)
+            route.Enqueue(new AiPathPoint { Position = Vector3.Zero, Action = endAction, Param = string.Empty });
+
+        if (loop)
+        {
+            AiPathPoints = [new AiPathPoint { Position = Vector3.Zero, Action = AiPathPointAction.EnableLoop, Param = string.Empty }, .. points];
+            AiPathLooping = true;
+        }
+
+        TargetPosition = Vector3.Zero;
+        AiPathPointsRemaining = route;
+    }
+
+    /// <summary>
+    /// Finds the point at which somebody joins a route without walking back
+    /// </summary>
+    /// <param name="points">The points of the route</param>
+    /// <param name="position">Where the walker stands</param>
+    /// <returns>Index of the point to walk to first</returns>
+    public static int GetFirstPoint(List<AiPathPoint> points, Vector3 position)
+    {
+        var first = 0;
+        var nearest = float.MaxValue;
+        var last = -1;
+        for (var i = 0; i < points.Count; i++)
+        {
+            var to = points[i].Position;
+            if (to.Equals(Vector3.Zero))
+                continue;
+
+            if (last < 0)
+            {
+                first = i;
+                nearest = (to - position).Length();
+                last = i;
+                continue;
+            }
+
+            var from = points[last].Position;
+            var leg = to - from;
+            var length = leg.LengthSquared();
+            var part = length > 0f ? Math.Clamp(Vector3.Dot(position - from, leg) / length, 0f, 1f) : 1f;
+            var distance = (from + leg * part - position).Length();
+            if (distance < nearest)
+            {
+                nearest = distance;
+                first = part > 0f ? i : last;
+            }
+
+            last = i;
+        }
+
+        return first;
+    }
+
+    /// <summary>
+    /// Checks if a point of a route is reached. The ground may be a bit higher or lower than the point.
+    /// </summary>
+    /// <param name="position">Where the walker stands</param>
+    /// <param name="target">The point</param>
+    /// <param name="range">How near is near enough</param>
+    /// <returns></returns>
+    public static bool HasArrived(Vector3 position, Vector3 target, float range)
+    {
+        return MathUtil.CalculateDistance(target, position) < range && Math.Abs(target.Z - position.Z) < range + MaxGroundDifference;
+    }
+
+    /// <summary>
     /// Does path movement and dequeuing as needed
     /// </summary>
     /// <param name="delta"></param>
@@ -55,15 +142,14 @@ public class AiPathHandler(NpcAi aiOwner)
 
         // Are we there yet?
         var arrival = MathF.Max(Owner.Owner.Template.Scale, PathFollowRules.PatrolWaypointArrivalMetres);
-        if (TargetPosition != Vector3.Zero && MathUtil.CalculateDistance(TargetPosition, Owner.Owner.Transform.World.Position, true) < arrival)
+        if (TargetPosition != Vector3.Zero && HasArrived(Owner.Owner.Transform.World.Position, TargetPosition, arrival))
         {
             TargetPosition = Vector3.Zero;
         }
 
         // No current target? Set it!
-        if (TargetPosition == Vector3.Zero && AiPathPointsRemaining.Count > 0)
+        if (TargetPosition == Vector3.Zero && AiPathPointsRemaining.TryDequeue(out var nextPos))
         {
-            var nextPos = AiPathPointsRemaining.Dequeue();
             switch (nextPos.Action)
             {
                 case AiPathPointAction.None:
@@ -84,6 +170,9 @@ public class AiPathHandler(NpcAi aiOwner)
                     break;
                 case AiPathPointAction.ReturnToCommandSet:
                     Owner.GoToRunCommandSet();
+                    return true;
+                case AiPathPointAction.Despawn:
+                    RemoveOwner(Owner.Owner);
                     return true;
                 default:
                     throw new NotSupportedException($"Not supported nextPos.Action value: {nextPos.Action}");
@@ -109,7 +198,7 @@ public class AiPathHandler(NpcAi aiOwner)
             }
 
             var moveSpeed = (double)PathFollowRules.LegMetresPerSecond(Owner, AiPathSpeed);
-            moveSpeed *= delta.Milliseconds / 1000.0;
+            moveSpeed *= Math.Min(delta.TotalSeconds, 1.0);
             Owner.Owner.MoveTowards(TargetPosition, (float)moveSpeed, AiPathActorFlags);
 
             // Move the idle "home" location along with the path, so it doesn't immediately trigger a return to home state when going into combat
@@ -117,6 +206,23 @@ public class AiPathHandler(NpcAi aiOwner)
         }
 
         return HasUnhandledPathMovementData();
+    }
+
+    /// <summary>
+    /// Takes an NPC out of the world, a new one comes to its place after the usual time
+    /// </summary>
+    public static void RemoveOwner(Npc npc)
+    {
+        npc.Buffs.RemoveAllEffects();
+        if (npc.Spawner == null)
+        {
+            npc.Delete();
+            return;
+        }
+
+        // The first call takes the NPC off the list of its spawner, a new one never came without it
+        npc.DoDespawn(npc);
+        npc.Spawner.DespawnWithRespawn(npc);
     }
 
     public bool HasUnhandledPathMovementData()

@@ -4,12 +4,12 @@
     "SecretKey": "test",
     "Network": {
         "Host": "*",
-        "Port": 1239,
+        "Port": 1339,
         "NumConnections": 10
     },
     "StreamNetwork": {
         "Host": "*",
-        "Port": 1250
+        "Port": 1350
     },
     "LoginNetwork": {
         "Host": "%login_host%",
@@ -21,7 +21,7 @@
             "Port": "%db_port%",
             "User": "%db_user%",
             "Password": "%db_password%",
-            "Database": "aaemu_game"
+            "Database": "aaemu_game_35aac"
         }
     },
     "ClientData": {

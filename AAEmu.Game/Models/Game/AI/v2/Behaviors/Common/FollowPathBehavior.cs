@@ -79,12 +79,19 @@ public class FollowPathBehavior : BaseCombatBehavior
             return;
         }
 
-        if (!Ai.PathHandler.RunCurrentPath(delta))
+        var unfinished = Ai.PathHandler.RunCurrentPath(delta);
+
+        // The end of a route can remove the NPC or go on with its commands
+        if (Ai.Owner == null || Ai.GetCurrentBehavior() != this)
+            return;
+
+        if (!unfinished)
         {
             if (Ai.PathHandler.HasPathMovementData())
                 Ai.GoToDefaultBehavior();
             else
                 Ai.GoToIdle();
+            return;
         }
 
         if (Ai.PathHandler.TargetPosition == Vector3.Zero && Ai.PathHandler.AiPathPoints.Count <= 0

@@ -19,6 +19,11 @@ public class PublicFarmManager(ITaskManager taskManager, IWorldManager worldMana
 
     private Dictionary<uint, FarmType> _farmZones;
 
+    /// <summary>
+    /// Sub zones that are public farms, and what kind of farm each is
+    /// </summary>
+    public IReadOnlyDictionary<uint, FarmType> FarmZones => _farmZones;
+
     public void Initialize()
     {
         Logger.Info("Initialising Public Farm Manager...");
@@ -41,8 +46,7 @@ public class PublicFarmManager(ITaskManager taskManager, IWorldManager worldMana
         foreach (var doodad in world.SpawnManager?.GetAllPlayerDoodads() ?? [])
         {
             if (doodad.FarmType == FarmType.Invalid) { continue; }
-            var guardTime = CommonFarmGameData.Instance.GetDoodadGuardTime(doodad.Template.GroupId);
-            if (DateTime.UtcNow < doodad.PlantTime.AddSeconds(guardTime)) { continue; }
+            if (IsProtected(doodad)) { continue; }
 
             // defense time is up
             doodad.OwnerId = 0;
@@ -124,12 +128,23 @@ public class PublicFarmManager(ITaskManager taskManager, IWorldManager worldMana
         return list;
     }
 
+    /// <summary>
+    /// How long a plant on a public farm belongs to its planter when its group has no time of its own
+    /// </summary>
+    private static readonly TimeSpan s_defaultGuardTime = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// Checks if a plant on a public farm still belongs to its planter
+    /// </summary>
     public static bool IsProtected(Doodad doodad)
     {
-        var guardTime = CommonFarmGameData.Instance.GetDoodadGuardTime(doodad.Template.GroupId);
-        var protectionTime = doodad.PlantTime.AddSeconds(guardTime);
+        return IsProtected(doodad, DateTime.UtcNow);
+    }
 
-        return doodad.PlantTime < protectionTime;
+    internal static bool IsProtected(Doodad doodad, DateTime now)
+    {
+        var guardTime = CommonFarmGameData.Instance.GetDoodadGuardTime(doodad.Template.GroupId);
+        return now < doodad.PlantTime + (guardTime > 0 ? TimeSpan.FromSeconds(guardTime) : s_defaultGuardTime);
     }
 
     public void Load()

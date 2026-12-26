@@ -100,7 +100,7 @@ public class Inventory
         // Wipe inventory (don't use Wipe() here)
         foreach (var container in _itemContainers)
         {
-            container.Value.Items.Clear();
+            container.Value.Items = [];
             container.Value.UpdateFreeSlotCount();
         }
 
@@ -806,8 +806,8 @@ public class Inventory
                 itemTasks.Add(new ItemMove(fromType, fromSlot, fromItemId, toType, toSlot, toItemId));
                 if (targetContainer != sourceContainer)
                 {
-                    sourceContainer.Items.Add(itemInTargetSlot);
-                    targetContainer.Items.Remove(itemInTargetSlot);
+                    sourceContainer.PutIn(itemInTargetSlot);
+                    targetContainer.TakeOut(itemInTargetSlot);
                     itemInTargetSlot.HoldingContainer = sourceContainer;
                     sourceContainer.UpdateFreeSlotCount();
                     targetContainer.UpdateFreeSlotCount();
@@ -821,7 +821,7 @@ public class Inventory
                 ni.Slot = toSlot;
                 ni.HoldingContainer = targetContainer;
                 ni.OwnerId = targetContainer.OwnerId;
-                targetContainer.Items.Add(ni);
+                targetContainer.PutIn(ni);
                 targetContainer.OnEnterContainer(ni, sourceContainer, fromSlot);
                 itemTasks.Add(new ItemAdd(ni));
                 if (targetContainer != sourceContainer)
@@ -835,8 +835,8 @@ public class Inventory
                 // itemTasks.Add(new ItemMove(fromType, fromSlot, fromItem.Id, toType, toSlot, toItemId));
                 if (targetContainer != sourceContainer)
                 {
-                    sourceContainer.Items.Remove(fromItem);
-                    targetContainer.Items.Add(fromItem);
+                    sourceContainer.TakeOut(fromItem);
+                    targetContainer.PutIn(fromItem);
                     fromItem.HoldingContainer = targetContainer;
                     fromItem.OwnerId = targetContainer.OwnerId;
                     sourceContainer.UpdateFreeSlotCount();
@@ -869,8 +869,8 @@ public class Inventory
                 fromItem.Slot = toSlot;
                 if (sourceContainer != targetContainer)
                 {
-                    sourceContainer.Items.Remove(fromItem);
-                    targetContainer.Items.Add(fromItem);
+                    sourceContainer.TakeOut(fromItem);
+                    targetContainer.PutIn(fromItem);
                     fromItem.HoldingContainer = targetContainer;
                     fromItem.OwnerId = targetContainer.OwnerId;
                     targetContainer.UpdateFreeSlotCount();
@@ -879,8 +879,8 @@ public class Inventory
                 itemInTargetSlot.Slot = fromSlot;
                 if (sourceContainer != targetContainer)
                 {
-                    targetContainer.Items.Remove(itemInTargetSlot);
-                    sourceContainer.Items.Add(itemInTargetSlot);
+                    targetContainer.TakeOut(itemInTargetSlot);
+                    sourceContainer.PutIn(itemInTargetSlot);
                     itemInTargetSlot.HoldingContainer = sourceContainer;
                     itemInTargetSlot.OwnerId = sourceContainer.OwnerId;
                     sourceContainer.UpdateFreeSlotCount();

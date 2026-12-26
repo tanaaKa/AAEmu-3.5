@@ -373,10 +373,11 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
 
     public Item Create(uint templateId, int count, byte grade, bool generateId = true)
     {
-        var id = generateId ? Instance.GetNewId() : 0u;
         var template = GetTemplate(templateId);
         if (template == null)
             return null;
+
+        var id = generateId ? Instance.GetNewId() : 0u;
 
         Item item;
         try
@@ -405,7 +406,12 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         item.CreateTime = DateTime.UtcNow;
         if (generateId)
         {
-            if (!_allItems.TryAdd(item.Id, item))
+            bool added;
+            lock (_allItems)
+            {
+                added = _allItems.TryAdd(item.Id, item);
+            }
+            if (!added)
             {
                 Logger.Error($"Failed to load item with ID {item.Id}, possible duplicate entries!");
                 return null;
@@ -419,7 +425,12 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (!_allItems.TryAdd(item.Id, item))
+        bool added;
+        lock (_allItems)
+        {
+            added = _allItems.TryAdd(item.Id, item);
+        }
+        if (!added)
         {
             Logger.Error($"Failed to load item with ID {item.Id}, possible duplicate entries!");
             return false;
@@ -1595,7 +1606,10 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
 
     public Item GetItemByItemId(ulong itemId)
     {
-        return _allItems.GetValueOrDefault(itemId);
+        lock (_allItems)
+        {
+            return _allItems.GetValueOrDefault(itemId);
+        }
     }
 
     public (int, int, int) Save(MySqlConnection connection, MySqlTransaction transaction)
@@ -1637,43 +1651,47 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
             command.Connection = connection;
             command.Transaction = transaction;
 
+            // A copy here too, mounts and logins ask for containers all the time
+            ItemContainer[] containersToSave;
             lock (_allPersistentContainers)
             {
-                foreach (var (_, c) in _allPersistentContainers)
+                containersToSave = _allPersistentContainers.Values.Where(c => c.IsDirty).ToArray();
+            }
+
+            foreach (var c in containersToSave)
+            {
+                if (c.ContainerType == SlotType.None)
+                    continue; // Skip the BuyBack container
+
+                if (c.ContainerId <= 0)
+                    continue;
+
+                if (c.IsDirty == false)
+                    continue;
+
+                command.CommandText = "REPLACE INTO item_containers (" +
+                                      "`container_id`,`container_type`,`slot_type`,`container_size`,`owner_id`,`mate_id`" +
+                                      ") VALUES ( " +
+                                      "@container_id, @container_type, @slot_type, @container_size, @owner_id, @mate_id" +
+                                      ")";
+
+                command.Parameters.Clear();
+                command.Parameters.AddWithValue("@container_id", c.ContainerId);
+                command.Parameters.AddWithValue("@container_type", c.ContainerTypeName());
+                command.Parameters.AddWithValue("@slot_type", (int)c.ContainerType);
+                command.Parameters.AddWithValue("@container_size", c.ContainerSize);
+                command.Parameters.AddWithValue("@owner_id", c.OwnerId);
+                command.Parameters.AddWithValue("@mate_id", c.MateId);
+                try
                 {
-                    if (c.ContainerType == SlotType.None)
-                        continue; // Skip the BuyBack container
-
-                    if (c.ContainerId <= 0)
-                        continue;
-
-                    if (c.IsDirty == false)
-                        continue;
-
-                    command.CommandText = "REPLACE INTO item_containers (" +
-                                          "`container_id`,`container_type`,`slot_type`,`container_size`,`owner_id`,`mate_id`" +
-                                          ") VALUES ( " +
-                                          "@container_id, @container_type, @slot_type, @container_size, @owner_id, @mate_id" +
-                                          ")";
-
-                    command.Parameters.Clear();
-                    command.Parameters.AddWithValue("@container_id", c.ContainerId);
-                    command.Parameters.AddWithValue("@container_type", c.ContainerTypeName());
-                    command.Parameters.AddWithValue("@slot_type", (int)c.ContainerType);
-                    command.Parameters.AddWithValue("@container_size", c.ContainerSize);
-                    command.Parameters.AddWithValue("@owner_id", c.OwnerId);
-                    command.Parameters.AddWithValue("@mate_id", c.MateId);
-                    try
-                    {
-                        var res = command.ExecuteNonQuery();
-                        containerUpdateCount += res;
-                        if (res > 0)
-                            c.IsDirty = false;
-                    }
-                    catch (Exception e)
-                    {
-                        Logger.Error(e);
-                    }
+                    var res = command.ExecuteNonQuery();
+                    containerUpdateCount += res;
+                    if (res > 0)
+                        c.IsDirty = false;
+                }
+                catch (Exception e)
+                {
+                    Logger.Error(e);
                 }
             }
         }
@@ -1683,12 +1701,19 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
             command.Connection = connection;
             command.Transaction = transaction;
 
+            // A copy: items are made and removed all the time, and the registry must not stay locked for the whole save
+            Item[] itemsToSave;
             lock (_allItems)
             {
-                foreach (var (itemId, item) in _allItems)
+                itemsToSave = _allItems.Values.ToArray();
+            }
+
+            {
+                foreach (var item in itemsToSave)
                 {
                     if (item == null)
                         continue;
+                    var itemId = item.Id;
 
                     if (item.SlotType == SlotType.None)
                     {
@@ -2029,7 +2054,7 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                     }
                     else
                     {
-                        Logger.Trace($"Can't find a container for Item {item.Id} ({item.Template.Name}), ContainerId: {containerId}");
+                        Logger.Warn($"Can't find a container for Item {item.Id} ({item.Template.Name}), ContainerId: {containerId}, Owner: {item.OwnerId}, SlotType: {item.SlotType}");
                         // This Item does not have a valid container it can fit in
 
                         if (item.OwnerId > 0)
@@ -2119,6 +2144,20 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
     }
 
     /// <summary>
+    /// Removes the saved row of an item at the next save, the item itself lives on. For items that move into a container that is never saved.
+    /// Buying it back saves it again, a save removes rows before it writes new ones.
+    /// </summary>
+    /// <param name="itemId">itemId whose database row should be removed</param>
+    public void MarkItemForDbDeletion(ulong itemId)
+    {
+        lock (_removedItems)
+        {
+            if (itemId != 0 && !_removedItems.Contains(itemId))
+                _removedItems.Add(itemId);
+        }
+    }
+
+    /// <summary>
     /// Releases a itemId for re-use, will also add it to the removed items list, use instead of itemIdManager.ReleaseId();
     /// </summary>
     /// <param name="itemId">itemId of the item to be freed up</param>
@@ -2141,8 +2180,11 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
     [Obsolete("You can now use directly linked item containers, and no longer need to load them into the character object")]
     public List<Item> LoadPlayerInventory(ICharacter character)
     {
-        var res = (from i in _allItems where i.Value.OwnerId == character.Id select i.Value).ToList();
-        return res;
+        lock (_allItems)
+        {
+            var res = (from i in _allItems where i.Value.OwnerId == character.Id select i.Value).ToList();
+            return res;
+        }
     }
 
     private void OnSkillsLoaded(object sender, EventArgs e)

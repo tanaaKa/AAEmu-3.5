@@ -10,6 +10,7 @@ using static AAEmu.Game.Core.Managers.Bots.Navigation.NavReasons;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.AI;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.Game.Models.Game.World.Navigation;
 using AAEmu.Game.Utils;
 
 namespace AAEmu.Game.Models.Game.AI.AStar;
@@ -112,13 +113,17 @@ public class PathNode
                 return straight;
         }
 
+        // The planner has no data for dungeons, and the search below looks at every node again and again
+        if (AppConfiguration.Instance.World.NavMeshRoutes)
+            return FindMeshRoute(world, start, goal);
+
         // Find the nearest point from the start point in the list of geodata points and start the search from it.
         var posStart = world.Template.GeoData.FindСlosestToTheCurrent(ZoneKey, new Vector3(start.X, start.Y, start.Z));
         if (posStart != null)
-            start = posStart.Pos; // replace it with the nearest point from the geodata
+            start = posStart.Value; // replace it with the nearest point from the geodata
         var posEnd = world.Template.GeoData.FindСlosestToTheCurrent(ZoneKey, new Vector3(goal.X, goal.Y, goal.Z));
         if (posEnd != null)
-            goal = posEnd.Pos;// replace it with the nearest point from the geodata
+            goal = posEnd.Value;// replace it with the nearest point from the geodata
         EndPointPos = goal;
         var rawDistance = Vector3.Distance(start, goal);
 
@@ -129,7 +134,7 @@ public class PathNode
         // Step 2.
         var startNode = new PathNode
         {
-            CurrentTargetPos = posStart?.Pos ?? start,
+            CurrentTargetPos = start,
             Position = start,
             EndPointPos = goal,
             CameFrom = null,
@@ -190,6 +195,21 @@ public class PathNode
         }
         // Step 10.
         return [];
+    }
+
+    /// <summary>
+    /// Searches a route over the triangles and links of the navigation data
+    /// </summary>
+    /// <returns>The route with its start, empty when there is none</returns>
+    private List<Vector3> FindMeshRoute(WorldInstance world, Vector3 start, Vector3 goal)
+    {
+        var route = world.Template.NavMesh.Find(start, goal, true);
+        if (route.Kind is not (NavRouteKind.Straight or NavRouteKind.Complete))
+            return [];
+
+        Position = start;
+        CurrentTargetPos = Vector3.Zero;
+        return [start, .. route.Points];
     }
 
     /// <summary>

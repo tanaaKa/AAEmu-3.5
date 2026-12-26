@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Numerics;
 
 using AAEmu.Commons.IO;
@@ -35,6 +36,16 @@ public class Simulation : Patrol
     }
 
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
+    private static readonly ConcurrentDictionary<string, bool> s_missingPaths = new();
+
+    /// <summary>
+    /// NPCs ask for their path again and again, so each missing one is reported once
+    /// </summary>
+    internal static void WarnMissingPath(string fileName)
+    {
+        if (s_missingPaths.TryAdd(fileName ?? "", true))
+            Logger.Warn($"No path file {fileName}, the NPCs that need it stand still");
+    }
 
     public Character Character { get; set; }
     public Npc Npc { get; set; }
@@ -287,7 +298,7 @@ public class Simulation : Patrol
 
         if (Path.Count == 0)
         {
-            Logger.Warn($"Stop moving... Информация о пути MoveFileName={MoveFileName} отсутствует!");
+            WarnMissingPath(MoveFileName);
             return;
         }
 
@@ -335,7 +346,7 @@ public class Simulation : Patrol
 
         if (Path.Count == 0)
         {
-            Logger.Warn($"Stop moving... Информация о пути MoveFileName={MoveFileName} отсутствует!");
+            WarnMissingPath(MoveFileName);
             return;
         }
 

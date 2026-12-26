@@ -21,17 +21,22 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
     {
         #region LoadClientData
 
-        foreach (var world in worldManager.GetWorlds())
+        // The worlds themselves are created later, only their templates exist by now
+        foreach (var worldTemplate in worldManager.GetAllWorldTemplates())
         {
-            var zonesList = worldManager.GetZoneKeysByWorldId(world.Id);
+            var zonesList = worldManager.GetZoneKeysByWorldId(worldTemplate.Id);
 
             foreach (var zoneKey in zonesList)
             {
-                var zone = zoneManager.GetZoneByKey(zoneKey);
-                var zoneId = zone.Id;
+                if (zoneManager.GetZoneByKey(zoneKey) == null)
+                {
+                    Logger.Debug($"Zone {zoneKey} of {worldTemplate.Name} is not in the database (unused area)");
+                    continue;
+                }
+
                 #region subzone
 
-                var worldLevelDesignDir = Path.Combine("game", "worlds", world.Template.Name, "level_design", "zone", zoneId.ToString(), "client");
+                var worldLevelDesignDir = Path.Combine("game", "worlds", worldTemplate.Name, "level_design", "zone", zoneKey.ToString(), "client");
                 var pathFiles = ClientFileManager.GetFilesInDirectory(worldLevelDesignDir, "subzone_area.xml", true);
 
                 foreach (var pathFileName in pathFiles)
@@ -101,7 +106,7 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
                                         }
                                     }
 
-                                    var worldOrigins = ZoneManager.Instance.GetZoneOriginCell(zoneId);
+                                    var worldOrigins = ZoneManager.Instance.GetZoneOriginCell(zoneKey);
 
                                     var cellOffset = new Point { X = (worldOrigins.X + cellXOffset) * 1024f, Y = (worldOrigins.Y + cellYOffset) * 1024f };
 
@@ -134,10 +139,10 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
                                         }
                                     }
 
-                                    if (!world.Template.SubZones.TryGetValue(zoneId, out var value))
+                                    if (!worldTemplate.SubZones.TryGetValue(zoneKey, out var value))
                                     {
                                         value = [];
-                                        world.Template.SubZones.Add(zoneId, value);
+                                        worldTemplate.SubZones.Add(zoneKey, value);
                                     }
 
                                     value.Add(template);
@@ -151,7 +156,7 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
 
                 #region housing_area
 
-                worldLevelDesignDir = Path.Combine("game", "worlds", world.Template.Name, "level_design", "zone", zoneId.ToString(), "client");
+                worldLevelDesignDir = Path.Combine("game", "worlds", worldTemplate.Name, "level_design", "zone", zoneKey.ToString(), "client");
                 pathFiles = ClientFileManager.GetFilesInDirectory(worldLevelDesignDir, "housing_area.xml", true);
 
                 foreach (var pathFileName in pathFiles)
@@ -223,7 +228,7 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
                                         }
                                     }
 
-                                    var worldOrigins = ZoneManager.Instance.GetZoneOriginCell(zoneId);
+                                    var worldOrigins = ZoneManager.Instance.GetZoneOriginCell(zoneKey);
 
                                     var cellOffset = new Point { X = (worldOrigins.X + cellXOffset) * 1024f, Y = (worldOrigins.Y + cellYOffset) * 1024f };
 
@@ -256,10 +261,10 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
                                         }
                                     }
 
-                                    if (!world.Template.HousingZones.TryGetValue(zoneId, out var value))
+                                    if (!worldTemplate.HousingZones.TryGetValue(zoneKey, out var value))
                                     {
                                         value = [];
-                                        world.Template.HousingZones.Add(zoneId, value);
+                                        worldTemplate.HousingZones.Add(zoneKey, value);
                                     }
 
                                     value.Add(template);
@@ -284,11 +289,11 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
 
         var found = false;
 
-        foreach (var houseZoneTemplate in world.Template.HousingZones[zoneId])
+        foreach (var houseZoneTemplate in world.Template.HousingZones.GetValueOrDefault(zoneId) ?? [])
         {
             if (Point.IsInside(houseZoneTemplate._points, houseZoneTemplate._points.Count, new Point(x, y, 0)))
             {
-                Logger.Debug("Is in zone {0} housezone name {2}", zoneId, houseZoneTemplate.Id, houseZoneTemplate.Name);
+                Logger.Debug($"Is in zone {zoneId} housezone name {houseZoneTemplate.Name} ({houseZoneTemplate.Id})");
                 found = true;
 
                 foundHousingZones.Add(houseZoneTemplate.Id);

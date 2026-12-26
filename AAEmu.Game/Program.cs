@@ -41,6 +41,11 @@ public static class Program
         _launchArgs = args;
         Initialization();
 
+        // The loops of the world share the thread pool with handlers that wait for the database.
+        // The pool is slow to add threads once all of them wait, and nothing moves until it did.
+        ThreadPool.GetMinThreads(out var workerThreads, out var ioThreads);
+        ThreadPool.SetMinThreads(Math.Max(workerThreads, 64), ioThreads);
+
         if (args.Length > 0 && args[0] == "compiler-check")
         {
             Logger.Info("Check compilation");
@@ -169,6 +174,8 @@ public static class Program
 
                 services.AddSingleton<FishSchoolManager>();
                 services.AddSingleton<IFishSchoolManager>(sp => sp.GetRequiredService<FishSchoolManager>());
+                services.AddSingleton<TowerDefManager>();
+                services.AddSingleton<ITowerDefManager>(sp => sp.GetRequiredService<TowerDefManager>());
 
                 services.AddSingleton<FormulaManager>();
                 services.AddSingleton<IFormulaManager>(sp => sp.GetRequiredService<FormulaManager>());
@@ -304,7 +311,8 @@ public static class Program
                 services.AddSingleton<AAEmu.Game.Physics.Static.StaticGeometryManager>(sp =>
                     new AAEmu.Game.Physics.Static.StaticGeometryManager(
                         sp.GetRequiredService<AAEmu.Geometry.Abstractions.IGeometryFileSource>(),
-                        Math.Max(1, AppConfiguration.Instance.World.StaticGeometryMaxZones)));
+                        Math.Max(1, AppConfiguration.Instance.World.StaticGeometryMaxZones),
+                        TimeSpan.FromMinutes(1)));
                 services.AddSingleton<AAEmu.Game.Physics.Static.NpcGroundResolver>();
 
                 // -- Singleton<T>-based managers (AAEmu.Game.Core.Managers.Stream) --
@@ -495,5 +503,8 @@ public static class Program
     {
         var exceptionStr = e.ExceptionObject.ToString();
         Logger.Fatal(exceptionStr);
+
+        // The log targets write in the background, and the process ends before they get to this line
+        LogManager.Flush(TimeSpan.FromSeconds(5));
     }
 }

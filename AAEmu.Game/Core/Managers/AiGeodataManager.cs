@@ -191,12 +191,9 @@ public class AiGeoDataManager(WorldTemplate worldTemplate)
 
     #region Finding the closest point
 
-    public NodeDescriptor FindСlosestToTheCurrent(uint zoneKey, Vector3 pos)
+    public Vector3? FindСlosestToTheCurrent(uint zoneKey, Vector3 pos)
     {
-        var posX = pos.X;
-        var posY = pos.Y;
-
-        NodeDescriptor closestPointFound = null;
+        Vector3? closestPointFound = null;
         var minDist = 99999.0f;
         
         var (sourceCellX, sourceCellY) = pos.ToCellIndex();
@@ -234,19 +231,14 @@ public class AiGeoDataManager(WorldTemplate worldTemplate)
         // Check all eligible chunks
         foreach (var bLoader in toCheckChunkList)
         {
-            if (bLoader == null)
+            if (bLoader?.Nav.NearestNodePlace(pos) is not { } node)
                 continue;
-            foreach (var netMission in bLoader.NetMissionReaders)
+
+            var distance = (node - pos).Length();
+            if (distance < minDist)
             {
-                foreach (var (_, nodeDescriptor) in netMission.NodeDescriptorList)
-                {
-                    var distance = (nodeDescriptor.Pos - pos).Length();
-                    if (distance < minDist)
-                    {
-                        closestPointFound = nodeDescriptor;
-                        minDist = distance;
-                    }
-                }
+                closestPointFound = node;
+                minDist = distance;
             }
         }
 
@@ -275,48 +267,9 @@ public class AiGeoDataManager(WorldTemplate worldTemplate)
         if (NavMeshGround.IsEnabled && TriangleNav.TryGroundNear(x, y, reference, out z))
             return true;
 
-        var bestHeight = 0f;
-        var bestDelta = float.PositiveInfinity;
-        var bai = worldTemplate.GetBaiByPos(new Vector3(x, y, reference));
-        if (bai == null)
-        {
-            z = 0f;
-            return false;
-        }
-
-        void Consider(Vector3 nodePos)
-        {
-            var dx = nodePos.X - x;
-            var dy = nodePos.Y - y;
-            if (dx * dx + dy * dy > maxHorizontalMetres * maxHorizontalMetres)
-                return;
-            var delta = MathF.Abs(nodePos.Z - reference);
-            if (delta >= bestDelta || nodePos.Z <= 0f)
-                return;
-            bestDelta = delta;
-            bestHeight = nodePos.Z;
-        }
-
-        foreach (var netMission in bai.NetMissionReaders)
-        {
-            foreach (var (_, nodeDescriptor) in netMission.NodeDescriptorList)
-                Consider(nodeDescriptor.Pos);
-        }
-
-        foreach (var vertexMission in bai.VertexMissionReaders)
-        {
-            foreach (var obstacleDataDescriptor in vertexMission.ObstacleDataDescriptorList)
-                Consider(obstacleDataDescriptor.Pos);
-        }
-
-        if (float.IsPositiveInfinity(bestDelta))
-        {
-            z = 0f;
-            return false;
-        }
-
-        z = bestHeight;
-        return true;
+        var place = new Vector3(x, y, reference);
+        z = worldTemplate.GetBaiByPos(place)?.Nav.HeightNear(place, maxHorizontalMetres, float.MaxValue, true) ?? 0f;
+        return z > 0f;
     }
 
     /// <summary>
@@ -328,51 +281,12 @@ public class AiGeoDataManager(WorldTemplate worldTemplate)
         z = 0f;
         if (NavMeshGround.IsEnabled && TriangleNav.TryStructureFloor(x, y, reference, maxFlat, maxRise, out z))
             return true;
-        if (!CheckImpossibleWalk(new Vector3(x, y, reference)))
+        var place = new Vector3(x, y, reference);
+        if (!CheckImpossibleWalk(place))
             return false;
-        var bai = worldTemplate.GetBaiByPos(new Vector3(x, y, reference));
-        if (bai == null)
-            return false;
-        var bestFlatSq = float.PositiveInfinity;
-        var bestHeight = 0f;
-        var maxFlatSq = maxFlat * maxFlat;
-        var maxRiseSq = maxRise * maxRise;
 
-        void Consider(Vector3 nodePos)
-        {
-            if (nodePos.Z <= 0f)
-                return;
-            var rise = nodePos.Z - reference;
-            if (rise * rise > maxRiseSq)
-                return;
-            var dx = nodePos.X - x;
-            var dy = nodePos.Y - y;
-            var flatSq = dx * dx + dy * dy;
-            if (flatSq > maxFlatSq)
-                return;
-            if (flatSq < bestFlatSq)
-            {
-                bestFlatSq = flatSq;
-                bestHeight = nodePos.Z;
-            }
-        }
-
-        foreach (var netMission in bai.NetMissionReaders)
-        {
-            foreach (var (_, nodeDescriptor) in netMission.NodeDescriptorList)
-                Consider(nodeDescriptor.Pos);
-        }
-
-        foreach (var vertexMission in bai.VertexMissionReaders)
-        {
-            foreach (var obstacleDataDescriptor in vertexMission.ObstacleDataDescriptorList)
-                Consider(obstacleDataDescriptor.Pos);
-        }
-
-        if (float.IsPositiveInfinity(bestFlatSq))
-            return false;
-        z = bestHeight;
-        return true;
+        z = worldTemplate.GetBaiByPos(place)?.Nav.HeightNear(place, maxFlat, maxRise, false) ?? 0f;
+        return z > 0f;
     }
 
     /// <summary>
@@ -395,65 +309,12 @@ public class AiGeoDataManager(WorldTemplate worldTemplate)
                     return nearZ;
             }
 
-            var closestPoint = Vector3.Zero;
-            var closestDistance = float.MaxValue;
-
             // Try to get height from .bai files data
-            var bai = worldTemplate.GetBaiByPos(pos);
-            if (bai != null)
-            {
-                if (bai.NetMissionReaders.Count > 0)
-                {
-                    foreach (var netMission in bai.NetMissionReaders)
-                    {
-                        foreach (var (_, nodeDescriptor) in netMission.NodeDescriptorList)
-                        {
-                            // Squared distance: the comparison is the same and sqrt is not needed on this hot path.
-                            var dist = Vector3.DistanceSquared(nodeDescriptor.Pos, pos);
-                            if (dist < closestDistance)
-                            {
-                                closestDistance = dist;
-                                closestPoint = nodeDescriptor.Pos;
-                                // Slightly optimize if very close to target point
-                                if (closestDistance < 0.0001f)
-                                {
-                                    return closestPoint.Z;
-                                }
-                            }
-                        }
-                    }
-                }
+            if (worldTemplate.GetBaiByPos(pos)?.Nav.NearestPlace(pos) is { } closestPoint)
+                return closestPoint.Z;
 
-                if (bai.VertexMissionReaders.Count > 0)
-                {
-                    foreach (var vertexMission in bai.VertexMissionReaders)
-                    {
-                        foreach (var obstacleDataDescriptor in vertexMission.ObstacleDataDescriptorList)
-                        {
-                            var dist = Vector3.DistanceSquared(obstacleDataDescriptor.Pos, pos);
-                            if (dist < closestDistance)
-                            {
-                                closestDistance = dist;
-                                closestPoint = obstacleDataDescriptor.Pos;
-                                // Slightly optimize if very close to target point
-                                if (closestDistance < 0.0001f)
-                                {
-                                    return closestPoint.Z;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Now compare to heightmap data
-            if (closestDistance >= float.MaxValue) 
-            {
-                // Fall back to raw heightmap data
-                closestPoint = new Vector3(pos.X, pos.Y, worldTemplate.GetRawHeightMapHeight((int)MathF.Round(pos.X), (int)MathF.Round(pos.Y)));
-            }
-
-            return closestPoint.Z;
+            // Fall back to raw heightmap data
+            return worldTemplate.GetRawHeightMapHeight((int)MathF.Round(pos.X), (int)MathF.Round(pos.Y));
         }
         catch (Exception e)
         {

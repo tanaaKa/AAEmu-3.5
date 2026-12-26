@@ -17,7 +17,6 @@ public class LoginProtocolHandler : BaseProtocolHandler
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
     private readonly ConcurrentDictionary<uint, Type> _packets = new();
-    private PacketStream _lastPacket;
     private LoadTask _loadTask;
 
     public override void OnConnect(ISession session)
@@ -49,12 +48,18 @@ public class LoginProtocolHandler : BaseProtocolHandler
 
     public override void OnReceive(ISession session, byte[] buf, int offset, int bytes)
     {
-        var stream = new PacketStream();
         var connection = LoginNetwork.Instance.GetConnection();
-        if (_lastPacket != null)
+        if (connection != null)
+            OnReceive(connection, buf, offset, bytes);
+    }
+
+    public void OnReceive(LoginConnection connection, byte[] buf, int offset, int bytes)
+    {
+        var stream = new PacketStream();
+        if (connection.LastPacket != null)
         {
-            stream.Insert(0, _lastPacket);
-            _lastPacket = null;
+            stream.Insert(0, connection.LastPacket);
+            connection.LastPacket = null;
         }
         stream.Insert(stream.Count, buf, offset, bytes);
         PacketStream? pending = stream;
@@ -66,7 +71,7 @@ public class LoginProtocolHandler : BaseProtocolHandler
                     connection.LastPacket = pending;
                     return;
                 case LengthPrefixedFrameResult.DroppedInvalidLength:
-                    Logger.Warn("Dropped invalid login frame from {0}", session.Ip);
+                    Logger.Warn("Dropped invalid login frame from {0}", connection.Ip);
                     continue;
                 case LengthPrefixedFrameResult.GotFrame:
                     frame!.ReadUInt16(); // len

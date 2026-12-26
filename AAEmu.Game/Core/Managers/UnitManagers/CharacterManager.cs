@@ -1,4 +1,5 @@
-﻿using AAEmu.Commons.Exceptions;
+﻿using System.Collections.Concurrent;
+using AAEmu.Commons.Exceptions;
 using AAEmu.Commons.IO;
 using AAEmu.Commons.Models;
 using AAEmu.Commons.Utils;
@@ -45,7 +46,8 @@ public class CharacterManager(
     IHousingManager housingManager,
     IFamilyManager familyManager,
     IMailManager mailManager,
-    ITaskManager taskManager) : Singleton<CharacterManager>, ICharacterManager
+    ITaskManager taskManager,
+    ISaveManager saveManager) : Singleton<CharacterManager>, ICharacterManager
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
@@ -66,6 +68,7 @@ public class CharacterManager(
     /// <summary>Template of a race/gender, or <c>null</c> when the data has no such pair.</summary>
     internal CharacterTemplate GetTemplateOrNull(Race race, Gender gender) =>
         _templates.GetValueOrDefault((byte)(16 * (byte)gender + (byte)race));
+    public List<uint> GetAppellationIds() => [.. _appellations.Keys];
 
     public AppellationTemplate GetAppellationsTemplate(uint id)
     {
@@ -491,14 +494,38 @@ public class CharacterManager(
 
     public void PlayerRoll(Character player, int max)
     {
-        var roll = Random.Shared.Next(1, max);
+        if (max < 1)
+        {
+            Logger.Warn($"{player.Name} attempted to roll a die with an invalid max of {max}");
+            return;
+        }
+
+        var roll = Random.Shared.Next(0, max) + 1;
         player.BroadcastPacket(new SCChatMessagePacket(ChatType.System, $"{player.Name} rolled {roll}."), true);
     }
 
+    /// <summary>How long the access level of an account is good for before the database is asked again</summary>
+    private static readonly TimeSpan s_accessLevelLifetime = TimeSpan.FromSeconds(10);
+
+    private readonly ConcurrentDictionary<ulong, (int Level, DateTime Until)> _accessLevels = new();
+
+    /// <summary>
+    /// The higher of the access levels of a character and its account. Every debug message asks for it, several times per hit in a fight.
+    /// </summary>
     public int GetEffectiveAccessLevel(Character character)
     {
-        var accountDetails = accountManager.GetAccountDetails(character.AccountId);
-        return Math.Max(character.AccessLevel, accountDetails.AccessLevel);
+        // The accounts of bots never have rights
+        if (BotManager.IsBot(character))
+            return character.AccessLevel;
+
+        var now = DateTime.UtcNow;
+        if (!_accessLevels.TryGetValue(character.AccountId, out var known) || now >= known.Until)
+        {
+            known = (accountManager.GetAccountDetails(character.AccountId).AccessLevel, now + s_accessLevelLifetime);
+            _accessLevels[character.AccountId] = known;
+        }
+
+        return Math.Max(character.AccessLevel, known.Level);
     }
 
     public void Create(GameConnection connection, string name, Race race, Gender gender, uint[] bodyItems, UnitCustomModelParams customModel, AbilityType ability1, AbilityType ability2, AbilityType ability3, byte level)
@@ -668,6 +695,9 @@ public class CharacterManager(
         {
             connection.Characters.Add(character.Id, character);
             connection.SendPacket(new SCCreateCharacterResponsePacket(character));
+            // Bots are made by the dozen, whoever makes them saves once for all of them
+            if (!BotManager.IsBotAccount(connection.AccountId))
+                SaveCreatedCharacter(character);
         }
         else
         {
@@ -679,6 +709,21 @@ public class CharacterManager(
             // TODO release items...
             DeleteCharacterAssets(character, true);
         }
+    }
+
+    /// <summary>
+    /// Runs a save right after a new character's row was written, so its starting gear and body-part items
+    /// reach the database without waiting for the next auto-save
+    /// </summary>
+    /// <param name="character">The character that was just created</param>
+    /// <returns>True if the save completed</returns>
+    public bool SaveCreatedCharacter(Character character)
+    {
+        if (saveManager.DoSave())
+            return true;
+
+        Logger.Warn($"Immediate save after creating character {character.Id} - {character.Name} did not complete, items will be saved by the next auto-save");
+        return false;
     }
 
     private static void SetNextStartingAction(Character character, ref int slot, ActionSlotType type, uint actionId)
@@ -729,6 +774,10 @@ public class CharacterManager(
         // The main reason we do this is so other people's items wouldn't get delete if fullWipe is enabled
         foreach (var (mailId, mail) in mailManager.AllPlayerMails)
         {
+            // Mail between other players stays where it is, and nothing is sent back twice
+            if (mail.Header.ReceiverId != character.Id || mail.Header.Returned)
+                continue;
+
             if (mail.CanReturnMail() && !mail.ReturnToSender())
                 Logger.Warn(
                     "DeleteCharacterAssets - Unable to return mail to sender for mail: {0}, deleted char: {1}({2}), sender: {3}({4})",
@@ -970,6 +1019,15 @@ public class CharacterManager(
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// What a new character of a skill tree wears and holds
+    /// </summary>
+    /// <returns>Null when the game data has nothing for that tree</returns>
+    public EquipItemsTemplate GetStartingItems(AbilityType ability)
+    {
+        return _abilityItems.GetValueOrDefault(ability)?.Items;
     }
 
     private void SetEquipItemTemplate(Inventory inventory, uint templateId, EquipmentItemSlot slot, byte grade)

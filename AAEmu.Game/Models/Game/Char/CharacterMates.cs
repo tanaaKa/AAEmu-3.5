@@ -9,7 +9,6 @@ using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Effects;
-using AAEmu.Game.Models.Game.Units.Static;
 
 using MySql.Data.MySqlClient;
 
@@ -149,7 +148,6 @@ public class CharacterMates(Character owner)
         mount.Mp = Math.Min(mount.Mp, mount.MaxMp);
 
         Owner.ParentWorld.MateManager.AddActiveMateAndSpawn(Owner, mount, item);
-        mount.PostUpdateCurrentHp(mount, 0, mount.Hp, KillReason.Unknown);
     }
 
     public void DespawnMate(uint tlId)

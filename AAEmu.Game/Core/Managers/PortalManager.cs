@@ -47,6 +47,12 @@ public class PortalManager(ILocalizationManager localizationManager, IWorldManag
     private Dictionary<uint, OpenPortalReagents> _openPortalOutlandReagents;
     private Dictionary<uint, DistrictReturnPoints> _districtReturnPoints;
 
+    /// <summary>The factions each return point belongs to, every revive needs them for all points</summary>
+    private ILookup<uint, FactionsEnum> ReturnPointFactions => _returnPointFactions ??=
+        _districtReturnPoints.Values.ToLookup(point => point.ReturnPointId, point => point.FactionId);
+
+    private ILookup<uint, FactionsEnum> _returnPointFactions;
+
     public List<Portal> GetRecallBySubZoneId(uint subZoneId)
     {
         return _recalls != null && _recalls.TryGetValue(subZoneId, out var recall)
@@ -116,6 +122,29 @@ public class PortalManager(ILocalizationManager localizationManager, IWorldManag
             where point.Value.DistrictId == districtId
             where point.Value.FactionId == factionId
             select point.Value.ReturnPointId).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The return points of every district a faction may return to
+    /// </summary>
+    public List<Portal> GetReturnPointsOfFaction(FactionsEnum factionId)
+    {
+        var points = new List<Portal>();
+        if (_districtReturnPoints == null)
+            return points;
+
+        var seen = new HashSet<uint>();
+        foreach (var point in _districtReturnPoints.Values)
+        {
+            if (point.FactionId != factionId || !seen.Add(point.ReturnPointId))
+                continue;
+
+            var portal = GetRecallById(point.ReturnPointId);
+            if (portal != null)
+                points.Add(portal);
+        }
+
+        return points;
     }
 
     public void Load()
@@ -472,14 +501,10 @@ public class PortalManager(ILocalizationManager localizationManager, IWorldManag
         foreach (var (_, value) in _respawns)
         {
             // Check against district specific faction respawns
-            var districts = _districtReturnPoints.Values.Where(d => d.ReturnPointId == value.Id).ToList();
-            if (districts.Count > 0)
+            var factions = ReturnPointFactions[value.Id];
+            if (factions.Any() && !factions.Contains(character.Faction.MotherId) && !factions.Contains(character.Faction.Id))
             {
-                var factions = districts.Select(d => d.FactionId).Distinct().ToList();
-                if (factions.Count > 0 && !factions.Contains(character.Faction.MotherId) && !factions.Contains(character.Faction.Id))
-                {
-                    continue;
-                }
+                continue;
             }
 
             // Check if it's a closed zone (for non-admins)

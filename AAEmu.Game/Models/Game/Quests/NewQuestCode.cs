@@ -93,7 +93,11 @@ public partial class Quest
 
         // Send update to player
         if (!_skipUpdatePacket)
-            Owner?.SendPacket(new SCQuestContextUpdatedPacket(this, ComponentId));
+        {
+            // Changing the step resets ComponentId, but the client starts cutscenes by the component that was finished
+            var componentId = res ? questStep.Components.Values.FirstOrDefault()?.Template.Id ?? ComponentId : ComponentId;
+            Owner?.SendPacket(new SCQuestContextUpdatedPacket(this, componentId));
+        }
 
         return res;
     }

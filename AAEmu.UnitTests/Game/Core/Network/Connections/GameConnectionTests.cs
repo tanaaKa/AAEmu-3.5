@@ -128,6 +128,24 @@ public class GameConnectionTests
         await Assert.That(numbers[1]).IsEqualTo((byte)1);
     }
 
+    [Test]
+    public async Task PacketWithoutAKnownNumber_IsNotSentAndLeavesNoGap()
+    {
+        EncryptionManager.Instance.Load();
+        var session = new CapturingSession(null);
+        var connection = new GameConnection(session) { AccountId = 1 };
+
+        connection.SendPacket(new UnknownNumberPacket());
+        connection.SendPacket(new SequenceTestPacket(null));
+
+        await Assert.That(session.Numbers.ToArray()).IsEquivalentTo(new byte[] { 0 });
+    }
+
+    private sealed class UnknownNumberPacket() : GamePacket(SCOffsets.SCUnknownPacket, 5)
+    {
+        public override PacketStream Write(PacketStream stream) => stream.Write(0f);
+    }
+
     private sealed class SequenceTestPacket(Action? beforeWrite) : GamePacket(0x008, 5)
     {
         public override PacketStream Write(PacketStream stream)

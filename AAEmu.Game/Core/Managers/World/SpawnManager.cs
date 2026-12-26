@@ -33,6 +33,9 @@ public class SpawnManager(WorldInstance parentWorld)
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
     private bool _loaded;
 
+    /// <summary>True once all spawners of the world are known</summary>
+    public bool IsLoaded => _loaded;
+
     /// <summary>
     /// WorldInstance that owns this spawn manager
     /// </summary>
@@ -46,12 +49,14 @@ public class SpawnManager(WorldInstance parentWorld)
     private readonly HashSet<Npc> _effectDespawns = [];
 
     private Dictionary<uint, List<NpcSpawner>> NpcSpawners { get; } = []; // (idx, List<NpcSpawner>)
+    private NpcSpawnerMap _npcSpawnerMap; // Null when a spawner came or went since it was made
     private Dictionary<uint, List<NpcSpawner>> NpcEventSpawners { get; } = []; // (idx, List<NpcSpawner>)
     private Dictionary<uint, DoodadSpawner> DoodadSpawners { get; } = [];
     private Dictionary<uint, TransferSpawner> TransferSpawners { get; } = [];
     private Dictionary<uint, GimmickSpawner> GimmickSpawners { get; } = [];
     private Dictionary<uint, SlaveSpawner> SlaveSpawners { get; } = [];
     private List<Doodad> PlayerDoodads { get; } = [];
+    private readonly Lock _playerDoodadsLock = new();
 
     private uint _nextId = 1u;
     // Shared across all SpawnManager instances — all write into the global NpcGameData singleton
@@ -227,6 +232,7 @@ public class SpawnManager(WorldInstance parentWorld)
                 }
 
                 NpcSpawners.TryAdd(_nextId, spawners);
+                _npcSpawnerMap = null;
             }
             else if (npcSpawner is { Template: not null, SpawnableNpcs.Count: > 0 })
             {
@@ -382,6 +388,7 @@ public class SpawnManager(WorldInstance parentWorld)
         {
             NpcSpawners.Clear();
             NpcEventSpawners.Clear();
+            _npcSpawnerMap = null;
         }
         DoodadSpawners.Clear();
         TransferSpawners.Clear();
@@ -811,22 +818,29 @@ public class SpawnManager(WorldInstance parentWorld)
 
     public List<Doodad> GetPlayerDoodads(uint charId)
     {
-        return PlayerDoodads.Where(d => d.OwnerId == charId).ToList();
+        lock (_playerDoodadsLock)
+            return PlayerDoodads.Where(d => d.OwnerId == charId).ToList();
     }
 
     public List<Doodad> GetAllPlayerDoodads()
     {
-        return PlayerDoodads;
+        lock (_playerDoodadsLock)
+            return [.. PlayerDoodads];
     }
 
     public void RemovePlayerDoodad(Doodad doodad)
     {
-        PlayerDoodads.Remove(doodad);
+        lock (_playerDoodadsLock)
+            PlayerDoodads.Remove(doodad);
     }
 
     public void AddPlayerDoodad(Doodad doodad)
     {
-        PlayerDoodads.Add(doodad);
+        if (doodad == null)
+            return;
+
+        lock (_playerDoodadsLock)
+            PlayerDoodads.Add(doodad);
     }
 
     /// <summary>
@@ -911,7 +925,7 @@ public class SpawnManager(WorldInstance parentWorld)
                     if (parentDoodad > 0)
                     {
                         // var pDoodad = WorldManager.Instance.GetDoodadByDbId(parentDoodad);
-                        var pDoodad = PlayerDoodads.FirstOrDefault(d => d.DbId == parentDoodad);
+                        var pDoodad = GetAllPlayerDoodads().FirstOrDefault(d => d.DbId == parentDoodad);
                         if (pDoodad == null)
                         {
                             Logger.Warn($"Unable to place doodad {dbId} can't find it's parent doodad {parentDoodad}");
@@ -996,7 +1010,7 @@ public class SpawnManager(WorldInstance parentWorld)
 
                     doodad.InitDoodad();
 
-                    PlayerDoodads.Add(doodad);
+                    AddPlayerDoodad(doodad);
                     spawnCount++;
 
                     if (doSpawn)
@@ -1106,7 +1120,7 @@ public class SpawnManager(WorldInstance parentWorld)
             if (PlayerDoodads.Count > 0)
                 Logger.Info($"Spawning {PlayerDoodads.Count} Player Doodads");
             var count = 0;
-            foreach (var doodad in PlayerDoodads)
+            foreach (var doodad in GetAllPlayerDoodads())
             {
                 if (doodad.Spawner == null)
                 {
@@ -1257,6 +1271,10 @@ public class SpawnManager(WorldInstance parentWorld)
                         }
                         else
                         {
+                            // Tried too early the spawner blocks itself for good, so this one waits for its place
+                            if (spawner.IsPlaceTaken(npc))
+                                continue;
+
                             //npc.Spawner.Respawn(npc);
                             spawner.SetSpawnScheduled(false); // in the Update() method, enable spawn
                         }
@@ -1306,7 +1324,7 @@ public class SpawnManager(WorldInstance parentWorld)
                     else
                         obj.Delete();
 
-                    ObjectIdManager.Instance.ReleaseId(obj.ObjId);
+                    obj.ReleaseObjId();
                     RemoveDespawn(obj);
                 }
             }
@@ -1340,6 +1358,42 @@ public class SpawnManager(WorldInstance parentWorld)
         }
 
         return temp;
+    }
+
+    /// <summary>
+    /// The spawners that players in these squares may have woken up, see <see cref="NpcSpawnerMap"/>.
+    /// This is asked every second, a copy of all spawners as above would be made each time otherwise.
+    /// </summary>
+    public IReadOnlyCollection<NpcSpawner> GetSpawnersNear(IReadOnlyCollection<(int X, int Y)> playerCells)
+    {
+        return GetSpawnerMap().Near(playerCells);
+    }
+
+    private NpcSpawnerMap GetSpawnerMap()
+    {
+        lock (NpcSpawners)
+        {
+            return _npcSpawnerMap ??= new NpcSpawnerMap(NpcSpawners.Values.SelectMany(spawners => spawners));
+        }
+    }
+
+    /// <summary>
+    /// Takes monsters out of the world in places where nobody has been for a while
+    /// </summary>
+    /// <param name="emptySince">Places that had a player near after this time are left alone</param>
+    /// <param name="most">The rest waits for the next call once this many have left</param>
+    /// <returns>How many left the world</returns>
+    public int UnloadEmptyPlaces(DateTime emptySince, int most)
+    {
+        var unloaded = 0;
+        foreach (var spawner in GetSpawnerMap().All)
+        {
+            unloaded += spawner.Unload(emptySince);
+            if (unloaded >= most)
+                break;
+        }
+
+        return unloaded;
     }
 
     public List<NpcSpawner> GetNpcSpawner(uint spawnerId)
@@ -1522,7 +1576,12 @@ public class SpawnManager(WorldInstance parentWorld)
             npcSpawners.SpawnedNpcs.Clear();
             npcSpawners.ParentWorld = null;
         }
-        NpcSpawners.Clear();
+
+        lock (NpcSpawners)
+        {
+            NpcSpawners.Clear();
+            _npcSpawnerMap = null;
+        }
 
         // Doodad
         foreach (var doodadSpawner in DoodadSpawners.Values.ToList())

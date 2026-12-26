@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Collections.Concurrent;
+using System.Numerics;
 using AAEmu.Commons.Utils;
 using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers.World;
@@ -15,8 +16,8 @@ public class SusManager(IWorldManager worldManager) : Singleton<SusManager>, ISu
     public static string CategoryCheating => "Cheat";
     public static string CategoryRmt => "RMT";
     
-    private Dictionary<uint, (Vector3 pos, float skipTime)> LastPlayerPositions { get; } = [];
-    private Dictionary<uint, (Vector3 pos, float skipTime)> LastPetPositions { get; } = [];
+    private ConcurrentDictionary<uint, (Vector3 pos, float skipTime)> LastPlayerPositions { get; } = [];
+    private ConcurrentDictionary<uint, (Vector3 pos, float skipTime)> LastPetPositions { get; } = [];
     
     // ReSharper disable once MemberCanBePrivate.Global
     public bool LogActivity(string category, ulong accountId, uint playerId, uint zoneGroup, Vector3 position, string description)
@@ -72,7 +73,7 @@ public class SusManager(IWorldManager worldManager) : Singleton<SusManager>, ISu
     {
         if (!LastPlayerPositions.TryGetValue(player.Id, out var last))
         {
-            LastPlayerPositions.Add(player.Id, (player.Transform.World.ClonePosition(), 0f));
+            LastPlayerPositions[player.Id] = (player.Transform.World.ClonePosition(), 0f);
             return;
         }
         
@@ -112,7 +113,7 @@ public class SusManager(IWorldManager worldManager) : Singleton<SusManager>, ISu
     /// <param name="playerId"></param>
     public void ResetAnalyzePlayerDeltaMovement(uint playerId)
     {
-        _ = LastPlayerPositions.Remove(playerId);
+        LastPlayerPositions.TryRemove(playerId, out _);
     }
 
     /// <summary>
@@ -124,7 +125,7 @@ public class SusManager(IWorldManager worldManager) : Singleton<SusManager>, ISu
     {
         if (!LastPetPositions.TryGetValue(pet.Id, out var last))
         {
-            LastPetPositions.Add(pet.Id, (pet.Transform.World.ClonePosition(), 0f));
+            LastPetPositions[pet.Id] = (pet.Transform.World.ClonePosition(), 0f);
             return;
         }
         
@@ -164,7 +165,7 @@ public class SusManager(IWorldManager worldManager) : Singleton<SusManager>, ISu
     /// <param name="petId"></param>
     public void ResetAnalyzeMountDeltaMovement(uint petId)
     {
-        _ = LastPetPositions.Remove(petId);
+        LastPetPositions.TryRemove(petId, out _);
     }
     #endregion
 }

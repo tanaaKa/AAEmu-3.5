@@ -9,13 +9,13 @@ var mySql = builder
     .WithDataVolume();
 
 // The servers create and initialize their configured databases, updates and examples on startup.
-var mySqlLoginDb = mySql.AddDatabase("aaemu-login", "aaemu_login");
-var mySqlGameDb = mySql.AddDatabase("aaemu-game", "aaemu_game");
+var mySqlLoginDb = mySql.AddDatabase("aaemu-login", "aaemu_login_35aac");
+var mySqlGameDb = mySql.AddDatabase("aaemu-game", "aaemu_game_35aac");
 
 var loginServer = builder.AddProject<Projects.AAEmu_Login>("login-server")
-    .WithEndpoint(name: "login-public", port: 1237, targetPort: 1237, isProxied: false, protocol: ProtocolType.Tcp,
+    .WithEndpoint(name: "login-public", port: 1337, targetPort: 1337, isProxied: false, protocol: ProtocolType.Tcp,
         isExternal: true)
-    .WithEndpoint(name: "login-internal", port: 1234, targetPort: 1234, isProxied: false, protocol: ProtocolType.Tcp,
+    .WithEndpoint(name: "login-internal", port: 1334, targetPort: 1334, isProxied: false, protocol: ProtocolType.Tcp,
         isExternal: false)
     .WithEndpoint(name: "http-internal", scheme: "http", isExternal: false)
     .WithHttpHealthCheck("/health/ready", endpointName: "http-internal")
@@ -29,15 +29,15 @@ var loginServer = builder.AddProject<Projects.AAEmu_Login>("login-server")
     .WithEnvironment("GameServers__0__ID", "1")
     .WithEnvironment("GameServers__0__Name", "AAEmu.Game")
     .WithEnvironment("GameServers__0__Host", "127.0.0.1")
-    .WithEnvironment("GameServers__0__Port", "1239")
+    .WithEnvironment("GameServers__0__Port", "1339")
     .WithReference(mySqlLoginDb)
     .WaitFor(mySqlLoginDb)
     .WithOtlpExporter();
 
 var gameServer = builder.AddProject<Projects.AAEmu_Game>("game-server")
-    .WithEndpoint(name: "game-public", port: 1239, targetPort: 1239, isProxied: false, protocol: ProtocolType.Tcp,
+    .WithEndpoint(name: "game-public", port: 1339, targetPort: 1339, isProxied: false, protocol: ProtocolType.Tcp,
         isExternal: true)
-    .WithEndpoint(name: "game-stream-public", port: 1250, targetPort: 1250, isProxied: false,
+    .WithEndpoint(name: "game-stream-public", port: 1350, targetPort: 1350, isProxied: false,
         protocol: ProtocolType.Tcp, isExternal: true)
     .WithEnvironment("Connections__MySQLProvider__Database", mySqlGameDb.Resource.DatabaseName)
     .WithEnvironment("Connections__MySQLProvider__Host", mySql.Resource.PrimaryEndpoint.Property(EndpointProperty.Host))

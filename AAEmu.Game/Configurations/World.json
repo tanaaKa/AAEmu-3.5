@@ -1,7 +1,7 @@
 {
     "World": {
-        "MOTD": "Welcome to AAEmu!",
-        "LogoutMessage": "Hope to see you soon.",
+        "MOTD": "Welcome to COALITION Archeage!",
+        "LogoutMessage": "You didn't even say goodbye!",
         "AutoSaveInterval": 5.0,
         "ExpRate": 1.0,
         "HonorRate": 1.0,
@@ -13,9 +13,16 @@
         "IgnoreFallDamageAccessLevel": 100,
         "GodMode": false,
         "GeoDataMode": true,
+        "SkillStartDelayMs": 0,
+        "NavMeshRoutes": true,
+        "NpcChaseRouteFixes": true,
+        "NpcLookIntervalMs": 400,
+        "NpcUnwatchedPassDivider": 4,
+        "UnloadEmptyPlacesMinutes": 5,
         "PreLoadTerrain": false,
         "StaticGeometryEnabled": true,
         "StaticGeometryMaxZones": 16,
+        "NavCacheMegabytes": 192,
         "WalkerCollisionEnabled": true,
         "ClientNpcSpawnEnabled": true,
         "ClientNpcSpawnZoneKeys": [],
@@ -27,6 +34,7 @@
         "ActabilityRate": 1.0,
         "UsePersistentHouseDoodads": false,
         "PvpHonorRate": 1.0,
+        "ConflictKillRate": 5,
         "TagShareEnabled": false
     }
 }

@@ -25,6 +25,7 @@ Open source server software for ArcheAge written in `.NET`.
 ### Configuration
 
 - [Working with the Config.json files and server listings](Working-with-the-Config.json-files-and-server-listings)
+- [Running 1.2 and 3.5 side by side](Running-1.2-and-3.5-side-by-side)
 
 ### Operations and Troubleshooting
 

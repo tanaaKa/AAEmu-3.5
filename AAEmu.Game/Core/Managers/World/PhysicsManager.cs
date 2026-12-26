@@ -39,6 +39,9 @@ public sealed class PhysicsManager : IDisposable
     private readonly List<uint> _prefetchOrder = [];
     private readonly List<Vector2> _prefetchPositions = [];
     private readonly object _tickLock = new();
+
+    /// <summary>A step comes about every 30 ms, one after this long means that the server was too busy</summary>
+    private const long LateStepMs = 100;
     private readonly object _lifetimeLock = new();
     private readonly Func<uint, float> _mass;
     private readonly Func<uint, bool> _prefetchZone;
@@ -460,9 +463,13 @@ public sealed class PhysicsManager : IDisposable
 
     private void Run()
     {
+        var lastStep = Environment.TickCount64;
         while (_running)
         {
             var now = Environment.TickCount64;
+            // Only a late step says how busy the server was, it names the cause in the log
+            ServerLoad.CountStep(now - lastStep, now - lastStep > LateStepMs);
+            lastStep = now;
             try { Tick(now); }
             catch (Exception ex) { Logger.Error(ex, "Hull simulation failed in world {0}", SimulationWorld.Id); }
             Thread.Sleep(15);

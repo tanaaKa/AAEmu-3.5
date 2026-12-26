@@ -24,6 +24,7 @@ public interface IWorldManager : ILoadable
     WorldTemplate GetWorldTemplateByName(string worldName);
     WorldTemplate GetWorldTemplateByZoneKey(uint zoneKey);
     WorldInstance[] GetWorlds();
+    WorldTemplate[] GetAllWorldTemplates();
     WorldInstance GetWorld(uint worldInstanceId);
     List<uint> GetZoneKeysByWorldId(uint worldId);
 

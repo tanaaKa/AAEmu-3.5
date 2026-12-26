@@ -1,10 +1,13 @@
-﻿using AAEmu.Game.Core.Packets;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Packets;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.AI;
 using AAEmu.Game.Models.Game.AI.Enums;
+using AAEmu.Game.Models.Game.AI.v2.Params;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.Game.Units.Route;
 using AAEmu.Game.Models.StaticValues;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects;
@@ -43,10 +46,14 @@ public class NpcControlEffect : EffectTemplate
                     break;
                 case NpcControlCategory.FollowPath:
                     {
-                        if (targetNpc.IsInPatrol) { break; }
-                        if (TryQuestDesignerFollowPath(targetNpc, ParamString))
+                        // The AI walks the route itself, the simulation is for NPCs without one
+                        if (targetNpc.Ai != null)
+                        {
+                            targetNpc.Ai.ReplaceAiCommands([new AiCommands { CmdId = AiCommandCategory.FollowPath, Param1 = ParamInt, Param2 = ParamString }]);
                             break;
+                        }
 
+                        if (targetNpc.IsInPatrol) { break; }
                         targetNpc.IsInPatrol = true;
                         if (targetNpc.Simulation != null)
                         {
@@ -68,7 +75,11 @@ public class NpcControlEffect : EffectTemplate
                         var cmds = AiGameData.Instance.GetAiCommands(ParamInt);
                         if (cmds is { Count: > 0 })
                         {
-                            targetNpc.Ai?.EnqueueAiCommands(cmds);
+                            if (targetNpc.Ai != null)
+                            {
+                                targetNpc.Ai.ReplaceAiCommands(cmds);
+                                break;
+                            }
 
                             foreach (var aiCommands in cmds)
                             {
@@ -99,9 +110,6 @@ public class NpcControlEffect : EffectTemplate
                             if (!string.IsNullOrEmpty(fileName))
                             {
                                 if (targetNpc.IsInPatrol) { return; }
-                                if (TryQuestDesignerFollowPath(targetNpc, fileName))
-                                    break;
-
                                 targetNpc.IsInPatrol = true;
                                 if (targetNpc.Simulation != null)
                                 {
@@ -120,25 +128,5 @@ public class NpcControlEffect : EffectTemplate
                     throw new NotSupportedException(nameof(CategoryId));
             }
         }
-    }
-
-    /// <summary>
-    /// Designer/AIPath routes use <see cref="AiPathHandler"/> (Zones follow_path); <see cref="Units.Route.Simulation"/> only for legacy disk paths.
-    /// </summary>
-    private static bool TryQuestDesignerFollowPath(Npc npc, string pathName)
-    {
-        if (string.IsNullOrWhiteSpace(pathName) || npc.Ai == null)
-            return false;
-        if (!PathFollowRules.QuestFollowPathEnabled)
-            return false;
-        if (PathFollowRules.ShouldMirrorPathInSimulation(pathName))
-            return false;
-        if (!npc.Ai.LoadAiPathPoints(pathName, addToQueueOnly: true))
-            return false;
-
-        npc.IsInPatrol = true;
-        npc.Simulation?.MoveToPathEnabled = false;
-        npc.Ai.GoToFollowPath();
-        return true;
     }
 }

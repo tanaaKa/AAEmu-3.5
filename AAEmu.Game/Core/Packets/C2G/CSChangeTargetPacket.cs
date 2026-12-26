@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
@@ -10,6 +11,8 @@ namespace AAEmu.Game.Core.Packets.C2G;
 
 public class CSChangeTargetPacket() : GamePacket(CSOffsets.CSChangeTargetPacket, 5)
 {
+    private static int s_leftovers;
+
     public override void Read(PacketStream stream)
     {
         var targetId = stream.ReadBc();
@@ -25,6 +28,10 @@ public class CSChangeTargetPacket() : GamePacket(CSOffsets.CSChangeTargetPacket,
                 new SCTargetChangedPacket(Connection.ActiveChar.ObjId,
                     Connection.ActiveChar.CurrentTarget?.ObjId ?? 0), true);
 
+        // The rest tells the client about the target, and a bot has none
+        if (BotManager.IsBot(Connection.ActiveChar))
+            return;
+
         if (targetId == 0)
         {
             Connection.ActiveChar.SendDebugMessage("Selected nothing");
@@ -34,6 +41,19 @@ public class CSChangeTargetPacket() : GamePacket(CSOffsets.CSChangeTargetPacket,
         {
             Connection.ActiveChar.SendDebugMessage($"ObjId: {targetId}, selection not found!");
             // Connection.ActiveChar.ParentWorld.RemoveObject(targetId); // trying to delete the missing object
+
+            // The client still shows something the world no longer holds, most likely a unit whose removal never
+            // reached it. It is told again, so the leftover goes away instead of standing there for good.
+            if (Connection.ActiveChar.ParentWorld.GetGameObject(targetId) == null)
+            {
+                Connection.ActiveChar.SendPacket(new SCUnitsRemovedPacket([targetId]));
+                if (Interlocked.Increment(ref s_leftovers) <= 50)
+                {
+                    Logger.Warn($"{Connection.ActiveChar.Name} selected object {targetId} that the world no longer holds, " +
+                                $"at {Connection.ActiveChar.Transform.World.Position}, the client was told to remove it");
+                }
+            }
+
             return;
         }
         if (Connection.ActiveChar.CurrentTarget is Portal portal)

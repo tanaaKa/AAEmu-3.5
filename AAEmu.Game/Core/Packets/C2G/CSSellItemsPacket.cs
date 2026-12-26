@@ -50,6 +50,11 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
             {
                 Logger.Warn($"Failed to move sold itemId {item.Id} ({item.TemplateId}) to BuyBack ItemContainer for {Connection.ActiveChar.Name}");
             }
+            else
+            {
+                // The buyback container is never saved, so the old row would bring the item back at the next login
+                ItemManager.Instance.MarkItemForDbDeletion(item.Id);
+            }
             money += (int)(item.Template.Refund * ItemManager.Instance.GetGradeTemplate(item.Grade).RefundMultiplier / 100f) *
                      item.Count;
         }

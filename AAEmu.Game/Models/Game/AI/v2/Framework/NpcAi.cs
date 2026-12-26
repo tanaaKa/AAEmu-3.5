@@ -7,6 +7,7 @@ using AAEmu.Game.Models.Game.AI.Utils;
 using AAEmu.Game.Models.Game.AI.v2.Behaviors.Common;
 using AAEmu.Game.Models.Game.AI.v2.Controls;
 using AAEmu.Game.Models.Game.AI.v2.Params;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.StaticValues;
@@ -47,6 +48,38 @@ public abstract class NpcAi
     private Behavior _defaultBehavior;
     public DateTime _nextAlertCheckTime = DateTime.MinValue;
     public DateTime _alertEndTime = DateTime.MinValue;
+    public DateTime _nextAggressionLook = DateTime.MinValue;
+    public DateTime _nextAlertLook = DateTime.MinValue;
+    public DateTime _nextGreetLook = DateTime.MinValue;
+    public DateTime _nextHelpCall = DateTime.MinValue;
+
+    /// <summary>How many times an NPC with characters near it ran its behaviour since the server started</summary>
+    public static long Awake;
+
+    /// <summary>How many times NPCs looked around for enemies or players since the server started</summary>
+    public static long Looks;
+
+    /// <summary>
+    /// Says whether a look around is due, and books the next one. NPCs start at different moments so that they
+    /// do not all look in the same pass.
+    /// </summary>
+    public bool LookDue(ref DateTime next)
+    {
+        var interval = AppConfiguration.Instance.World.NpcLookIntervalMs;
+        if (interval > 0)
+        {
+            var now = DateTime.UtcNow;
+            if (next == DateTime.MinValue)
+                next = now.AddMilliseconds(Owner.ObjId % (uint)interval);
+            if (now < next)
+                return false;
+
+            next = now.AddMilliseconds(interval);
+        }
+
+        Interlocked.Increment(ref Looks);
+        return true;
+    }
 
     #region ai_commands
     /// <summary>
@@ -69,6 +102,19 @@ public abstract class NpcAi
     public AiPathHandler PathHandler { get; set; }
 
     public Unit AiFollowUnitObj { get; set; }
+
+    /// <summary>The quest an NPC follows a player for, 0 when it follows for another reason</summary>
+    public uint FollowQuestId { get; private set; }
+
+    /// <summary>
+    /// Follows a player until the quest ends or the player is far away
+    /// </summary>
+    public void FollowForQuest(Character character, uint questId)
+    {
+        AiFollowUnitObj = character;
+        FollowQuestId = questId;
+        GoToFollowUnit();
+    }
 
     // Persistent arguments for AiCommands queue
     public string AiFileName { get; set; } = string.Empty;
@@ -180,10 +226,11 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
             || (Owner?.Region?.AreNeighborsEmpty() ?? false))*/
         if (HasPersistentAi() || (Owner?.Region?.HasPlayerActivity() ?? false))
         {
+            Awake++;
             _currentBehavior?.Tick(delta);
 
             // If aggro table is populated, check if current aggro targets need to be cleared
-            if (Owner?.AggroTable.Count <= 0)
+            if (Owner?.AggroTable.IsEmpty ?? false)
             {
                 if (Owner.IsDead || GetCurrentBehavior() is DeadBehavior)
                     return;
@@ -332,6 +379,19 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
             GoToRunCommandSet();
     }
 
+    /// <summary>
+    /// Runs a list of AI commands now instead of whatever was left of the commands before
+    /// </summary>
+    /// <param name="aiCommandsList">List of commands</param>
+    public void ReplaceAiCommands(IEnumerable<AiCommands> aiCommandsList)
+    {
+        AiCommandsQueue = new Queue<AiCommands>(aiCommandsList);
+        AiCurrentCommand = null;
+        AiCurrentCommandRunTime = TimeSpan.Zero;
+        if (AiCommandsQueue.Count > 0)
+            GoToRunCommandSet();
+    }
+
     public virtual void GoToDummy()
     {
         SetCurrentBehavior(BehaviorKind.Dummy);
@@ -347,11 +407,10 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
         _defaultBehavior = behavior;
     }
 
-    /// <summary>Designer <c>npc.xml</c>; optional legacy <c>Data/Path/*.path</c> when <c>AAEMU_LEGACY_DISK_PATH=1</c>.</summary>
+    /// <summary>Designer <c>npc.xml</c>, or <c>Data/Path/*.path</c> for a route that is missing there. Player clients come without <c>npc.xml</c>.</summary>
     public bool TryLoadFollowPath(NpcSpawner spawner) =>
         TryLoadDesignerPath(spawner.FollowPath, false)
-        || (PathFollowRules.AllowsLegacyDiskPath(spawner.FollowPath)
-            && LoadLegacyAiPathPoints(spawner.FollowPath, false));
+        || LoadLegacyAiPathPoints(spawner.FollowPath, false);
 
     /// <summary>Re-load spawner follow path when designer or legacy load failed at spawn.</summary>
     public bool EnsureFollowPathLoaded()
@@ -370,8 +429,7 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
 
     public bool LoadAiPathPoints(string aiPathFileName, bool addToQueueOnly) =>
         TryLoadDesignerPath(aiPathFileName, addToQueueOnly)
-        || (PathFollowRules.AllowsLegacyDiskPath(aiPathFileName)
-            && LoadLegacyAiPathPoints(aiPathFileName, addToQueueOnly));
+        || LoadLegacyAiPathPoints(aiPathFileName, addToQueueOnly);
 
     private bool TryLoadDesignerPath(string pathName, bool addToQueueOnly)
     {
@@ -442,7 +500,8 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
 
     private bool LoadLegacyAiPathPoints(string aiPathFileName, bool addToQueueOnly)
     {
-        var points = AiPathsManager.Instance.LoadAiPathPoints(aiPathFileName);
+        // A copy, the manager hands out the same list to everybody
+        var points = AiPathsManager.Instance.LoadAiPathPoints(aiPathFileName).ToList();
         if (points.Count <= 0)
             return false;
 

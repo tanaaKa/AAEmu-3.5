@@ -95,7 +95,38 @@ public partial class ItemContainer
         }
     }
 
+    /// <summary>
+    /// The items in this container. Other threads walk through this list at any time, so it is never changed in place.
+    /// Use <see cref="PutIn"/> and <see cref="TakeOut"/> to change it.
+    /// </summary>
     public List<Item> Items { get; set; }
+
+    private readonly Lock _itemsLock = new();
+
+    /// <summary>
+    /// Puts an item in the list of this container and nothing else
+    /// </summary>
+    internal void PutIn(Item item, bool inFront = false)
+    {
+        lock (_itemsLock)
+            Items = inFront ? [item, .. Items] : [.. Items, item];
+    }
+
+    /// <summary>
+    /// Takes an item out of the list of this container and nothing else
+    /// </summary>
+    /// <returns>False when it was not in there</returns>
+    internal bool TakeOut(Item item)
+    {
+        lock (_itemsLock)
+        {
+            var rest = new List<Item>(Items);
+            if (!rest.Remove(item))
+                return false;
+            Items = rest;
+            return true;
+        }
+    }
 
     private bool PartOfPlayerInventory =>
         ContainerType switch
@@ -434,7 +465,7 @@ public partial class ItemContainer
             item.HoldingContainer = this;
             item.OwnerId = OwnerId;
 
-            Items.Insert(0, item); // insert at front for easy buyback handling
+            PutIn(item, true); // insert at front for easy buyback handling
 
             UpdateFreeSlotCount();
 
@@ -454,7 +485,7 @@ public partial class ItemContainer
         // Item Tasks
         if (sourceContainer != null && (sourceContainer != this || canAddToSameSlot))
         {
-            sourceContainer.Items.Remove(item);
+            sourceContainer.TakeOut(item);
             sourceContainer.UpdateFreeSlotCount();
             if (sourceContainer.ContainerType != SlotType.Mail)
             {
@@ -550,7 +581,7 @@ public partial class ItemContainer
             Owner?.SendPacket(sync);
         }
 
-        var res = item.HoldingContainer.Items.Remove(item);
+        var res = item.HoldingContainer.TakeOut(item);
         if (res && task != ItemTaskType.Invalid)
         {
             item.HoldingContainer?.Owner?.SendPacket(new SCItemTaskSuccessPacket(task, [new ItemRemoveSlot(item)], []));

@@ -4,8 +4,12 @@ using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Game.DoodadObj;
+using AAEmu.Game.Models.Game.DoodadObj.Funcs;
+using AAEmu.Game.Models.Game.DoodadObj.Templates;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
+using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Merchant;
 using AAEmu.Game.Models.StaticValues;
 using AAEmu.Game.Utils;
@@ -30,7 +34,7 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
         Logger.Debug($"NPCObjId:{npcObjId} DoodadObjId:{doodadObjId} unkId:{unkId} nBuy:{nBuy} nBuyBack{nBuyBack}");
 
         // If a NPC was provided, check if it's valid
-        if (npcObjId != 0 && (npc == null || !npc.Template.Merchant || npc.Template.MerchantPackId == 0))
+        if (npcObjId != 0 && (npc == null || !npc.Template.Merchant))
             return;
         MerchantGoods pack = null;
         if (npc != null)
@@ -41,7 +45,7 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
                 Connection.ActiveChar.SendErrorMessage(ErrorMessageType.TooFarAway);
                 return;
             }
-            pack = NpcManager.Instance.GetGoods(npc.Template.MerchantPackId);
+            pack = NpcManager.Instance.GetGoods(npc.TemplateId);
         }
 
         // If a Doodad was provided, check if we're near it
@@ -57,9 +61,9 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
             }
         }
 
-        var money = 0;
-        var honorPoints = 0;
-        var vocationBadges = 0;
+        var money = 0L;
+        var honorPoints = 0L;
+        var vocationBadges = 0L;
 
         // Get list of items to buy from the shop
         var itemsBuy = new List<(uint itemId, byte itemGrade, int itemCount)>();
@@ -74,25 +78,27 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
             if (npcObjId != 0 && (pack == null || !pack.SellsItem(itemId)))
                 continue;
 
-            if (doodadObjId != 0)
+            // Without a NPC the object has to sell it (mirage furniture for example)
+            // unkId value looks related to the "shop type" for buying, but unsure how it's all linked
+            if (npcObjId == 0 && (doodad == null || !Sells(FunctionsOf(doodad), itemId, NpcManager.Instance.PackSells)))
             {
-                // TODO: validate doodad "shop" (mirage furniture for example)
-                // unkId value looks related to the "shop type" for buying, but unsure how it's all linked
+                Logger.Warn($"{Connection.ActiveChar.Name} asked for item {itemId} at object {doodad?.TemplateId ?? 0} with shop type {unkId}, which does not sell it");
+                continue;
+            }
+
+            if (count <= 0 || PriceOf(ItemManager.Instance.GetTemplate(itemId), currency) is not { } price)
+            {
+                Logger.Warn($"{Connection.ActiveChar.Name} asked for {count} of item {itemId} with currency {currency}, which it is not sold for");
+                continue;
             }
 
             itemsBuy.Add((itemId, grade, count));
-            var template = ItemManager.Instance.GetTemplate(itemId);
-
             if (currency == ShopCurrencyType.Money)
-                money += template.Price * count;
+                money += (long)price * count;
             else if (currency == ShopCurrencyType.Honor)
-                honorPoints += template.HonorPrice * count;
-            else if (currency == ShopCurrencyType.VocationBadges)
-                vocationBadges += template.LivingPointPrice * count;
+                honorPoints += (long)price * count;
             else
-            {
-                Logger.Error("Unknown currency type");
-            }
+                vocationBadges += (long)price * count;
         }
 
         // Get a list of items to buy from the buyback window
@@ -116,16 +122,32 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
 
         var useAAPoint = stream.ReadBoolean();
 
-        if (money > Connection.ActiveChar.Money &&
-            honorPoints > Connection.ActiveChar.HonorPoint &&
-            vocationBadges > Connection.ActiveChar.VocationPoint)
+        if (money > Math.Min(Connection.ActiveChar.Money, int.MaxValue))
+        {
+            Connection.ActiveChar.SendErrorMessage(ErrorMessageType.NotEnoughMoney);
             return;
+        }
+
+        if (honorPoints > Connection.ActiveChar.HonorPoint)
+        {
+            Connection.ActiveChar.SendErrorMessage(ErrorMessageType.NotEnoughHonorPoint);
+            return;
+        }
+
+        if (vocationBadges > Connection.ActiveChar.VocationPoint)
+        {
+            Connection.ActiveChar.SendErrorMessage(ErrorMessageType.NotEnoughLivingPoint);
+            return;
+        }
 
         var tasks = new List<ItemTask>();
         foreach (var (itemId, grade, count) in itemsBuy)
         {
             // Omit grade when creating to prevent "cheating" when creating the grade
-            Connection.ActiveChar.Inventory.Bag.AcquireDefaultItem(ItemTaskType.StoreBuy, itemId, count, -1);
+            // Gear is handed out in the grade this merchant sells it in
+            var soldGrade = pack?.Items.Find(item => item.ItemId == itemId)?.Grade ?? 0;
+            var isGear = soldGrade > 0 && ItemManager.Instance.GetTemplate(itemId) is EquipItemTemplate;
+            Connection.ActiveChar.Inventory.Bag.AcquireDefaultItem(ItemTaskType.StoreBuy, itemId, count, isGear ? soldGrade : -1);
             // Connection.ActiveChar.Inventory.Bag.AcquireDefaultItem(ItemTaskType.StoreBuy, itemId, count, grade);
         }
 
@@ -151,19 +173,64 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
 
         if (honorPoints > 0)
         {
-            Connection.ActiveChar.ChangeGamePoints(GamePointKind.Honor, -honorPoints);
+            Connection.ActiveChar.ChangeGamePoints(GamePointKind.Honor, -(int)honorPoints);
         }
 
         if (vocationBadges > 0)
         {
-            Connection.ActiveChar.ChangeGamePoints(GamePointKind.Vocation, -vocationBadges);
+            Connection.ActiveChar.ChangeGamePoints(GamePointKind.Vocation, -(int)vocationBadges);
         }
 
         if (money > 0)
         {
-            Connection.ActiveChar.ChangeMoney(SlotType.Inventory, -money);
+            Connection.ActiveChar.ChangeMoney(SlotType.Inventory, -(int)money);
         }
 
         Connection.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.StoreBuy, tasks, []));
+    }
+
+    /// <summary>
+    /// Everything an object can do in any of its phases
+    /// </summary>
+    private static IEnumerable<DoodadFuncTemplate> FunctionsOf(Doodad doodad)
+    {
+        return doodad.Template.FuncGroups
+            .SelectMany(group => DoodadManager.Instance.GetFuncsForGroup(group.Id))
+            .Select(func => DoodadManager.Instance.GetFuncTemplate(func.FuncId, func.FuncType));
+    }
+
+    /// <summary>
+    /// Whether an object with these functions sells the item in its shop
+    /// </summary>
+    /// <param name="functions"></param>
+    /// <param name="itemId"></param>
+    /// <param name="isInPack">Looks an item up in a list of goods</param>
+    /// <returns>False as well for an item that costs coins, which the object hands out itself</returns>
+    internal static bool Sells(IEnumerable<DoodadFuncTemplate> functions, uint itemId, Func<uint, uint, bool> isInPack)
+    {
+        return functions.Any(function => function switch
+        {
+            DoodadFuncPurchase purchase => purchase.CoinItemId == 0 && purchase.ItemId == itemId,
+            DoodadFuncStoreUi store => isInPack(store.MerchantPackId, itemId),
+            _ => false
+        });
+    }
+
+    /// <summary>
+    /// What one piece costs in the currency the client wants to pay with
+    /// </summary>
+    /// <returns>Null when the item is not sold for that currency</returns>
+    internal static int? PriceOf(ItemTemplate template, ShopCurrencyType currency)
+    {
+        if (template == null)
+            return null;
+
+        return currency switch
+        {
+            ShopCurrencyType.Money when template.Price > 0 || (template.HonorPrice <= 0 && template.LivingPointPrice <= 0) => Math.Max(0, template.Price),
+            ShopCurrencyType.Honor when template.HonorPrice > 0 => template.HonorPrice,
+            ShopCurrencyType.VocationBadges when template.LivingPointPrice > 0 => template.LivingPointPrice,
+            _ => null
+        };
     }
 }

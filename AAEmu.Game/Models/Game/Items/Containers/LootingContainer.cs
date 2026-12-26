@@ -73,6 +73,7 @@ public class LootingContainer(IBaseUnit owner)
     /// List of item entries (itemIndex, LootItemEntry)
     /// </summary>
     public Dictionary<ushort, LootingContainerItemEntry> Items { get; } = [];
+    private object ItemsLock { get; } = new();
     private bool AlreadyGenerated { get; set; }
     private HashSet<Character> EligiblePlayers { get; } = [];
     private HashSet<Character> OpenedBy { get; } = [];
@@ -84,9 +85,12 @@ public class LootingContainer(IBaseUnit owner)
     public void GenerateLoot(IBaseUnit killer)
     {
         // Do not allow multiple generations of loot 
-        if (AlreadyGenerated)
-            return;
-        AlreadyGenerated = true;
+        lock (ItemsLock)
+        {
+            if (AlreadyGenerated)
+                return;
+            AlreadyGenerated = true;
+        }
 
         // Initialize some things
         LootOwnerType = LootOwner switch
@@ -97,7 +101,10 @@ public class LootingContainer(IBaseUnit owner)
         };
         Killer = killer;
         CreationTime = DateTime.UtcNow;
-        Items.Clear();
+        lock (ItemsLock)
+        {
+            Items.Clear();
+        }
 
         // NPC Loot handling
         if (LootOwnerType == LootOwnerType.Npc && LootOwner is Npc npc)
@@ -253,23 +260,37 @@ public class LootingContainer(IBaseUnit owner)
     /// <param name="items">Loot</param>
     private void RegisterItems(List<Item> items)
     {
-        foreach (var item in items)
+        lock (ItemsLock)
         {
-            if (item == null)
-                continue;
-            var newItem = new LootingContainerItemEntry
+            foreach (var item in items)
             {
-                Owner = this,
-                Item = item,
-                ItemIndex = (ushort)(Items.Count + 1),
-                HighestRoller = 0
-            };
-            // Update ItemId to what is expected to be used
-            // Note that the actual Item.Id needs to be updated upon actual looting
-            newItem.Item.Id = ((ulong)LootOwner.ObjId << 32) + ((ulong)LootOwnerType << 16) + newItem.ItemIndex;
+                if (item == null)
+                    continue;
+                var newItem = new LootingContainerItemEntry
+                {
+                    Owner = this,
+                    Item = item,
+                    ItemIndex = (ushort)(Items.Count + 1),
+                    HighestRoller = 0
+                };
+                // Update ItemId to what is expected to be used
+                // Note that the actual Item.Id needs to be updated upon actual looting
+                newItem.Item.Id = ((ulong)LootOwner.ObjId << 32) + ((ulong)LootOwnerType << 16) + newItem.ItemIndex;
 
-            // Add the actual entry
-            Items.Add(newItem.ItemIndex, newItem);
+                // Add the actual entry
+                Items.Add(newItem.ItemIndex, newItem);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What is in the bag right now, other players may take from it meanwhile
+    /// </summary>
+    public LootingContainerItemEntry[] GetEntries()
+    {
+        lock (ItemsLock)
+        {
+            return Items.Values.ToArray();
         }
     }
 
@@ -323,6 +344,14 @@ public class LootingContainer(IBaseUnit owner)
     /// <param name="lootAll">True when the player opened the loot using (G) to loot all</param>
     public void OpenBag(Character player, BaseUnit object2, bool lootAll)
     {
+        lock (ItemsLock)
+        {
+            OpenBagLocked(player, lootAll);
+        }
+    }
+
+    private void OpenBagLocked(Character player, bool lootAll)
+    {
         OpenedBy.Add(player);
 
         // If LootAll is set, try to loot all items immediately
@@ -367,6 +396,14 @@ public class LootingContainer(IBaseUnit owner)
     /// <param name="didLootAll"></param>
     /// <returns>Returns true if the item was granted to the player</returns>
     public bool TryTakeLoot(Character player, ushort itemIndex, LootingContainerItemEntry itemEntry, bool didLootAll)
+    {
+        lock (ItemsLock)
+        {
+            return TryTakeLootLocked(player, itemIndex, itemEntry, didLootAll);
+        }
+    }
+
+    private bool TryTakeLootLocked(Character player, ushort itemIndex, LootingContainerItemEntry itemEntry, bool didLootAll)
     {
         var lootTarget = player;
         // If itemEntry not specified, grab it from its index
@@ -497,7 +534,10 @@ public class LootingContainer(IBaseUnit owner)
     /// <param name="b"></param>
     public void CloseBag(Character player, ushort itemIndex, LootOwnerType ownerType, uint ownerObjId, byte b)
     {
-        OpenedBy.Remove(player);
+        lock (ItemsLock)
+        {
+            OpenedBy.Remove(player);
+        }
     }
 
     /// <summary>
@@ -507,6 +547,14 @@ public class LootingContainer(IBaseUnit owner)
     /// <param name="itemIndex"></param>
     /// <param name="rollRequest"></param>
     public void DoPlayerRoll(Character player, ushort itemIndex, bool rollRequest)
+    {
+        lock (ItemsLock)
+        {
+            DoPlayerRollLocked(player, itemIndex, rollRequest);
+        }
+    }
+
+    private void DoPlayerRollLocked(Character player, ushort itemIndex, bool rollRequest)
     {
         var itemEntry = Items.GetValueOrDefault(itemIndex);
         if (itemEntry == null)
@@ -583,6 +631,10 @@ public class LootingContainer(IBaseUnit owner)
 
     private bool TryDistributeLootToPlayer(Character player, LootingContainerItemEntry itemEntry, bool didLootAll)
     {
+        // Somebody else took it since the caller looked
+        if (Items.GetValueOrDefault(itemEntry.ItemIndex) != itemEntry)
+            return false;
+
         var freeSpace = player.Inventory.Bag.SpaceLeftForItem(itemEntry.Item, out _);
         if (freeSpace < itemEntry.Item.Count)
         {
@@ -676,9 +728,12 @@ public class LootingContainer(IBaseUnit owner)
 
     public void MakeLootPublic()
     {
-        ForceLootRollToFinish();
-        if (Items.Count <= 0)
-            return;
+        lock (ItemsLock)
+        {
+            ForceLootRollToFinish();
+            if (Items.Count <= 0)
+                return;
+        }
 
         // Force full public looting for all non-claimed items
         TeamLootingRule.LootMethod = LootingRuleMethod.Public;
@@ -691,10 +746,13 @@ public class LootingContainer(IBaseUnit owner)
 
     public bool CanMakePublic()
     {
-        return TeamLootingRule != null &&
-               TeamLootingRule.LootMethod != LootingRuleMethod.Public &&
-               Items.Count > 0 &&
-               CreationTime > DateTime.MinValue &&
-               CreationTime.AddSeconds(MakeLootPublicTime) <= DateTime.UtcNow;
+        lock (ItemsLock)
+        {
+            return TeamLootingRule != null &&
+                   TeamLootingRule.LootMethod != LootingRuleMethod.Public &&
+                   Items.Count > 0 &&
+                   CreationTime > DateTime.MinValue &&
+                   CreationTime.AddSeconds(MakeLootPublicTime) <= DateTime.UtcNow;
+        }
     }
 }

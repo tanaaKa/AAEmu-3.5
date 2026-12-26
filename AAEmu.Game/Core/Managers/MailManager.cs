@@ -312,8 +312,8 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
         character?.Mails.UnreadMailCount.ResetReceived();
         foreach (var mail in tempMails)
         {
-            //if ((mail.Value.Header.Status != MailStatus.Read) && (mail.Value.Header.SenderId != character.Id))
-            if (mail.Value.Header.Status != MailStatus.Read)
+            // The list also holds what the character sent, which is no new mail for the sender
+            if (mail.Value.Header.Status != MailStatus.Read && mail.Value.Header.ReceiverId == characterId)
             {
                 character?.Mails.UnreadMailCount.UpdateReceived(mail.Value.MailType, 1);
                 var addBody = mail.Value.MailType == MailType.Charged;

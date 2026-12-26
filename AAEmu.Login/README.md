@@ -12,12 +12,12 @@ The configuration structure is as follows:
 "SecretKey": "test",
 "AutoAccount": true,
 "InternalNetwork": {  <-- Internal network (for game server)
-    "Host": "*",
-    "Port": 1234
+    "Host": "127.0.0.1",
+    "Port": 1334
 },
 "Network": {          <-- External network (for clients)
     "Host": "*",
-    "Port": 1237,
+    "Port": 1337,
     "NumConnections": 10
 },
 "Connections": {
@@ -26,7 +26,7 @@ The configuration structure is as follows:
         "Port": "%db_port%",         <-- 3306 or any specific
         "User": "%db_user%",         <-- root or any specific
         "Password": "%db_password%", <-- password
-        "Database": "aaemu_login"
+        "Database": "aaemu_login_35aac"
     }
 }
 

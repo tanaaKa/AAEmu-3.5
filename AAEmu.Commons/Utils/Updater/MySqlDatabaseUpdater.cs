@@ -79,6 +79,9 @@ internal static partial class MySqlDatabaseUpdater
             journal = ReadJournal(connection);
         }
 
+        if (!journal.ContainsKey(MySqlSchemaOwner.OwnerRecord))
+            WriteRecord(connection, MySqlSchemaOwner.OwnerRecord, installed: true, error: string.Empty);
+
         HashSet<string> legacyBaseline = null;
         var pending = new List<(string Name, string Sql, string LastError)>();
         foreach (var (name, path) in scripts)

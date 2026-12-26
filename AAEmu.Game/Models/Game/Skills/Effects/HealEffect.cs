@@ -156,6 +156,7 @@ public class HealEffect : EffectTemplate
         trg.Events.OnHealed(this, new OnHealedArgs
         {
             Healer = healer,
+            Target = trg,
             HealAmount = value,
             IgnoreHealAggro = IgnoreHealAggro
         });

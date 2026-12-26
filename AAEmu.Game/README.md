@@ -14,20 +14,20 @@ The configuration structure is as follows:
 "SecretKey": "test",
 "Network": {
     "Host": "*",
-    "Port": 1239,
+    "Port": 1339,
     "NumConnections": 10
 },
 "StreamNetwork": {
     "Host": "*",
-    "Port": 1250
+    "Port": 1350
 },
 "WebApiNetwork": {
-    "Host": "*",
-    "Port": 1280
+    "Host": "127.0.0.1",
+    "Port": 1380
 },
 "LoginNetwork": {
     "Host": "%login_host%",             <-- the IP address of the login server
-    "Port": "%login_port%"              <-- the port of the login server
+    "Port": "%login_port%"              <-- the internal port of the login server, 1334
 },
 "Connections": {
     "MySQLProvider": {
@@ -35,7 +35,7 @@ The configuration structure is as follows:
         "Port": "%db_port%",            <-- 3306 or any specific
         "User": "%db_user%",            <-- root or any specific
         "Password": "%db_password%",    <-- password
-        "Database": "aaemu_game"
+        "Database": "aaemu_game_35aac"
     }
 },
 "CharacterNameRegex": "^[a-zA-Z0-9а-яА-Я]{1,18}$",

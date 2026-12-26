@@ -56,6 +56,7 @@ public class Dungeon
     public bool IsSystem { get; init; }
     public bool FinishedLoading { get; set; }
     private readonly DateTime _createTime = DateTime.UtcNow;
+    private int _isDestroyed;
 
     /// <summary>
     /// For system dungeons like the mirage and the library
@@ -257,12 +258,25 @@ public class Dungeon
     /// </summary>
     public bool DestroyDungeon()
     {
+        // The last player to give up access and the tick that finds the team gone can both end up here
+        if (Interlocked.Exchange(ref _isDestroyed, 1) != 0)
+            return true;
+
         Logger.Info($"[Dungeon] instanceId={_zoneInstanceId?.InstanceId}, zoneId={_zoneInstanceId?.ZoneId}: Destroying dungeon...");
 
         TickManager.Instance.OnTick.UnSubscribe(AreaClearTick);
 
         foreach (var player in World.GetAllCharacters())
         {
+            // Whoever is still inside goes back to the main world, nobody can move in a world that is gone
+            if (player.Transform.InstanceId == World.Id)
+            {
+                if (IsSystem)
+                    LeaveSystemInstance(player);
+                else
+                    LeaveDungeonInstance(player);
+            }
+
             _ = RemovePlayer(player);
         }
 
@@ -283,7 +297,7 @@ public class Dungeon
         World.CleanupInstance();
 
         WorldManager.Instance.RemoveWorld(World.Id);
-        WorldIdManager.Instance.ReleaseId(World.Id);
+        World.ReleaseId();
 
         World.DungeonInstance = null;
         World = null;
@@ -483,7 +497,8 @@ public class Dungeon
 
         Logger.Info($"Player {character.Name} has left the party {teamId}!");
         character.SendErrorMessage(ErrorMessageType.InstanceLeaveParty);
-        if (World.HasCharacter(character.Id) && character.Transform.InstanceId == _zoneInstanceId.InstanceId)
+        // The dungeon can be gone before the party breaks up
+        if (World?.HasCharacter(character.Id) == true && character.Transform.InstanceId == _zoneInstanceId.InstanceId)
         {
             PlayersWithAccess.Remove(character.Id);
             _leaveRequests.TryAdd(character.Id, DateTime.UtcNow.AddSeconds(AppConfiguration.Instance.Dungeons.AutoTeamDisbandKickTime));

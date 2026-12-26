@@ -14,9 +14,9 @@ namespace AAEmu.Game.GameData;
 [GameData]
 public class CommonFarmGameData : Singleton<CommonFarmGameData>, IGameDataLoader
 {
-    private Dictionary<uint, FarmGroup> _farmGroup;
-    private Dictionary<uint, FarmGroupDoodads> _farmGroupDoodads;
-    private Dictionary<uint, DoodadGroups> _doodadGroups;
+    private Dictionary<uint, FarmGroup> _farmGroup = [];
+    private Dictionary<uint, FarmGroupDoodads> _farmGroupDoodads = [];
+    private Dictionary<uint, DoodadGroups> _doodadGroups = [];
 
     public void Load(SqliteConnection connection, SqliteConnection connection2)
     {

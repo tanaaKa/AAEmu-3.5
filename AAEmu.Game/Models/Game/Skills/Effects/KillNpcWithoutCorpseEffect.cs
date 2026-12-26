@@ -1,4 +1,6 @@
-﻿using AAEmu.Game.Core.Packets;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Packets;
+using AAEmu.Game.Models.Game.Items.Containers;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
@@ -41,7 +43,17 @@ public class KillNpcWithoutCorpseEffect : EffectTemplate
         if (NpcId == 0 ? !Vanish || !ReferenceEquals(caster, npc) : npc.TemplateId != NpcId)
             return;
 
-        if (!world.SpawnManager.TryQueueEffectDespawn(npc, scheduleRespawn: true) || !GiveExp)
+        if (!world.SpawnManager.TryQueueEffectDespawn(npc, scheduleRespawn: true))
+            return;
+
+        // A monster that removes itself this way was beaten, like Nymph Queen Lympheroda (9385) of quest 2008 at half her health
+        if (!Vanish && ReferenceEquals(npc, caster) && ReferenceEquals(npc, target))
+        {
+            foreach (var contributor in npc.CharacterTagging.GetAllContributors(LootingContainer.MaxLootingRange))
+                QuestManager.Instance.DoOnMonsterHuntEvents(contributor, npc);
+        }
+
+        if (!GiveExp)
             return;
 
         var character = caster?.GetOwnerCharacter() ?? npc.CurrentAggroTarget?.GetOwnerCharacter() ??

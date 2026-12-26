@@ -40,9 +40,11 @@ public class PlotNode
         return Event.Conditions.All(condition => condition.CheckCondition(state, targetInfo));
     }
 
-    public void Execute(PlotState state, PlotTargetInfo targetInfo, CompressedGamePackets packets = null)
+    /// <returns>How long the plot should wait before it goes on, in milliseconds</returns>
+    public int Execute(PlotState state, PlotTargetInfo targetInfo, CompressedGamePackets packets = null)
     {
         state.UpdateEffectedTargetCount(targetInfo);
+        var wait = 0;
         //Logger.Debug("Executing plot node with id {0}", Event.Id);
 
         var stopwatch = new Stopwatch();
@@ -53,6 +55,7 @@ public class PlotNode
             try
             {
                 eff.ApplyEffect(state, targetInfo, Event, ref flag, IsChannelStart());
+                wait += eff.WaitAfter;
             }
             catch (Exception e)
             {
@@ -106,5 +109,7 @@ public class PlotNode
 
             Logger.Trace($"Execute Took {stopwatch.ElapsedMilliseconds} to finish.");
         }
+
+        return wait;
     }
 }

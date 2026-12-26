@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System.Collections.Concurrent;
+using System.Drawing;
 using System.Numerics;
 
 using AAEmu.Commons.Utils;
@@ -54,8 +55,8 @@ public class HousingManager(
     private const int MaxHeavyTaxCounted = 10; // Maximum number of heavy tax buildings to take into account for tax calculation
     private const int HoursForFailedTaxToReturnHouse = 22;
     private const double CopperPerCertificate = 1000000.0; // For older versions of AA, 1 sale certificate / 100g
-    private Dictionary<uint, House> _houses = [];
-    private Dictionary<ushort, House> _housesTl = []; // TODO or so mb tlId is id in the active zone? or type of house
+    private ConcurrentDictionary<uint, House> _houses = [];
+    private ConcurrentDictionary<ushort, House> _housesTl = []; // TODO or so mb tlId is id in the active zone? or type of house
     private List<uint> _removedHousings = [];
     private bool _isCheckingTaxTiming;
 
@@ -71,6 +72,22 @@ public class HousingManager(
             if (house.AccountId == accountId)
                 values.Add(id, house);
         return values.Count;
+    }
+
+    /// <summary>
+    /// Gets a copy of the list of all houses
+    /// </summary>
+    public List<House> GetHouses()
+    {
+        try
+        {
+            return _houses.Values.ToList();
+        }
+        catch (InvalidOperationException)
+        {
+            // A house was added or removed while the list was copied
+            return [];
+        }
     }
 
     /// <summary>
@@ -200,8 +217,8 @@ public class HousingManager(
                         house.AllowRecover = reader.GetBoolean("allow_recover");
                         house.Hp = HousingHealthRules.RestoreHp(
                             savedHealth.GetValueOrDefault(house.Id), house.MaxHp);
-                        _houses.Add(house.Id, house);
-                        _housesTl.Add(house.TlId, house);
+                        _houses.TryAdd(house.Id, house);
+                        _housesTl.TryAdd(house.TlId, house);
 
                         // Manually placed houses (or after upgrading MySQL), will get 2 weeks for free as to not immediately trigger them into demolition
                         if (house.PlaceDate == house.ProtectionEndDate)
@@ -334,9 +351,8 @@ public class HousingManager(
                     {
                         var extra = matches[i];
                         house.AttachedDoodads.Remove(extra);
-                        if (extra.ObjId > 0)
-                            ObjectIdManager.Instance.ReleaseId(extra.ObjId);
                         extra.Delete();
+                        extra.ReleaseObjId();
                         removedCount++;
                     }
                 }
@@ -653,8 +669,8 @@ public class HousingManager(
         house.AllowRecover = true;
         house.PlaceDate = DateTime.UtcNow;
         house.ProtectionEndDate = DateTime.UtcNow.AddDays(AppConfiguration.Instance.World.DaysForTaxPayment);
-        _houses.Add(house.Id, house);
-        _housesTl.Add(house.TlId, house);
+        _houses.TryAdd(house.Id, house);
+        _housesTl.TryAdd(house.TlId, house);
         connection.ActiveChar.SendPacket(new SCMyHousePacket(house));
         house.Spawn();
         UpdateTaxInfo(house);
@@ -767,8 +783,8 @@ public class HousingManager(
     {
         // Remove house from housing tables
         _removedHousings.Add(house.Id);
-        _houses.Remove(house.Id);
-        _housesTl.Remove(house.TlId);
+        _houses.TryRemove(house.Id, out _);
+        _housesTl.TryRemove(house.TlId, out _);
         housingTldManager.ReleaseId(house.TlId);
         housingIdManager.ReleaseId(house.Id);
         // TODO: not sure how to handle this, just instant delete it for now
@@ -1378,10 +1394,10 @@ public class HousingManager(
                         SenderName = ".houseSellCancel"
                     },
                     ReceiverName = nameManager.GetCharacterName(house.OwnerId),
-                    Title = "title(" + zoneManager.GetZoneByKey(house.Transform.ZoneId)?.GroupId.ToString() + ",'" + house.Name + "')",
+                    Title = "title(" + zoneManager.GetZoneByKey(house.Transform.ZoneId)?.GroupId.ToString() + ",'" + BaseMail.EscapeLuaString(house.Name) + "')",
                     Body =
                     {
-                        Text = "body('" + house.Name + "', " + ((uint)ItemConstants.AppraisalCertificate).ToString() + ", " + certAmount.ToString() + ")"
+                        Text = "body('" + BaseMail.EscapeLuaString(house.Name) + "', " + ((uint)ItemConstants.AppraisalCertificate).ToString() + ", " + certAmount.ToString() + ")"
                     }
                 };
                 mail.Body.Attachments.AddRange(addedItems);
@@ -1411,16 +1427,16 @@ public class HousingManager(
     /// <param name="house"></param>
     /// <param name="characterId"></param>
     /// <returns>The number of items that have their owner information updated</returns>
-    private static uint UpdateFurnitureOwner(House house, uint characterId)
+    private static uint UpdateFurnitureOwner(House house, uint characterId, FactionsEnum newFaction)
     {
         uint res = 0;
         var furnitureList = house.ParentWorld.GetDoodadByHouseDbId(house.Id);
         foreach (var furniture in furnitureList)
         {
-            if (furniture.AttachPoint != AttachPointKind.None)
-                continue;
             furniture.OwnerId = characterId;
-            furniture.BroadcastPacket(new SCDoodadOriginatorPacket(furniture.ObjId, characterId, 0), true);
+            furniture.BroadcastPacket(new SCDoodadOriginatorPacket(furniture.ObjId, characterId, (uint)newFaction), true);
+            if (furniture.IsPersistent)
+                furniture.Save();
             res++;
         }
         return res;
@@ -1494,10 +1510,10 @@ public class HousingManager(
                 SenderName = ".houseBought"
             },
             ReceiverName = character.Name,
-            Title = "title(" + zoneManager.GetZoneByKey(house.Transform.ZoneId)?.GroupId.ToString() + ",'" + house.Name + "')",
+            Title = "title(" + zoneManager.GetZoneByKey(house.Transform.ZoneId)?.GroupId.ToString() + ",'" + BaseMail.EscapeLuaString(house.Name) + "')",
             Body =
             {
-                Text = "body('" + previousOwnerName + "', '" + house.Name + "', " + house.SellPrice.ToString() + ")",
+                Text = "body('" + BaseMail.EscapeLuaString(previousOwnerName) + "', '" + BaseMail.EscapeLuaString(house.Name) + "', " + house.SellPrice.ToString() + ")",
                 SendDate = DateTime.UtcNow,
                 RecvDate = DateTime.UtcNow.AddMilliseconds(1)
             }
@@ -1514,10 +1530,10 @@ public class HousingManager(
                 SenderName = ".houseSold"
             },
             ReceiverName = previousOwnerName,
-            Title = "title('" + character.Name + "','" + house.Name + "')",
+            Title = "title('" + BaseMail.EscapeLuaString(character.Name) + "','" + BaseMail.EscapeLuaString(house.Name) + "')",
             Body =
             {
-                Text = "body('" + character.Name + "', '" + house.Name + "', " + house.SellPrice.ToString() + ")",
+                Text = "body('" + BaseMail.EscapeLuaString(character.Name) + "', '" + BaseMail.EscapeLuaString(house.Name) + "', " + house.SellPrice.ToString() + ")",
                 CopperCoins = (int)house.SellPrice, // add the money
                 SendDate = DateTime.UtcNow,
                 RecvDate = DateTime.UtcNow.AddMilliseconds(1)
@@ -1547,7 +1563,7 @@ public class HousingManager(
         if (oldOwner is { IsOnline: true })
             oldOwner.SendPacket(new SCMyHouseRemovedPacket(house.TlId));
 
-        UpdateFurnitureOwner(house, character.Id);
+        UpdateFurnitureOwner(house, character.Id, character.Faction.Id);
 
         house.IsDirty = true;
 

@@ -30,6 +30,7 @@ public class CharacterManagerTests
         var mockFamilyManager = Mock.Of<IFamilyManager>();
         var mockMailManager = Mock.Of<IMailManager>();
         var mockTaskManager = Mock.Of<ITaskManager>();
+        var mockSaveManager = Mock.Of<ISaveManager>();
 
         // Act
         var manager = new CharacterManager(
@@ -43,7 +44,8 @@ public class CharacterManagerTests
             mockHousingManager.Object,
             mockFamilyManager.Object,
             mockMailManager.Object,
-            mockTaskManager.Object);
+            mockTaskManager.Object,
+            mockSaveManager.Object);
 
         // Assert
         await Assert.That(manager).IsNotNull();
@@ -58,6 +60,7 @@ public class CharacterManagerTests
         Mock.VerifyNoOtherCalls(mockFamilyManager);
         Mock.VerifyNoOtherCalls(mockMailManager);
         Mock.VerifyNoOtherCalls(mockTaskManager);
+        Mock.VerifyNoOtherCalls(mockSaveManager);
     }
 
     #endregion
@@ -494,6 +497,25 @@ public class CharacterManagerTests
         manager.PlayerRoll(character, 1);
     }
 
+    [Test]
+    [Arguments(0)]
+    [Arguments(-5)]
+    public async Task PlayerRoll_MaxBelowOne_IsRefused(int max)
+    {
+        var player = new RollingCharacter();
+
+        CreateCharacterManager().PlayerRoll(player, max);
+
+        await Assert.That(player.Rolls).IsEqualTo(0);
+    }
+
+    private sealed class RollingCharacter() : Character(new UnitCustomModelParams())
+    {
+        public int Rolls { get; private set; }
+
+        public override void BroadcastPacket(AAEmu.Game.Core.Network.Game.GamePacket packet, bool self) => Rolls++;
+    }
+
     #endregion
 
     #region Edge Cases Tests
@@ -655,6 +677,27 @@ public class CharacterManagerTests
 
     #endregion
 
+    #region SaveCreatedCharacter Tests
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task SaveCreatedCharacter_RunsOneSaveAndTellsWhetherItCompleted(bool completes)
+    {
+        // DoSave returns false when another save is running or the commit failed
+        var mockSaveManager = Mock.Of<ISaveManager>();
+        mockSaveManager.DoSave().Returns(completes);
+        var manager = CreateCharacterManager(mockSaveManager: mockSaveManager);
+        var character = new Character(new UnitCustomModelParams()) { Id = 1, Name = "NewCharacter" };
+
+        var result = manager.SaveCreatedCharacter(character);
+
+        await Assert.That(result).IsEqualTo(completes);
+        mockSaveManager.DoSave().WasCalled(Times.Once);
+    }
+
+    #endregion
+
     #region Helper Methods
 
     private static CharacterManager CreateCharacterManager(
@@ -668,7 +711,8 @@ public class CharacterManagerTests
         Mock<IHousingManager> mockHousingManager = null,
         Mock<IFamilyManager> mockFamilyManager = null,
         Mock<IMailManager> mockMailManager = null,
-        Mock<ITaskManager> mockTaskManager = null)
+        Mock<ITaskManager> mockTaskManager = null,
+        Mock<ISaveManager> mockSaveManager = null)
     {
         return new CharacterManager(
             (mockWorldManager ?? Mock.Of<IWorldManager>()).Object,
@@ -681,7 +725,8 @@ public class CharacterManagerTests
             (mockHousingManager ?? Mock.Of<IHousingManager>()).Object,
             (mockFamilyManager ?? Mock.Of<IFamilyManager>()).Object,
             (mockMailManager ?? Mock.Of<IMailManager>()).Object,
-            (mockTaskManager ?? Mock.Of<ITaskManager>()).Object);
+            (mockTaskManager ?? Mock.Of<ITaskManager>()).Object,
+            (mockSaveManager ?? Mock.Of<ISaveManager>()).Object);
     }
 
     private static void SetPrivateField(object obj, string fieldName, object value)

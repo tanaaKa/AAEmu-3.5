@@ -34,7 +34,7 @@ public class CSSelectCharacterPacket() : GamePacket(CSOffsets.CSSelectCharacterP
             // Remove old pets from all world instances
             foreach (var worldInstance in WorldManager.Instance.GetWorlds())
             {
-                worldInstance.MateManager.RemoveAndDespawnAllActiveOwnedMates(character);
+                worldInstance?.MateManager?.RemoveAndDespawnAllActiveOwnedMates(character);
             }
 
             Connection.ActiveChar = character;
@@ -54,7 +54,8 @@ public class CSSelectCharacterPacket() : GamePacket(CSOffsets.CSSelectCharacterP
             if (mySlave != null)
             {
                 Logger.Warn($"{Connection.ActiveChar.Name}: Abort the task of disabling vehicles");
-                mySlave.CancelTokenSource.Cancel();
+                // Only a lost connection sets this, a vehicle with packs also stays after a normal logout
+                mySlave.CancelTokenSource?.Cancel();
             }
 
             Connection.ActiveChar.Simulation = new Simulation(character);

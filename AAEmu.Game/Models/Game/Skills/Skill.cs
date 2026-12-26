@@ -113,6 +113,8 @@ public class Skill
 
         // Cast character for future reference
         var character = caster as Character;
+        if (character != null)
+            character.SkillCancelled = false;
 
         if (character != null && Template.HighAbilityId > 0 &&
             character.Abilities?.IsHighAbilityActive(Template.HighAbilityId, Template.AbilityId) != true)
@@ -188,6 +190,11 @@ public class Skill
 
                 if ((UsesPlayerCooldown(unit, casterCaster) || Id == CharacterMates.RecoveryPotionSkillId) &&
                     unit.Cooldowns.CheckSkillCooldown(Template))
+                    return SkillResult.CooldownTime;
+
+                // Items, pets and vehicles of a player keep to their cooldown as well
+                if (Template.CooldownTime > 0 && Id is not (2 or 3 or 4) &&
+                    unit.GetOwnerCharacter() is { IgnoreSkillCooldowns: false } && unit.Cooldowns.CheckCooldown(Id))
                     return SkillResult.CooldownTime;
 
                 unit.SkillLastUsed = DateTime.UtcNow;
@@ -709,7 +716,11 @@ public class Skill
         }
         else
         {
-            unit.Cooldowns.AddCooldown(Template.Id, (uint)Math.Max(Template.CooldownTime, 0));
+            // The client of a player shortens these cooldowns too, so the check in Use must not wait longer
+            var duration = unit.GetOwnerCharacter() == null
+                ? Template.CooldownTime
+                : unit.ApplySkillModifiers(this, SkillAttribute.Cooldown, Template.CooldownTime);
+            unit.Cooldowns.AddCooldown(Template.Id, (uint)Math.Clamp(duration, 0, uint.MaxValue));
         }
     }
 
@@ -1012,9 +1023,42 @@ public class Skill
 
         void Finish()
         {
+            RunEffects(caster, casterCaster, target, targetCaster, skillObject);
+        }
+    }
+
+    /// <summary>
+    /// Applies the effects and ends the skill.
+    /// Effects that wait get a thread of their own. A monster uses its skills in the loop that moves all monsters,
+    /// which stood still for as long as one of them spoke.
+    /// </summary>
+    public void RunEffects(BaseUnit caster, SkillCaster casterCaster, BaseUnit target, SkillCastTarget targetCaster, SkillObject skillObject)
+    {
+        if (!Template.EffectsTakeTime)
+        {
             ApplyEffects(caster, casterCaster, target, targetCaster, skillObject);
             EndSkill(caster);
+            return;
         }
+
+        var unit = caster as Unit;
+        unit?.BeginLengthyEffects();
+        Task.Factory.StartNew(() =>
+        {
+            try
+            {
+                ApplyEffects(caster, casterCaster, target, targetCaster, skillObject);
+                EndSkill(caster);
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, $"Effects of skill {Template.Id} failed for {caster?.Name} ({caster?.ObjId})");
+            }
+            finally
+            {
+                unit?.EndLengthyEffects();
+            }
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     /// <summary>
@@ -1227,12 +1271,15 @@ public class Skill
                     continue;
                 }
 
-                if (effect.TargetBuffTagId > 0 && !SkillTargetingUtil.HasBuffTag(target, effect.TargetBuffTagId, caster, effect.CheckTargetTagSrc))
+                // An effect on the caster can still depend on what the aimed unit has.
+                // The third Kick Awake (16519) rewards the player when the guard is far enough awake.
+                var tagHolder = effect.ApplicationMethod == SkillEffectApplicationMethod.Source && targetSelf is Unit ? targetSelf : target;
+                if (effect.TargetBuffTagId > 0 && !SkillTargetingUtil.HasBuffTag(tagHolder, effect.TargetBuffTagId, caster, effect.CheckTargetTagSrc))
                 {
                     continue;
                 }
 
-                if (effect.TargetNoBuffTagId > 0 && SkillTargetingUtil.HasBuffTag(target, effect.TargetNoBuffTagId, caster, effect.CheckNoTargetTagSrc))
+                if (effect.TargetNoBuffTagId > 0 && SkillTargetingUtil.HasBuffTag(tagHolder, effect.TargetNoBuffTagId, caster, effect.CheckNoTargetTagSrc))
                 {
                     continue;
                 }
@@ -1378,6 +1425,9 @@ public class Skill
                     break;
                 if (player is { SkillCancelled: true })
                     Cancelled = true;
+
+                if (effect.Template.WaitAfter > 0)
+                    Thread.Sleep(effect.Template.WaitAfter);
 
                 // Implement consumption of item sets
                 if (effect.ItemSetId > 0)

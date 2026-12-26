@@ -34,6 +34,7 @@ public sealed class StaticGeometryManager
     private readonly SemaphoreSlim _buildSlots = new(MaxPendingBuilds, MaxPendingBuilds);
     private readonly IGeometryFileSource _source;
     private readonly int _maxZones;
+    private readonly long _keepUsedMilliseconds;
     private int _builtZones;
     private int _pendingZones;
     private bool _dispatchingNotifications;
@@ -89,10 +90,14 @@ public sealed class StaticGeometryManager
         return shapes;
     }
 
-    public StaticGeometryManager(IGeometryFileSource? source = null, int maxZones = 16)
+    /// <param name="source">Where the files come from</param>
+    /// <param name="maxZones">How many zones stay in memory</param>
+    /// <param name="keepUsed">A zone somebody asked for within this time stays even above the limit, or zones in use would push each other out and be built again and again</param>
+    public StaticGeometryManager(IGeometryFileSource? source = null, int maxZones = 16, TimeSpan keepUsed = default)
     {
         _source = source ?? new ClientFileCollisionAssetSource();
         _maxZones = Math.Max(1, maxZones);
+        _keepUsedMilliseconds = (long)keepUsed.TotalMilliseconds;
     }
 
     /// <summary>Сколько зон сейчас в кэше.</summary>
@@ -178,8 +183,10 @@ public sealed class StaticGeometryManager
 
     private void Trim(List<CacheEntry> dropped)
     {
+        // The list is in the order of last use, so nothing behind the first zone in use has to go either
+        var usedSince = Environment.TickCount64 - _keepUsedMilliseconds;
         var node = _lru.First;
-        while (_zones.Count > (long)_maxZones + _retained.Count && node != null)
+        while (_zones.Count > (long)_maxZones + _retained.Count && node != null && node.Value.LastUsed <= usedSince)
         {
             var next = node.Next;
             var entry = node.Value;
@@ -325,7 +332,7 @@ public sealed class StaticGeometryManager
         lock (_lifecycle)
         {
             CacheEntry entry;
-            CacheEntry? dropped = null;
+            var dropped = new List<CacheEntry>();
             lock (_sync)
             {
                 _worldRevisions.TryGetValue(template.Id, out var currentRevision);
@@ -356,20 +363,11 @@ public sealed class StaticGeometryManager
                 _zones.Add((template.Id, zoneKey), entry);
                 Interlocked.Increment(ref _pendingZones);
                 // Retained hull zones are additional to the ordinary LRU budget for NPC and other readers.
-                if (_zones.Count > (long)_maxZones + _retained.Count)
-                {
-                    var node = _lru.First;
-                    while (node != null && _retained.ContainsKey((node.Value.Template.Id, node.Value.ZoneKey))) node = node.Next;
-                    if (node != null)
-                    {
-                        dropped = node.Value;
-                        Remove(dropped);
-                    }
-                }
+                Trim(dropped);
             }
-            if (dropped?.Collision != null)
-                RaiseDropped(dropped);
-            if (ReferenceEquals(dropped, entry))
+            foreach (var old in dropped)
+                if (old.Collision != null) RaiseDropped(old);
+            if (dropped.Contains(entry))
             {
                 Interlocked.Decrement(ref _pendingZones);
                 _buildSlots.Release();
@@ -449,6 +447,7 @@ public sealed class StaticGeometryManager
     {
         _lru.Remove(entry.Node!);
         _lru.AddLast(entry.Node!);
+        entry.LastUsed = Environment.TickCount64;
     }
 
     private bool IsCurrent(CacheEntry entry)
@@ -532,6 +531,7 @@ public sealed class StaticGeometryManager
         public uint ZoneKey { get; } = zoneKey;
         public TaskCompletionSource<Geometry.StaticCollision> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public LinkedListNode<CacheEntry>? Node { get; set; }
+        public long LastUsed { get; set; } = Environment.TickCount64;
         public Geometry.StaticCollision? Collision { get; set; }
     }
 }

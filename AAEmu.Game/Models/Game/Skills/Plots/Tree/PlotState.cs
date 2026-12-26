@@ -12,7 +12,8 @@ public class PlotState(
     Skill skill)
 {
     private volatile bool _cancellationRequest;
-    private bool _finishChanneling = false;
+    private volatile bool _finishChanneling;
+    private readonly SemaphoreSlim _wakeUp = new(0);
     private readonly Lock _castingLock = new();
     private PlotNode _castingExit;
     private long _castingStartedAt;
@@ -66,7 +67,20 @@ public class PlotState(
                 return false;
 
             _releasedCastingPercent = (int)(elapsed * 100 / _castingDurationMs);
+            _wakeUp.Release();
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Whether the player let go of the cast and the plot has not gone on yet
+    /// </summary>
+    internal bool IsCastReleased
+    {
+        get
+        {
+            lock (_castingLock)
+                return _releasedCastingPercent.HasValue;
         }
     }
 
@@ -110,8 +124,25 @@ public class PlotState(
     }
 
     public bool CancellationRequested() => _cancellationRequest;
-    public bool RequestCancellation() => _cancellationRequest = true;
+    public bool RequestCancellation()
+    {
+        _cancellationRequest = true;
+        _wakeUp.Release();
+        return true;
+    }
+
     public bool ChannelingFinishRequested() => _finishChanneling;
-    public bool FinishChanneling() => _finishChanneling = true;
+    public bool FinishChanneling()
+    {
+        _finishChanneling = true;
+        _wakeUp.Release();
+        return true;
+    }
+
     public bool PermitChanneling() => _finishChanneling = false;
+
+    /// <summary>
+    /// Waits for the next step of the plot, or until somebody stops the plot or its channeling or lets go of its cast
+    /// </summary>
+    public Task WaitAsync(int milliseconds) => _wakeUp.WaitAsync(milliseconds);
 }

@@ -108,7 +108,7 @@ public partial class ItemContainer
     {
         clientTasks.Add(task);
         removed.Add((item, (byte)item.Slot, PrepareItemRemovalExpirationSync(item)));
-        Items.Remove(item);
+        TakeOut(item);
         item.HoldingContainer = null;
         item.Count = 0;
         ItemManager.Instance.ReleaseId(item.Id);

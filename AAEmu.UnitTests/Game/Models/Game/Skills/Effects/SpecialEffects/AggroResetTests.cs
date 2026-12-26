@@ -17,7 +17,7 @@ public class AggroResetTests
         aggro.AddAggro(AggroKind.Heal, 100);
         aggro.AddAggro(AggroKind.Etc, 20);
         target.AggroTable.TryAdd(attacker.ObjId, aggro);
-        attacker.IsInAggroListOf.Add(target.ObjId, target);
+        attacker.IsInAggroListOf.TryAdd(target.ObjId, target);
 
         new AggroReset().Execute(target, null, target, null, null, null, null, DateTime.UtcNow, 0, 1, 1, 0);
 
@@ -35,7 +35,7 @@ public class AggroResetTests
         var aggro = new Aggro(attacker);
         aggro.AddAggro(AggroKind.Damage, 100);
         target.AggroTable.TryAdd(attacker.ObjId, aggro);
-        attacker.IsInAggroListOf.Add(target.ObjId, target);
+        attacker.IsInAggroListOf.TryAdd(target.ObjId, target);
 
         new AggroReset().Execute(target, null, target, null, null, null, null, DateTime.UtcNow, 0, 0, 0, 0);
 

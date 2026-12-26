@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <UserSecretsId>426ad5c3-9a72-44e9-88f5-4b5940b98c28</UserSecretsId>
+    <UserSecretsId>4a059d2f-00e1-4d62-9faa-648c636b0b2e</UserSecretsId>
     <ApplicationIcon>Resources\icon_game.ico</ApplicationIcon>
   </PropertyGroup>
 

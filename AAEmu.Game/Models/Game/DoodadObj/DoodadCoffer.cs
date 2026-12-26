@@ -10,7 +10,16 @@ public class DoodadCoffer : Doodad
 {
     public int Capacity { get; set; }
     public CofferContainer ItemContainer { get; set; }
-    public Character OpenedBy { get; set; }
+
+    /// <summary>
+    /// The character looking into the chest. Somebody who left the game without closing it no longer counts.
+    /// </summary>
+    public Character OpenedBy
+    {
+        get => _openedBy is { IsOnline: true } ? _openedBy : null;
+        set => _openedBy = value;
+    }
+    private Character _openedBy;
 
     public void InitializeCoffer(uint playerId)
     {

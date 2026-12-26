@@ -83,7 +83,7 @@ public static class NpcGroupFormation
             return true;
         }
 
-        var speed = ai.GetRealMovementSpeed(npc.BaseMoveSpeed) * delta.Milliseconds / 1000.0;
+        var speed = ai.GetRealMovementSpeed(npc.BaseMoveSpeed) * Math.Min(delta.TotalSeconds, 1.0);
         npc.MoveTowards(point, (float)speed, ai.GetRealMovementFlags(speed));
         npc.GroupFormationMoving = true;
         return true;

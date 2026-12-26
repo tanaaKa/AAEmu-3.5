@@ -10,8 +10,14 @@ Use this page for common startup and connection problems.
 
 ### Missing tables or SQL errors on startup
 
-Confirm you imported `SQL/aaemu_login.sql` and `SQL/aaemu_game.sql` (manual
-path), or let Aspire initialize DB (Aspire path).
+The servers install the tables into empty databases by themselves. Confirm that
+the MySQL user may create tables in both databases.
+
+### Database belongs to another AAEmu server
+
+The configured database has tables of another version, usually those of the 1.2
+server. The server changed nothing. Use `aaemu_login_35aac` and
+`aaemu_game_35aac` in `Config.Local.json`.
 
 ### `DataAnnotation validation failed ... GameServers`
 
@@ -43,7 +49,7 @@ Increase OS file descriptor limits for the server process.
 
 ## Important change
 
-Do not rely on MySQL `aaemu_login.game_servers` as a source of server listings.
+Do not rely on MySQL `aaemu_login_35aac.game_servers` as a source of server listings.
 Login server listings are configuration-driven now.
 
 ## Related

@@ -4,16 +4,16 @@
     "SecretKey": "%secret_key%",
     "Network": {
         "Host": "*",
-        "Port": 1239,
+        "Port": 1339,
         "NumConnections": 10
     },
     "StreamNetwork": {
         "Host": "*",
-        "Port": 1250
+        "Port": 1350
     },
     "WebApiNetwork": {
         "Host": "127.0.0.1",
-        "Port": 1280
+        "Port": 1380
     },
     "LoginNetwork": {
         "Host": "%login_host%",

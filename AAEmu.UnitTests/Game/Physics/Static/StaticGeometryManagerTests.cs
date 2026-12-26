@@ -201,6 +201,39 @@ public class StaticGeometryManagerTests
     }
 
     [Test]
+    public async Task EnsureZone_MoreZonesInUseThanTheLimit_BuildsEachOnce()
+    {
+        var template = Template();
+        template.XmlWorldZones[138] = template.XmlWorldZones[137];
+        template.XmlWorldZones[139] = template.XmlWorldZones[137];
+        var manager = new StaticGeometryManager(new MemoryFiles(Scene()), maxZones: 1, keepUsed: TimeSpan.FromMinutes(1));
+
+        for (var round = 0; round < 3; round++)
+            for (var zone = 137u; zone <= 139; zone++)
+                await manager.EnsureZoneAsync(template, zone);
+
+        await Assert.That(manager.CachedZones).IsEqualTo(3);
+        await Assert.That(manager.BuiltZones).IsEqualTo(3);
+    }
+
+    [Test]
+    public async Task EnsureZone_ZonesNobodyAskedForLately_GoWhenTheNextIsBuilt()
+    {
+        var template = Template();
+        template.XmlWorldZones[138] = template.XmlWorldZones[137];
+        template.XmlWorldZones[139] = template.XmlWorldZones[137];
+        var manager = new StaticGeometryManager(new MemoryFiles(Scene()), maxZones: 1, keepUsed: TimeSpan.FromMilliseconds(100));
+        await manager.EnsureZoneAsync(template, 137);
+        await manager.EnsureZoneAsync(template, 138);
+
+        await Task.Delay(300);
+        await manager.EnsureZoneAsync(template, 139);
+
+        await Assert.That(manager.CachedZones).IsEqualTo(1);
+        await Assert.That(manager.IsZoneReady(template, 139)).IsTrue();
+    }
+
+    [Test]
     public async Task Invalidate_CompletedZonePublishesDropAfterBuild()
     {
         var template = Template();

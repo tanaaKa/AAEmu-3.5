@@ -18,12 +18,12 @@ Use this path if you want the fastest contributor onboarding.
 
 1. Install `.NET 10 SDK`.
 1. Install an OCI-compliant runtime (Docker Desktop or Podman).
-1. Clone [AAEmu](https://github.com/AAEmu/AAEmu) (`develop` branch recommended).
+1. Clone [AAEmu-3.5](https://github.com/AAEmu/AAEmu-3.5).
 1. Download required files from [Dependencies and Downloads](Dependencies-and-Downloads):
-   - `compact.sqlite3`
-   - ArcheAge 1.2 client
+   - `compact.sqlite3` and `compact.server.table.sqlite3` for 3.5
+   - ArcheAge 3.5 client
    - AAEmu Launcher
-1. Place `compact.sqlite3` in `AAEmu.Game/Data`.
+1. Place both databases in `AAEmu.Game/Data`.
 1. Set your `game_pak` path.
 
 ### Set `game_pak` path
@@ -40,7 +40,7 @@ other game config files.
 Expected startup sequence:
 
 1. MySQL container starts.
-1. `aaemu_login` and `aaemu_game` are initialized with idempotent SQL.
+1. `aaemu_login_35aac` and `aaemu_game_35aac` are initialized with idempotent SQL.
 1. Login and game services start.
 1. Aspire dashboard opens with service state and logs.
 
@@ -54,42 +54,45 @@ Use this path if you do not want to use Aspire.
 
 1. Install MySQL 8.x.
 1. Install `.NET 10 SDK`.
-1. Clone [AAEmu](https://github.com/AAEmu/AAEmu) (`develop` branch recommended).
+1. Clone [AAEmu-3.5](https://github.com/AAEmu/AAEmu-3.5).
 1. Download required files from [Dependencies and Downloads](Dependencies-and-Downloads):
-   - `compact.sqlite3`
-   - ArcheAge 1.2 client
+   - `compact.sqlite3` and `compact.server.table.sqlite3` for 3.5
+   - ArcheAge 3.5 client
    - AAEmu Launcher
-1. Place `compact.sqlite3` in `AAEmu.Game/Data`.
+1. Place both databases in `AAEmu.Game/Data`.
 
 ### Database setup (manual)
 
-1. Create two schemas in MySQL:
-   - `aaemu_login`
-   - `aaemu_game`
-1. Import:
-   - `SQL/aaemu_login.sql`
-   - `SQL/aaemu_game.sql`
+At their first start the servers create `aaemu_login_35aac` and
+`aaemu_game_35aac` and install the tables themselves. The MySQL user needs the
+right to create databases for that. Without it:
 
-Do not insert rows into `aaemu_login.game_servers`.
+1. Create two empty schemas in MySQL:
+   - `aaemu_login_35aac`
+   - `aaemu_game_35aac`
+1. Give the user all rights on both. The servers install the tables.
+
+Do not insert rows into `aaemu_login_35aac.game_servers`.
 Game server listing is now configured via login server configuration
 (`GameServers`).
 
 ### Login server configuration (manual)
 
-Create or edit `AAEmu.Login/Config.Local.json` and set DB credentials plus
-`GameServers`.
+Create or edit `AAEmu.Login/Config.Local.json` and set DB credentials, the
+`SecretKey` and `GameServers`.
 
 Example:
 
 ```json
 {
+  "SecretKey": "a-random-key-of-16-or-more-characters",
   "Connections": {
     "MySQLProvider": {
       "Host": "127.0.0.1",
       "Port": "3306",
       "User": "your_user",
       "Password": "your_password",
-      "Database": "aaemu_login"
+      "Database": "aaemu_login_35aac"
     }
   },
   "GameServers": [
@@ -97,7 +100,7 @@ Example:
       "Id": 1,
       "Name": "AAEmu.Game",
       "Host": "127.0.0.1",
-      "Port": 1239,
+      "Port": 1339,
       "Hidden": false
     }
   ]
@@ -110,7 +113,9 @@ Create or edit `AAEmu.Game/Config.Local.json`.
 Because `Config.Local.json` is loaded last, it overrides all other game config
 JSON files.
 
-At minimum, set database and login network values for your machine.
+At minimum, set the same `SecretKey`, the database and `LoginNetwork` with the
+internal port of the login server, `1334`.
+`AAEmu.Game/ExampleConfig.Local.json` is a template.
 
 Set `game_pak` source in either:
 

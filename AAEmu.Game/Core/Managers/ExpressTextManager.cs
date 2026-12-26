@@ -21,6 +21,14 @@ public class ExpressTextManager : Singleton<ExpressTextManager>, IExpressTextMan
     }
 
     /// <summary>
+    /// Ids of the emotions that have an animation
+    /// </summary>
+    public List<uint> GetAnimatedExpressIds()
+    {
+        return _expressTexts?.Where(text => text.Value != 0).Select(text => text.Key).ToList() ?? [];
+    }
+
+    /// <summary>
     /// Загружает все записи из таблицы <c>express_texts</c>.
     /// </summary>
     /// <remarks>

@@ -20,7 +20,7 @@ public class AggroCopyTests
         aggro.AddAggro(AggroKind.Etc, 20);
         source.AggroTable.TryAdd(attacker.ObjId, aggro);
         destination.AggroTable.TryAdd(former.ObjId, new Aggro(former));
-        former.IsInAggroListOf.Add(destination.ObjId, destination);
+        former.IsInAggroListOf.TryAdd(destination.ObjId, destination);
 
         new AggroCopy().Execute(source, null, destination, null, null, null, null, DateTime.UtcNow, 0, 0, 0, 0);
 

@@ -94,6 +94,17 @@ public class DamageEffect : EffectTemplate
 
         var fromBuffTrigger = source?.IsTrigger == true;
 
+        // Null check here as for some reason, in rare occasions we get null as the caster here
+        if (caster == null)
+        {
+            Logger.Warn($"No caster defined for DamageEffect {Id}, with targetObjId {target.ObjId} ({target})");
+            return;
+        }
+
+        // A burning doodad has no stats to work the damage out from
+        if (caster is not Unit)
+            return;
+
         trg.Buffs.TriggerRemoveOn(Buffs.BuffRemoveOn.AttackedEtc);
         caster.Buffs.TriggerRemoveOn(Buffs.BuffRemoveOn.AttackEtc);
         if (fromBuffTrigger)
@@ -459,7 +470,8 @@ public class DamageEffect : EffectTemplate
         }
         ((Unit)caster).SummarizeDamage += value;
 
-        if (healthStolen > 0 || manaStolen > 0)
+        // Damage over time goes on after its caster died and must not bring the caster back to life
+        if ((healthStolen > 0 || manaStolen > 0) && !((Unit)caster).IsDead)
         {
             ((Unit)caster).Hp = Math.Min(((Unit)caster).MaxHp, ((Unit)caster).Hp + healthStolen);
             ((Unit)caster).Mp = Math.Min(((Unit)caster).MaxMp, ((Unit)caster).Mp + manaStolen);

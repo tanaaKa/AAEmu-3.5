@@ -33,7 +33,8 @@ public class DoodadFuncSkillHit : DoodadFuncTemplate
                     foreach (var skillEffect in skill.Template.Effects)
                     {
                         var template = SkillManager.Instance.GetEffectTemplate(skillEffect.EffectId);
-                        if (template is SpecialEffect specialEffect)
+                        // Only these have the item in their first value
+                        if (template is SpecialEffect { SpecialEffectTypeId: SpecialType.GainItem or SpecialType.GainItemWithPosImprint or SpecialType.GainItemWithEmblemImprint } specialEffect)
                         {
                             var itemId = (uint)specialEffect.Value1;
                             sc.ItemTemplateId = itemId;

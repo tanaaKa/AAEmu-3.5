@@ -131,9 +131,14 @@ public class NpcSpawner : Spawner<Npc>
     private bool IsSpawnScheduled { get; set; } = false;
     private bool IsDespawnScheduled { get; set; } = false;
     private bool RespawnDenied { get; set; }
+
+    /// <summary>True for an npc that only comes when an event calls it</summary>
+    [JsonIgnore]
+    public bool IsHeldBack { get; set; }
+
     // ReSharper disable once InconsistentNaming
     // ReSharper disable once ChangeFieldTypeToSystemThreadingLock
-    private static readonly object _spawnLock = new(); // Lock for thread safety
+    private readonly object _spawnLock = new(); // Lock for thread safety, each spawner has its own
 
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
     [DefaultValue(1f)]
@@ -420,6 +425,9 @@ public class NpcSpawner : Spawner<Npc>
             return false;
         }
 
+        if (IsHeldBack)
+            return false;
+
         if (HasCorpse())
         {
             //Logger.Debug($"[Spawn SpawnerId={SpawnerId}, UnitId={UnitId}] Cannot spawn NPC — corpse still present.");
@@ -690,41 +698,173 @@ public class NpcSpawner : Spawner<Npc>
     /// </summary>
     public bool IsPlayerInSpawnRadius()
     {
-        var testRadiusPc = Template.TestRadiusPc == 0 ? Template.TestRadiusNpc : Template.TestRadiusPc;
-        var testRadius = testRadiusPc * 50f * testRadiusPc * 50f;
         // Проверяем, есть ли кэш для текущего SpawnerId
         if (_playerInRadiusCache.TryGetValue((int)SpawnerId, out var cache))
         {
             // Если с момента последнего обновления прошло меньше 10 секунд, возвращаем кэшированное значение
-            if ((DateTime.UtcNow - cache.LastUpdate).TotalSeconds < 10)
+            // Not all spawners look again in the same second, the wait is spread over 10 to 14 seconds
+            if ((DateTime.UtcNow - cache.LastUpdate).TotalSeconds < 10 + SpawnerId % 5)
             {
+                if (cache.IsPlayerInRadius)
+                    _playerWasNear = DateTime.UtcNow;
                 return cache.IsPlayerInRadius;
             }
         }
 
-        // Если кэш устарел или отсутствует, выполняем проверку
-        var players = WorldManager.Instance.GetAllCharacters();
-        foreach (var player in players)
+        var found = ParentWorld != null && AnyPlayerWithin(ParentWorld.Id, Position.X, Position.Y, Position.Z, PlayerReach * PlayerReach);
+        _playerInRadiusCache[(int)SpawnerId] = new SpawnerPlayerInRadiusCache
         {
-            var distance = Vector3.DistanceSquared(player.Transform.World.Position, new Vector3(Position.X, Position.Y, Position.Z));
-            if (distance <= testRadius)
+            IsPlayerInRadius = found,
+            LastUpdate = DateTime.UtcNow
+        };
+        if (found)
+            _playerWasNear = DateTime.UtcNow;
+        return found;
+    }
+
+    // Stays at its default for a spawner that no player has ever woken up
+    private DateTime _playerWasNear;
+
+    /// <summary>
+    /// Takes the monsters of this spawner out of the world when no player has been near since the given time.
+    /// They come back through <see cref="Update"/> as soon as somebody is near again.
+    /// Monsters that lie dead or can be seen by somebody stay.
+    /// </summary>
+    /// <param name="emptySince"></param>
+    /// <returns>How many left the world</returns>
+    public int Unload(DateTime emptySince)
+    {
+        return IsHeldBack || _playerWasNear == default || _playerWasNear > emptySince ? 0 : Unload();
+    }
+
+    /// <summary>
+    /// True when somebody can see one of the monsters of this spawner
+    /// </summary>
+    internal bool IsSeenByPlayers()
+    {
+        if (!SpawnedNpcs.TryGetValue(SpawnerId, out var spawned))
+            return false;
+
+        lock (spawned)
+            return spawned.Exists(npc => npc.Region?.HasPlayerActivity() ?? false);
+    }
+
+    /// <summary>
+    /// Takes the monsters of this spawner out of the world unless one of them lies dead or can be seen by somebody
+    /// </summary>
+    /// <returns>How many left the world</returns>
+    internal int Unload()
+    {
+        lock (_spawnLock)
+        {
+            if (!SpawnedNpcs.TryGetValue(SpawnerId, out var spawned) || spawned.Count == 0)
+                return 0;
+
+            // A fight does not count. Nothing ends the fight of a monster whose enemy went far away, as it only acts when somebody is near.
+            var npcs = spawned.ToList();
+            if (npcs.Exists(npc => npc.IsDead || npc.IsDeleted || npc.Despawn != DateTime.MinValue ||
+                                   (npc.Region?.HasPlayerActivity() ?? false)))
+                return 0;
+
+            foreach (var npc in npcs)
             {
-                // Обновляем кэш
-                _playerInRadiusCache[(int)SpawnerId] = new SpawnerPlayerInRadiusCache
+                // The usual despawn would call a missing member of a group back at once
+                RemoveNpcFromSpawnedList(npc);
+                UnregisterAndDeleteNpc(npc);
+                npc.ReleaseObjId();
+            }
+
+            // The spawner takes itself as done after a spawn, without this it would never spawn again
+            SetSpawnScheduled(false);
+            return npcs.Count;
+        }
+    }
+
+    /// <summary>How near a player has to be for this spawner to do anything, in meters</summary>
+    [JsonIgnore]
+    public float PlayerReach => (Template.TestRadiusPc == 0 ? Template.TestRadiusNpc : Template.TestRadiusPc) * 50f;
+
+    private static readonly object s_playerGridLock = new();
+    private static readonly Dictionary<(int, int), List<Vector3>> s_nobody = [];
+    private static Dictionary<uint, Dictionary<(int, int), List<Vector3>>> s_playerGrids = [];
+    private static DateTime s_playerGridAt;
+
+    /// <summary>
+    /// The squares of a world that have players in them
+    /// </summary>
+    public static IReadOnlyCollection<(int X, int Y)> PlayerCells(uint worldId) => PlayerGrid(worldId).Keys;
+
+    /// <summary>
+    /// Where all characters of a world are, sorted into squares and looked up again at most once a second.
+    /// Every spawner used to copy the whole list of characters for its own check.
+    /// </summary>
+    private static Dictionary<(int, int), List<Vector3>> PlayerGrid(uint worldId)
+    {
+        var now = DateTime.UtcNow;
+        if ((now - s_playerGridAt).TotalSeconds < 1)
+            return s_playerGrids.GetValueOrDefault(worldId, s_nobody);
+
+        lock (s_playerGridLock)
+        {
+            if ((now - s_playerGridAt).TotalSeconds < 1)
+                return s_playerGrids.GetValueOrDefault(worldId, s_nobody);
+
+            var grids = new Dictionary<uint, Dictionary<(int, int), List<Vector3>>>();
+            foreach (var player in WorldManager.Instance.GetAllCharacters())
+            {
+                var position = player.Transform.World.Position;
+                if (!grids.TryGetValue(player.Transform.InstanceId, out var grid))
+                    grids[player.Transform.InstanceId] = grid = [];
+                var key = NpcSpawnerMap.CellOf(position.X, position.Y);
+                if (!grid.TryGetValue(key, out var inCell))
+                    grid[key] = inCell = [];
+                inCell.Add(position);
+            }
+
+            s_playerGrids = grids;
+            s_playerGridAt = now;
+            return grids.GetValueOrDefault(worldId, s_nobody);
+        }
+    }
+
+    private static bool AnyPlayerWithin(uint worldId, float x, float y, float z, float radiusSquared)
+    {
+        var grid = PlayerGrid(worldId);
+        var center = new Vector3(x, y, z);
+        var reach = MathF.Sqrt(radiusSquared);
+        var (minX, minY) = NpcSpawnerMap.CellOf(x - reach, y - reach);
+        var (maxX, maxY) = NpcSpawnerMap.CellOf(x + reach, y + reach);
+
+        // A radius that covers more squares than there are with players in them is quicker checked the other way around
+        if ((long)(maxX - minX + 1) * (maxY - minY + 1) > grid.Count)
+        {
+            foreach (var inCell in grid.Values)
+            {
+                foreach (var position in inCell)
                 {
-                    IsPlayerInRadius = true,
-                    LastUpdate = DateTime.UtcNow
-                };
-                return true;
+                    if (Vector3.DistanceSquared(position, center) <= radiusSquared)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        for (var cellX = minX; cellX <= maxX; cellX++)
+        {
+            for (var cellY = minY; cellY <= maxY; cellY++)
+            {
+                if (!grid.TryGetValue((cellX, cellY), out var inCell))
+                    continue;
+
+                foreach (var position in inCell)
+                {
+                    if (Vector3.DistanceSquared(position, center) <= radiusSquared)
+                        return true;
+                }
             }
         }
 
-        // Обновляем кэш (игроков в радиусе нет)
-        _playerInRadiusCache[(int)SpawnerId] = new SpawnerPlayerInRadiusCache
-        {
-            IsPlayerInRadius = false,
-            LastUpdate = DateTime.UtcNow
-        };
         return false;
     }
 
@@ -1034,6 +1174,10 @@ public class NpcSpawner : Spawner<Npc>
     /// </summary>
     internal void DoDespawn(Npc npc, DateTime? effectDespawnAt = null)
     {
+        // The lifetime of a summoned monster also runs out after it died. It was despawned then, once is enough.
+        if (npc.IsDeleted || npc.Despawn != DateTime.MinValue)
+            return;
+
         try
         {
             lock (_spawnLock)
@@ -1050,10 +1194,18 @@ public class NpcSpawner : Spawner<Npc>
                 if (scheduleFromDeath && RespawnTime > 0 && AreOtherNpcsInSpawnZone().Item2 + _scheduledCount < Template.MaxPopulation)
                 {
                     // Планируем респаун и обновляем _scheduledCount
-                    IncrementCount(true);
                     //Logger.Info($"Scheduled respawn for NPC {UnitId}:{SpawnerId}:{npc.ObjId} in {RespawnTime} seconds.");
                     npc.Respawn = DateTime.UtcNow.AddSeconds(RespawnTime);
-                    world.SpawnManager.AddRespawn(npc);
+                    if (zoneManaged)
+                    {
+                        // Waits in the queue of its zone, which would fill the free place within a second otherwise
+                        world.ZoneNpcSpawn.EnqueueRespawn(this, TimeSpan.FromSeconds(RespawnTime));
+                    }
+                    else
+                    {
+                        IncrementCount(true);
+                        world.SpawnManager.AddRespawn(npc);
+                    }
                 }
                 else
                 {
@@ -1117,6 +1269,20 @@ public class NpcSpawner : Spawner<Npc>
     }
 
     /// <summary>
+    /// Whether an NPC still takes up its place here, no new one can come before that ends
+    /// </summary>
+    public bool IsPlaceTaken(Npc npc)
+    {
+        if (!SpawnedNpcs.TryGetValue(SpawnerId, out var npcs))
+            return false;
+
+        lock (npcs)
+        {
+            return npcs.Contains(npc);
+        }
+    }
+
+    /// <summary>
     /// Despawns the specified NPC and schedules respawn if necessary.
     /// </summary>
     public void DespawnWithRespawn(Npc npc)
@@ -1125,6 +1291,14 @@ public class NpcSpawner : Spawner<Npc>
             return;
 
         npc.Delete();
+
+        // A despawn that is already on its way takes the npc off the list later
+        if (npc.Despawn == DateTime.MinValue)
+            RemoveNpcFromSpawnedList(npc);
+
+        // One npc counts only once as due back
+        if (npc.Respawn != DateTime.MinValue)
+            return;
 
         // Schedules respawn if necessary
         if (RespawnTime > 0 && AreOtherNpcsInSpawnZone().Item2 < Template.MaxPopulation)

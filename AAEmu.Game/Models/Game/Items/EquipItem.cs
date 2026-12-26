@@ -36,7 +36,11 @@ public class EquipItem : Item
     }
 
     public uint RemainingExperience { get; set; }
-    public uint LunaStone { get; set; }
+
+    /// <summary>
+    /// The installed lunastone, the same value as <see cref="Item.RuneId"/>
+    /// </summary>
+    public uint LunaStone { get => RuneId; set => RuneId = value; }
 
     /// <summary>
     /// Cache for pre-calculated evolved attribute values to avoid repeated calculations

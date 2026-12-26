@@ -20,4 +20,5 @@ public interface IAccountManager : IInitializable
     void UpdateTickTimes(ulong accountId, DateTime newTime, bool updateLabor, bool updateCredits, bool updateLoyalty);
     void UpdateDivineClock(ulong accountId, uint timeElapsed, uint timesTaken);
     (uint, uint) GetDivineClock(ulong accountId);
+    void SaveChanges();
 }

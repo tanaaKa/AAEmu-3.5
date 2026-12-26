@@ -14,7 +14,7 @@ services:
         environment:
             MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
         ports:
-            - 3306:3306
+            - 3307:3306
         healthcheck:
             test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p${DB_PASSWORD}" ]
             interval: 5s
@@ -29,7 +29,7 @@ services:
             ADMINER_DEFAULT_DB_HOST: db
             ADMINER_DESIGN: nette
         ports:
-            - 8080:8080
+            - 8081:8080
         depends_on:
             db:
               condition: service_healthy
@@ -46,7 +46,7 @@ services:
                 - DB_PORT=3306
                 - DB_USER=${DB_USER}
                 - DB_PASSWORD=${DB_PASSWORD}
-        image: aaemu-login:${PROJECT_VERSION_PREFIX}-${PROJECT_VERSION_SUFFIX}
+        image: aaemu35-login:${PROJECT_VERSION_PREFIX}-${PROJECT_VERSION_SUFFIX}
         restart: unless-stopped
         volumes:
           - "./.server_files/AAEmu.Login/Config.json:/app/Config.json:ro"
@@ -56,9 +56,10 @@ services:
             GameServers__0__ID: 1
             GameServers__0__Name: AAEmu.Game
             GameServers__0__Host: 127.0.0.1
-            GameServers__0__Port: 1239
+            GameServers__0__Port: 1339
+            InternalNetwork__Host: "*"
         ports:
-            - 1237:1237
+            - 1337:1337
         develop:
             watch:
                 - path: ./AAEmu.Login
@@ -85,8 +86,8 @@ services:
                 - DB_USER=${DB_USER}
                 - DB_PASSWORD=${DB_PASSWORD}
                 - LOGIN_HOST=login
-                - LOGIN_PORT=1234
-        image: aaemu-game:${PROJECT_VERSION_PREFIX}-${PROJECT_VERSION_SUFFIX}
+                - LOGIN_PORT=1334
+        image: aaemu35-game:${PROJECT_VERSION_PREFIX}-${PROJECT_VERSION_SUFFIX}
         restart: unless-stopped
         volumes:
           - "./.server_files/AAEmu.Game/ClientData:/app/ClientData:ro"
@@ -97,8 +98,8 @@ services:
             DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
             Connections__AutoApplyUpdates: ${AAEMU_AUTO_APPLY_UPDATES:-true}
         ports:
-            - 1239:1239
-            - 1250:1250
+            - 1339:1339
+            - 1350:1350
         develop:
             watch:
                 - path: ./AAEmu.Game

@@ -23,11 +23,9 @@ public class PathFollowRulesTests
     }
 
     [Test]
-    public async Task LegacyDiskPath_BlockedForDesignerNamesByDefault()
+    public async Task LegacyDiskPath_IsOffByDefault()
     {
         await Assert.That(PathFollowRules.LegacyDiskPathEnabled).IsFalse();
-        await Assert.That(PathFollowRules.AllowsLegacyDiskPath("AIPath_179_moang_29")).IsFalse();
-        await Assert.That(PathFollowRules.AllowsLegacyDiskPath("NuiForestkeeperArthur")).IsFalse();
     }
 
     [Test]

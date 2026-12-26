@@ -7,7 +7,7 @@
 ## Overview
 
 AAEmu now stores login server listings in configuration (`GameServers`) instead
-of MySQL `aaemu_login.game_servers`.
+of MySQL `aaemu_login_35aac.game_servers`.
 
 This allows consistent behavior across manual, Docker, and Aspire workflows.
 
@@ -27,7 +27,7 @@ Use `Config.Local.json` for machine-specific overrides.
       "Id": 1,
       "Name": "AAEmu.Game",
       "Host": "127.0.0.1",
-      "Port": 1239,
+      "Port": 1339,
       "Hidden": false
     }
   ]
@@ -50,7 +50,7 @@ You can define server entries via environment variables:
 GameServers__0__ID=1
 GameServers__0__Name=AAEmu.Game
 GameServers__0__Host=127.0.0.1
-GameServers__0__Port=1239
+GameServers__0__Port=1339
 GameServers__0__Hidden=false
 ```
 
@@ -77,7 +77,7 @@ For contributor workflows, prefer `Config.Local.json`.
 
 ## Migration note from old setup docs
 
-Older instructions referenced `aaemu_login.game_servers` and SQL inserts.
+Older instructions referenced `game_servers` in the login database and SQL inserts.
 That is no longer the source of truth for server listings.
 
 Use login `GameServers` configuration instead.

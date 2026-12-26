@@ -73,7 +73,6 @@ public class WorldConfig
     public double PvpHonorRate { get; set; } = 1.0;
 
     /// <summary>
-    /// <summary>
     /// 3D world editor in the browser (http://127.0.0.1:port). Only this PC can open it: it is bound to 127.0.0.1.
     /// </summary>
     public bool WorldEditorEnabled { get; set; } = true;
@@ -81,6 +80,13 @@ public class WorldConfig
     /// <summary>Port of the world editor page (this PC only).</summary>
     public int WorldEditorPort { get; set; } = 1290;
 
+    /// <summary>
+    /// How much one kill between players counts for on the way of a zone to its next conflict. The game asks for
+    /// 250 kills in one zone, which takes a full server.
+    /// </summary>
+    public int ConflictKillRate { get; set; } = 1;
+
+    /// <summary>
     /// Server-side Vocation Badge multiplier (on top of buffs)
     /// </summary>
     public double VocationRate { get; set; } = 1.0;
@@ -140,9 +146,72 @@ public class WorldConfig
     public bool StaticGeometryEnabled { get; set; } = true;
 
     /// <summary>
+    /// Routes are searched on the triangles of the navmesh and pulled tight around corners.
+    /// With false the emulator's own search from node to node is used, which is slow and keeps far more in memory.
+    /// Read when a map cell is loaded, so a change needs a restart.
+    /// </summary>
+    public bool NavMeshRoutes { get; set; } = true;
+
+    /// <summary>
+    /// How long the server holds back every skill a player uses, in milliseconds. The emulator waits 100 to keep skills
+    /// from hanging in the client. With 0 skills start at once.
+    /// </summary>
+    public int SkillStartDelayMs { get; set; } = 100;
+
+    /// <summary>
+    /// Changes to how an NPC runs at its target on a searched route: the route follows a target that moves, its first
+    /// and last point are left out when they lie off to the side, and a route that is a long way round is not used.
+    /// With false NPCs chase exactly as the emulator had it.
+    /// </summary>
+    public bool NpcChaseRouteFixes { get; set; } = true;
+
+    /// <summary>
+    /// How often an NPC that is not fighting looks around for enemies and for players to greet, in milliseconds.
+    /// The emulator looked on every pass, ten times a second, which is most of the work of a busy world.
+    /// With 0 NPCs look on every pass as the emulator had it.
+    /// </summary>
+    public int NpcLookIntervalMs { get; set; } = 400;
+
+    /// <summary>
+    /// An NPC that is not fighting and that no player can see runs on one pass in this many, and makes up the
+    /// time it missed on that pass. Only bots are near such an NPC. An NPC near a player or in a fight runs on
+    /// every pass. With 1 every NPC runs on every pass as the emulator had it.
+    /// </summary>
+    public int NpcUnwatchedPassDivider { get; set; } = 4;
+
+    /// <summary>
+    /// Monsters leave the main world when no player or bot has been near them for this many minutes, and come back
+    /// when somebody is. With 0 they stay until the server stops, as the emulator had it.
+    /// </summary>
+    public float UnloadEmptyPlacesMinutes { get; set; } = 5f;
+
+    /// <summary>
+    /// Rifts open at their time of the game day and waves of monsters come down, as the game data describes it.
+    /// See <see cref="Core.Managers.TowerDefManager"/>. With false they never open, as the emulator had it.
+    /// </summary>
+    public bool TowerDefEvents { get; set; } = true;
+
+    /// <summary>
+    /// How many monsters of a rift stand at one of its places at a time
+    /// </summary>
+    public int TowerDefMonstersPerPlace { get; set; } = 8;
+
+    /// <summary>
+    /// Sends the packets the original game shows the goals of a rift with. Whether the client takes them is not known yet
+    /// and a wrong packet disconnects it. The command /towerdef start 3 sends one to yourself to try it.
+    /// </summary>
+    public bool TowerDefPackets { get; set; }
+
+    /// <summary>
     /// Сколько зон статической геометрии держать в памяти одновременно (LRU). Зона 129 — около 7 МБ мешей.
     /// </summary>
     public int StaticGeometryMaxZones { get; set; } = 16;
+
+    /// <summary>
+    /// Memory for the navigation squares that are in use, in megabytes. A square takes about 0.15 MB.
+    /// Servers with many bots all over the world should give it 512 or more, or squares are read again and again.
+    /// </summary>
+    public int NavCacheMegabytes { get; set; } = 192;
 
     /// <summary>
     /// Стены останавливают наземных НПС (порт <c>WalkerCollision</c>): шаг обрывается за радиус тела до стены и
@@ -276,6 +345,11 @@ public class AccountConfig
     /// Access-Level that should be used for the first created character on the server regardless of other settings
     /// </summary>
     public int AccessLevelFirstCharacter { get; set; } = 100;
+
+    /// <summary>
+    /// Characters with at least this access level get a [GM] tag in front of what they say in chat, 0 turns the tag off
+    /// </summary>
+    public int GmChatTagAccessLevel { get; set; } = 100;
 }
 
 public class CurrencyValuesConfig

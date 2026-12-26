@@ -59,6 +59,10 @@ public static class MySqlSchemaBootstrap
                     MySqlStartupPrivileges.CheckBootstrap(connection, database, moduleName);
                 InstallSchema(connection, moduleName, database);
             }
+            else
+            {
+                MySqlSchemaOwner.Check(connection, moduleName);
+            }
 
             return connection;
         }
@@ -160,6 +164,7 @@ public static class MySqlSchemaBootstrap
         using var transaction = connection.BeginTransaction();
         MySqlDatabaseUpdater.RecordBaseline(connection, moduleName, transaction);
         MySqlDatabaseUpdater.WriteRecord(connection, BootstrapRecord, installed: true, error: string.Empty, transaction: transaction);
+        MySqlDatabaseUpdater.WriteRecord(connection, MySqlSchemaOwner.OwnerRecord, installed: true, error: string.Empty, transaction: transaction);
         transaction.Commit();
         Logger.Info("Initial MySQL schema installed in '{0}'.", database);
     }

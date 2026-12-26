@@ -23,10 +23,11 @@ public class IdManager
     private readonly int _freeIdSize;
     private readonly string[,] _objTables;
     private readonly bool _distinct;
+    private readonly bool _reuseLate;
     private readonly object _lock = new();
 
     // ReSharper disable once MemberCanBeProtected.Global
-    public IdManager(string name, uint firstId, uint lastId, string[,] objTables, uint[] exclude, bool distinct = false)
+    public IdManager(string name, uint firstId, uint lastId, string[,] objTables, uint[] exclude, bool distinct = false, bool reuseLate = false)
     {
         _name = name;
         _firstId = firstId;
@@ -34,7 +35,9 @@ public class IdManager
         _objTables = objTables;
         _exclude = exclude;
         _distinct = distinct;
-        _freeIdSize = (int)(_lastId - _firstId);
+        _reuseLate = reuseLate;
+        // The range of items and others does not fit an int. It turned negative and the ids ran out at the first 100,000.
+        _freeIdSize = (int)Math.Min(_lastId - _firstId, int.MaxValue);
         PrimeFinder.Init();
     }
 
@@ -62,9 +65,9 @@ public class IdManager
             {
                 allUsedObjects = ExtractUsedObjectIdTable();
             }
-            catch
+            catch (Exception e)
             {
-                Logger.Warn($"{_name} failed to read from database, reverting to default");
+                Logger.Warn($"{_name} failed to read from database, reverting to default. {e.Message}");
             }
 
             foreach (var usedObjectId in allUsedObjects)
@@ -80,6 +83,9 @@ public class IdManager
 
                 if (objectId >= _freeIds.Count)
                     IncreaseBitSetCapacity(objectId + 1);
+                // The same id can be in the tables more than once
+                if (_freeIds.Get(objectId))
+                    continue;
                 _freeIds.Set(objectId);
                 Interlocked.Decrement(ref _freeIdCount);
             }
@@ -98,7 +104,7 @@ public class IdManager
         return true;
     }
 
-    private uint[] ExtractUsedObjectIdTable()
+    protected virtual uint[] ExtractUsedObjectIdTable()
     {
         if (_objTables.Length < 2)
             return [];
@@ -119,9 +125,10 @@ public class IdManager
         {
             if (!reader.Read())
                 throw new GameException("IdManager: can't extract count ids");
-            if (reader.GetInt32(0) != reader.GetInt32(1) && !_distinct)
-                throw new GameException("IdManager: there are duplicates in object ids");
             count = reader.GetInt32(0);
+            // Giving up here made every id look free, and the ids of all others were handed out a second time
+            if (count != reader.GetInt32(1) && !_distinct)
+                Logger.Warn($"{_name}: {count - reader.GetInt32(1)} ids are in the database more than once");
         }
 
         if (count == 0)
@@ -151,16 +158,57 @@ public class IdManager
     {
         lock (_lock)
         {
+            // Item loading runs before the orchestrator has loaded the id managers
+            if (!_initialized)
+                Initialize();
+
             var objectId = (int)(usedObjectId - _firstId);
-            if (objectId > -1)
+            if (objectId > -1 && objectId < _freeIds.Count && !_freeIds.Get(objectId))
+            {
+                // Released twice: whoever was given the id in between still uses it, freeing it again would hand it to a second owner
+                Logger.Warn($"{_name}: id {usedObjectId} was released twice");
+            }
+            else if (objectId > -1)
             {
                 _freeIds.Clear(objectId);
-                if (_nextFreeId > objectId)
+                // An id that is reused late goes to nobody else before all others had their turn
+                if (!_reuseLate && _nextFreeId > objectId)
                     _nextFreeId = objectId;
                 Interlocked.Increment(ref _freeIdCount);
             }
             else
                 Logger.Error($"{_name}: release objectId {usedObjectId} failed");
+        }
+    }
+
+    /// <summary>
+    /// Makes sure an id that came out of the database is not handed out to anybody else
+    /// </summary>
+    protected void MarkUsed(uint usedObjectId)
+    {
+        lock (_lock)
+        {
+            if (!_initialized)
+                Initialize();
+
+            if (usedObjectId < _firstId)
+                return;
+
+            var objectId = (int)(usedObjectId - _firstId);
+            if (objectId >= _freeIds.Count)
+                IncreaseBitSetCapacity(objectId + 1);
+            if (_freeIds.Get(objectId))
+                return;
+
+            // The next free id is always kept ready, so it moves on when it is this one
+            if (_nextFreeId == objectId)
+            {
+                GetNextId();
+                return;
+            }
+
+            _freeIds.Set(objectId);
+            Interlocked.Decrement(ref _freeIdCount);
         }
     }
 
@@ -174,6 +222,10 @@ public class IdManager
     {
         lock (_lock)
         {
+            // Item loading runs before the orchestrator has loaded the id managers
+            if (!_initialized)
+                Initialize();
+
             var newId = _nextFreeId;
             _freeIds.Set(newId);
             Interlocked.Decrement(ref _freeIdCount);

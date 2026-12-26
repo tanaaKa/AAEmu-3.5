@@ -1,3 +1,4 @@
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
 
@@ -49,9 +50,10 @@ public static class RoamPipeRules
 
         var pos = npc.Transform.World.Position;
         var nearest = float.PositiveInfinity;
-        foreach (var character in world.GetAllCharacters())
+        // Whoever is further away than the last limit of AiTickMs changes nothing
+        foreach (var ch in WorldManager.GetAround<Character>(npc, 90f))
         {
-            if (character is not Character { IsDead: false } ch)
+            if (ch.IsDead)
                 continue;
             var dx = ch.Transform.World.Position.X - pos.X;
             var dy = ch.Transform.World.Position.Y - pos.Y;

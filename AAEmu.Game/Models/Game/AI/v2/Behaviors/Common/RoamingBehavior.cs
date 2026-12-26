@@ -80,7 +80,7 @@ public class RoamingBehavior : BaseCombatBehavior
         var legTarget = CurrentRoamStepTarget();
         var moveSpeed = Ai.GetRealMovementSpeed(Ai.Owner.BaseMoveSpeed);
         var moveFlags = Ai.GetRealMovementFlags(moveSpeed);
-        moveSpeed *= delta.Milliseconds / 1000.0;
+        moveSpeed *= StepSeconds(delta);
         Ai.Owner.MoveTowards(legTarget, (float)moveSpeed, moveFlags);
         if (!_roamAnimStarted && Ai.Owner.LastWalkerStepMeters >= 0.02f)
         {

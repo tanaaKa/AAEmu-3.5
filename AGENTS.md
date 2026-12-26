@@ -120,7 +120,7 @@ docker compose --env-file .env up --build
 
 ### Aspire local orchestration
 
-Run the `AAEmu.Aspire.AppHost` project. It will provision a persistent MySQL container, create the `aaemu_login` and `aaemu_game` databases using the bundled SQL scripts, and start both servers with environment variables wired automatically.
+Run the `AAEmu.Aspire.AppHost` project. It will provision a persistent MySQL container, create the `aaemu_login_35aac` and `aaemu_game_35aac` databases using the bundled SQL scripts, and start both servers with environment variables wired automatically.
 
 ## Configuration
 
@@ -142,18 +142,18 @@ Both servers use JSON configuration files layered in this order (later sources o
 
 ### Game server key settings
 
-- `Network` — public game-client TCP listener (default port `1239`).
-- `StreamNetwork` — secondary TCP listener (default port `1250`).
-- `WebApiNetwork` — HTTP web API listener (default port `1280`).
-- `LoginNetwork` — how the game server reaches the login server (default `127.0.0.1:1234`).
-- `Connections:MySQLProvider` — MySQL connection for the `aaemu_game` database.
+- `Network` — public game-client TCP listener (default port `1339`).
+- `StreamNetwork` — secondary TCP listener (default port `1350`).
+- `WebApiNetwork` — HTTP web API listener (default port `1380`, this computer only).
+- `LoginNetwork` — how the game server reaches the login server (set it to the login server's internal port, `127.0.0.1:1334`).
+- `Connections:MySQLProvider` — MySQL connection for the `aaemu_game_35aac` database.
 - `ClientData` — list of ArcheAge client data sources (used in `Config.Local.json`).
 
 ### Login server key settings
 
-- `InternalNetwork` — TCP listener for game-server registration (default port `1234`).
-- `Network` — public client TCP listener via Kestrel (default port `1237`).
-- `Connections:MySQLProvider` — MySQL connection for the `aaemu_login` database.
+- `InternalNetwork` — TCP listener for game-server registration (default port `1334`).
+- `Network` — public client TCP listener via Kestrel (default port `1337`).
+- `Connections:MySQLProvider` — MySQL connection for the `aaemu_login_35aac` database.
 - `GameServers` — static list of registered game servers when not using the Aspire/Docker dynamic setup.
 - `AutoAccount` — if `true`, unknown accounts are created automatically on first login.
 
@@ -272,7 +272,7 @@ For `AAEmu.IntegrationTests`:
 The provided `docker-compose.yaml` builds and runs:
 
 1. `db` — MySQL 8.0.36, initialized with `SQL/aaemu_login.sql` and `SQL/aaemu_game.sql`.
-2. `adminer` — Database admin UI on port `8080`.
+2. `adminer` — Database admin UI on port `8081`.
 3. `login` — Login server image.
 4. `game` — Game server image (depends on `login`).
 
@@ -296,7 +296,7 @@ Useful for iterative local development. The AppHost:
 
 - Provisions a persistent MySQL 8.0 container with named databases.
 - Applies `SQL/aaemu_login.sql` and `SQL/aaemu_game.sql` as creation scripts.
-- Exposes the game server on ports `1239`/`1250` and the login server on ports `1234`/`1237`.
+- Exposes the game server on ports `1339`/`1350` and the login server on ports `1334`/`1337`.
 - Wires OTLP telemetry export for Aspire dashboard integration.
 
 ### Manual / self-contained publish
@@ -306,7 +306,7 @@ Useful for iterative local development. The AppHost:
 ## Security considerations
 
 - **Never commit credentials.** `Config.Local.json`, `.env`, and user secrets are ignored by Git.
-- The default `SecretKey` in `Config.json` is `"test"`; change it for any real deployment.
+- `SecretKey` in `Config.json` is only a placeholder. Set the same random key of 16 characters or more in both servers, and a different one than in an AAEmu 1.2 server on the same machine.
 - Passwords in the login database are stored hashed; Korea-region auth uses a separate challenge-response hash.
 - The game server compiles and runs C# scripts from `AAEmu.Game/Scripts/Commands` at runtime; ensure the server binary only loads trusted files.
 - OpenTelemetry export sends telemetry to the configured OTLP endpoint only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.

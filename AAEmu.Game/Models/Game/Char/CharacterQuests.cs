@@ -72,6 +72,31 @@ public class CharacterQuests(Character owner)
     }
 
     /// <summary>
+    /// A quest that hands out a trade pack needs a free back, otherwise the pack would be lost
+    /// </summary>
+    private bool CanAcceptSupplyItems(QuestTemplate template)
+    {
+        foreach (var component in template.GetComponents(QuestComponentKind.Supply))
+        {
+            foreach (var actTemplate in component.ActTemplates)
+            {
+                if (actTemplate is not QuestActSupplyItem supplyItem)
+                    continue;
+
+                if (ItemManager.Instance.IsAutoEquipTradePack(supplyItem.ItemId) &&
+                    !Owner.Inventory.CanReplaceGliderInBackpackSlot())
+                {
+                    Logger.Trace($"User {Owner.Name} ({Owner.Id}) cannot accept Quest {template.Id}, backpack supply item {supplyItem.ItemId} cannot be equipped");
+                    Owner.SendErrorMessage(ErrorMessageType.BackpackOccupied);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Starts a given quest from specific defined quest starter
     /// </summary>
     /// <param name="questId"></param>
@@ -101,6 +126,9 @@ public class CharacterQuests(Character owner)
             Logger.Error($"Failed to start new Quest {questId}, invalid Id");
             return false;
         }
+
+        if (!forcibly && !CanAcceptSupplyItems(template))
+            return false;
 
         // Check if start step components are active
         var startComponentTemplate = template.GetComponents(QuestComponentKind.Start);
@@ -132,7 +160,7 @@ public class CharacterQuests(Character owner)
         // Create new Quest Object
         var quest = new Quest(template, Owner)
         {
-            Id = QuestIdManager.Instance.GetNextId(),
+            Id = QuestIdManager.Instance.Take(Owner.Id),
             Status = QuestStatus.Invalid,
             Condition = QuestConditionObj.Progress,
             QuestAcceptorType = questAcceptorType,
@@ -152,8 +180,8 @@ public class CharacterQuests(Character owner)
         var res = quest.StartQuest();
         if (!res)
         {
-            // If it failed to start, drop the quest here
-            DropQuest(questId, true);
+            // It is not one of the active quests yet, so only its id has to be given back
+            QuestIdManager.Instance.Release((uint)quest.Id);
             return false;
         }
 
@@ -274,7 +302,7 @@ public class CharacterQuests(Character owner)
 
         QuestManager.Instance.RemoveQuestTimer(Owner.Id, questId);
 
-        QuestIdManager.Instance.ReleaseId((uint)quest.Id);
+        QuestIdManager.Instance.Release((uint)quest.Id);
     }
 
     /// <summary>
@@ -592,6 +620,13 @@ public class CharacterQuests(Character owner)
                     {
                         Logger.Error($"Quest {templateId} by {Owner.Name} does not exist");
                         continue;
+                    }
+
+                    // Two characters can have the same quest id from older versions. The second one gets a new id and its old row goes away.
+                    if (!QuestIdManager.Instance.Claim(questId, Owner.Id))
+                    {
+                        questId = QuestIdManager.Instance.Take(Owner.Id);
+                        _removed.Add(templateId);
                     }
 
                     var quest = new Quest(template, Owner)

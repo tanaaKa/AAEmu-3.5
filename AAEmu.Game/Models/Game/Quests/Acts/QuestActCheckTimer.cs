@@ -90,7 +90,8 @@ public class QuestActCheckTimer(QuestComponentTemplate parentComponent) : QuestA
     /// <param name="args"></param>
     public override void OnTimerExpired(QuestAct questAct, object sender, OnTimerExpiredArgs args)
     {
-        if (questAct.Id != ActId)
+        // The event is raised for every quest of the player
+        if (questAct.Id != ActId || args.QuestId != questAct.QuestComponent.Parent.Parent.TemplateId)
             return;
 
         Logger.Debug($"{QuestActTemplateName}({DetailId}).OnTimerExpired Quest {args.QuestId}, Owner {questAct.QuestComponent.Parent.Parent.Owner.Name} ({questAct.QuestComponent.Parent.Parent.Owner.Id})");
@@ -108,7 +109,8 @@ public class QuestActCheckTimer(QuestComponentTemplate parentComponent) : QuestA
     /// <param name="args"></param>
     public override void OnQuestStepChanged(QuestAct questAct, object sender, OnQuestStepChangedArgs args)
     {
-        if (questAct.Id != ActId)
+        // The event is raised for every quest of the player
+        if (questAct.Id != ActId || args.QuestId != questAct.QuestComponent.Parent.Parent.TemplateId)
             return;
 
         Logger.Debug($"{QuestActTemplateName}({DetailId}).OnTimerExpired Quest {questAct.QuestComponent.Parent.Parent.TemplateId}, Owner {questAct.QuestComponent.Parent.Parent.Owner.Name} ({questAct.QuestComponent.Parent.Parent.Owner.Id})");

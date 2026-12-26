@@ -28,6 +28,12 @@ public abstract class BaseCombatBehavior : Behavior
     protected Queue<AiSkill> _skillQueue;
     private bool _startingSkillAlreadyUsed;
 
+    /// <summary>A route search that takes longer than this is worth a line in the log</summary>
+    private static readonly TimeSpan s_slowPathSearch = TimeSpan.FromMilliseconds(50);
+
+    [ThreadStatic]
+    private static List<(int Aggro, Unit Owner)> s_abusers;
+
     public void MoveInRange(BaseUnit target, TimeSpan delta)
     {
         if (Ai?.Owner == null)
@@ -66,7 +72,7 @@ public abstract class BaseCombatBehavior : Behavior
 
         var speed = Ai.GetRealMovementSpeed(Ai.Owner.BaseMoveSpeed);
         var moveFlags = Ai.GetRealMovementFlags(speed);
-        speed *= delta.Milliseconds / 1000.0;
+        speed *= StepSeconds(delta);
 
         // Fish overrides
         if (Ai.Owner.Buffs.CheckBuffs(SkillManager.Instance.GetBuffsByTagId((uint)TagsEnum.Fish)))
@@ -172,7 +178,7 @@ public abstract class BaseCombatBehavior : Behavior
             var stopWatch = Stopwatch.StartNew();
             Ai.Owner.FindPath((Unit)target);
             stopWatch.Stop();
-            if (stopWatch.Elapsed.Ticks >= TimeSpan.TicksPerMillisecond)
+            if (stopWatch.Elapsed >= s_slowPathSearch)
                 Logger.Warn($"FindPath took {stopWatch.Elapsed} for Ai.Owner.ObjId:{Ai.Owner.ObjId}, Owner.TemplateId {Ai.Owner.TemplateId} @ {Ai.Owner.Transform}");
             Ai.LastChasePlanUtc = DateTime.UtcNow;
             Ai.LastChasePlanTarget = chaseGoal;
@@ -253,7 +259,7 @@ public abstract class BaseCombatBehavior : Behavior
     {
         get
         {
-            if (IsUsingSkill)
+            if (IsUsingSkill || Ai.Owner.HasLengthyEffects)
                 return false;
             if ((Ai.Owner?.ActiveSkillController?.State ?? SkillController.SCState.Ended) == SkillController.SCState.Running)
                 return false;
@@ -275,15 +281,10 @@ public abstract class BaseCombatBehavior : Behavior
                 return false;
 
             var returnDistance = 50f;
-            var absoluteReturnDistance = 200f;
 
             if (Ai.Owner.Template.ReturnDistance > 0)
             {
                 returnDistance = Ai.Owner.Template.ReturnDistance;
-            }
-            if (Ai.Owner.Template.AbsoluteReturnDistance > 0)
-            {
-                absoluteReturnDistance = Ai.Owner.Template.AbsoluteReturnDistance;
             }
 
             if (Ai.Owner.CurrentTarget == null)
@@ -292,10 +293,9 @@ public abstract class BaseCombatBehavior : Behavior
             var distanceToTarget = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, Ai.Owner.CurrentTarget.Transform.World.Position, true);
             var distanceToIdlePosition = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, Ai.IdlePosition, true);
 
-            var res = distanceToTarget > returnDistance || distanceToIdlePosition > returnDistance;
-            if (res)
-                res = distanceToIdlePosition <= absoluteReturnDistance; // if it's greater, then we need a teleport to the spawn point
-            return res;
+            // Beyond the absolute distance it returns as well: the return state teleports it home when walking takes too long.
+            // It used to keep fighting there for ever, anywhere in the world.
+            return distanceToTarget > returnDistance || distanceToIdlePosition > returnDistance;
         }
     }
 
@@ -321,11 +321,7 @@ public abstract class BaseCombatBehavior : Behavior
         if (Ai.Owner.TryFocusTaunt())
             return true;
 
-        // We might want to optimize this somehow.
-        var aggroList = Ai.Owner.AggroTable.Values;
-        var abusers = aggroList.OrderByDescending(o => o.TotalAggro).Select(o => o.Owner).ToList();
-
-        foreach (var abuser in abusers)
+        foreach (var (_, abuser) in AbusersByAggro())
         {
             //Ai.Owner.LookTowards(abuser.Transform.World.Position); // Prevents archers from escaping (they spin around all the time)
 
@@ -382,6 +378,21 @@ public abstract class BaseCombatBehavior : Behavior
         return false;
     }
 
+    /// <summary>
+    /// Who has aggro on the NPC, the one with the most first. The list is used again by the next call on the same thread.
+    /// </summary>
+    private List<(int Aggro, Unit Owner)> AbusersByAggro()
+    {
+        var abusers = s_abusers ??= [];
+        abusers.Clear();
+        foreach (var (_, aggro) in Ai.Owner.AggroTable)
+            abusers.Add((aggro.TotalAggro, aggro.Owner));
+        if (abusers.Count > 1)
+            abusers.Sort(static (a, b) => b.Aggro.CompareTo(a.Aggro));
+
+        return abusers;
+    }
+
     protected void CheckPipeName()
     {
         if (_pipeName == "phase_dragon_ground" || _phaseType == 1) // "PHASE_DRAGON_GROUND = 1;"
@@ -416,7 +427,8 @@ public abstract class BaseCombatBehavior : Behavior
                 aiParams.RestorationOnReturn = selectedSkillList.Restoration;
                 aiParams.GoReturnState = selectedSkillList.GoReturn;
 
-                Logger.Info($"RefreshSkillQueue: Dice Check: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, healthRange=[{selectedSkillList.HealthRangeMin}.{selectedSkillList.HealthRangeMax}], timeElapsed={(DateTime.UtcNow - _combatStartTime).TotalSeconds}, timeRange=[{selectedSkillList.TimeRangeStart}.{selectedSkillList.TimeRangeEnd}], skills Count={selectedSkillList.SkillLists.Count}, Dice={selectedSkillList.Dice}");
+                if (Logger.IsTraceEnabled)
+                    Logger.Trace($"RefreshSkillQueue: Dice Check: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, healthRange=[{selectedSkillList.HealthRangeMin}.{selectedSkillList.HealthRangeMax}], timeElapsed={(DateTime.UtcNow - _combatStartTime).TotalSeconds}, timeRange=[{selectedSkillList.TimeRangeStart}.{selectedSkillList.TimeRangeEnd}], skills Count={selectedSkillList.SkillLists.Count}, Dice={selectedSkillList.Dice}");
 
                 // add startAiSkill first to the queue if it is available
                 if (selectedSkillList.StartAiSkills.Count > 0 && !_startingSkillAlreadyUsed)
@@ -427,7 +439,8 @@ public abstract class BaseCombatBehavior : Behavior
                         {
                             continue;
                         }
-                        Logger.Info($"RefreshSkillQueue: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, StartAiSkill={skill.SkillId}");
+                        if (Logger.IsTraceEnabled)
+                            Logger.Trace($"RefreshSkillQueue: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, StartAiSkill={skill.SkillId}");
                         _skillQueue.Enqueue(skill);
                         _startingSkillAlreadyUsed = true;
                     }
@@ -439,7 +452,8 @@ public abstract class BaseCombatBehavior : Behavior
                 var skillList = availableSkillList.RandomElementByWeight(s => s.Dice);
                 if (skillList == null)
                     return _skillQueue.Count > 0;
-                Logger.Info($"RefreshSkillQueue: Dice Check: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, healthRange=[{skillList.HealthRangeMin}.{skillList.HealthRangeMax}], timeElapsed={(DateTime.UtcNow - _combatStartTime).TotalSeconds}, timeRange=[{skillList.TimeRangeStart}.{skillList.TimeRangeEnd}], skills Count={skillList.Skills.Count}, Dice={skillList.Dice}");
+                if (Logger.IsTraceEnabled)
+                    Logger.Trace($"RefreshSkillQueue: Dice Check: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, healthRange=[{skillList.HealthRangeMin}.{skillList.HealthRangeMax}], timeElapsed={(DateTime.UtcNow - _combatStartTime).TotalSeconds}, timeRange=[{skillList.TimeRangeStart}.{skillList.TimeRangeEnd}], skills Count={skillList.Skills.Count}, Dice={skillList.Dice}");
 
                 foreach (var skill in skillList.Skills)
                 {
@@ -451,10 +465,12 @@ public abstract class BaseCombatBehavior : Behavior
                     if (template == null) { continue; }
                     if (targetDist >= template.MinRange && targetDist <= template.MaxRange || template.TargetType == SkillTargetType.Self)
                     {
-                        Logger.Info($"RefreshSkillQueue: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, trgDist={targetDist}, rangeDist=[{template.MinRange}.{template.MaxRange}], skill={skill.SkillId}");
+                        if (Logger.IsTraceEnabled)
+                            Logger.Trace($"RefreshSkillQueue: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, trgDist={targetDist}, rangeDist=[{template.MinRange}.{template.MaxRange}], skill={skill.SkillId}");
                         _skillQueue.Enqueue(skill);
                     }
-                    Logger.Info($"RefreshSkillQueue: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, skill={skill.SkillId}");
+                    if (Logger.IsTraceEnabled)
+                        Logger.Trace($"RefreshSkillQueue: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, skill={skill.SkillId}");
                 }
             }
 
@@ -467,7 +483,8 @@ public abstract class BaseCombatBehavior : Behavior
         {
             SkillId = (uint)Ai.Owner.Template.BaseSkillId, Strafe = Ai.Owner.Template.BaseSkillStrafe, Delay = Ai.Owner.Template.BaseSkillDelay
         };
-        Logger.Info($"RefreshSkillQueue: Use BaseSkill: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, skill={item.SkillId}");
+        if (Logger.IsTraceEnabled)
+            Logger.Trace($"RefreshSkillQueue: Use BaseSkill: Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, skill={item.SkillId}");
         _skillQueue.Enqueue(item);
 
         return true;
@@ -486,27 +503,31 @@ public abstract class BaseCombatBehavior : Behavior
             // first, let's select the allowed skills based on life value
             if ((s.HealthRangeMin == 0 && s.HealthRangeMax == 0) || (s.HealthRangeMin < healthRatio && healthRatio <= s.HealthRangeMax))
             {
-                Logger.Info($"RequestAvailableSkillList: HealthCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice={s.Dice}");
+                if (Logger.IsTraceEnabled)
+                    Logger.Trace($"RequestAvailableSkillList: HealthCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice={s.Dice}");
 
                 // then, select the allowed skills by time
                 if ((s.TimeRangeStart >= 0 && s.TimeRangeEnd > 0) || (s.TimeRangeStart > 0 && s.TimeRangeEnd >= 0))
                 {
                     if (s.TimeRangeStart <= timeElapsed && s.TimeRangeEnd == 0)
                     {
-                        Logger.Info($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice= {s.Dice}");
+                        if (Logger.IsTraceEnabled)
+                            Logger.Trace($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice= {s.Dice}");
 
                         availableSkillLists.Add(s);
                     }
                     else if (s.TimeRangeStart <= timeElapsed && timeElapsed <= s.TimeRangeEnd)
                     {
-                        Logger.Info($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice= {s.Dice}");
+                        if (Logger.IsTraceEnabled)
+                            Logger.Trace($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice= {s.Dice}");
 
                         availableSkillLists.Add(s);
                     }
                 }
                 else if (s.TimeRangeStart == 0 && s.TimeRangeEnd == 0)
                 {
-                    Logger.Info($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice= {s.Dice}");
+                    if (Logger.IsTraceEnabled)
+                        Logger.Trace($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], SkillLists Count={s.SkillLists.Count}, Dice= {s.Dice}");
 
                     availableSkillLists.Add(s);
                 }
@@ -529,27 +550,31 @@ public abstract class BaseCombatBehavior : Behavior
             // first, let's select the allowed skills based on life value
             if ((s.HealthRangeMin == 0 && s.HealthRangeMax == 0) || (s.HealthRangeMin < healthRatio && healthRatio <= s.HealthRangeMax))
             {
-                Logger.Info($"RequestAvailableSkillList: HealthCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice={s.Dice}");
+                if (Logger.IsTraceEnabled)
+                    Logger.Trace($"RequestAvailableSkillList: HealthCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice={s.Dice}");
 
                 // then, select the allowed skills by time
                 if ((s.TimeRangeStart >= 0 && s.TimeRangeEnd > 0) || (s.TimeRangeStart > 0 && s.TimeRangeEnd >= 0))
                 {
                     if (s.TimeRangeStart <= timeElapsed && s.TimeRangeEnd == 0)
                     {
-                        Logger.Info($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice= {s.Dice}");
+                        if (Logger.IsTraceEnabled)
+                            Logger.Trace($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice= {s.Dice}");
 
                         availableSkillLists.Add(s);
                     }
                     else if (s.TimeRangeStart <= timeElapsed && timeElapsed <= s.TimeRangeEnd)
                     {
-                        Logger.Info($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice= {s.Dice}");
+                        if (Logger.IsTraceEnabled)
+                            Logger.Trace($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice= {s.Dice}");
 
                         availableSkillLists.Add(s);
                     }
                 }
                 else if (s.TimeRangeStart == 0 && s.TimeRangeEnd == 0)
                 {
-                    Logger.Info($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice= {s.Dice}");
+                    if (Logger.IsTraceEnabled)
+                        Logger.Trace($"RequestAvailableSkillList: TimeCheck passed successfully for Ai.Owner={Ai.Owner.ObjId}:{Ai.Owner.TemplateId}, health={healthRatio}, healthRange=[{s.HealthRangeMin}.{s.HealthRangeMax}], timeElapsed={timeElapsed}, timeRange=[{s.TimeRangeStart}.{s.TimeRangeEnd}], skills Count={s.Skills.Count}, Dice= {s.Dice}");
 
                     availableSkillLists.Add(s);
                 }

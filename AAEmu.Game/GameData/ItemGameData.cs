@@ -1,7 +1,6 @@
 ﻿using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.GameData.Framework;
-using AAEmu.Game.Models.Game.Items.ItemEnchants;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Utils.DB;
 using Microsoft.Data.Sqlite;
@@ -47,15 +46,11 @@ public partial class ItemGameData : Singleton<ItemGameData>, IGameDataLoader
         }
         LoadSynthesis(connection);
         LoadSocketing(connection);
+        LoadEnchantRatios(connection);
     }
 
     public void PostLoad()
     {
 
-    }
-
-    public ItemEnchantRatio GetItemEnchantRatio(byte itemGrade, int itemEnchantRatioGroupId)
-    {
-        throw new NotImplementedException();
     }
 }

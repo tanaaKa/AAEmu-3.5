@@ -113,9 +113,16 @@ public class GradeEnchant : SpecialEffectAction
         var initialGrade = item.Grade;
         var gradeTemplate = ItemManager.Instance.GetGradeTemplate(item.Grade);
 
+        var ratio = ItemGameData.Instance.GetItemEnchantRatio(item);
+        if (ratio == null)
+        {
+            Logger.Warn($"Special effects: GradeEnchant has no odds for item {item.TemplateId} of grade {item.Grade}");
+            return;
+        }
+
         var tasks = new List<ItemTask>();
 
-        var cost = GoldCost(gradeTemplate, item, value3);
+        var cost = GoldCost(ratio, item, value3);
         if (cost == -1)
         {
             // No gold on template, invalid ?
@@ -162,7 +169,7 @@ public class GradeEnchant : SpecialEffectAction
         }
 
         // All seems to be in order, roll item, consume items and send the results
-        var result = RollRegrade(gradeTemplate, item, isLucky, useCharm, charmInfo);
+        var result = RollRegrade(ratio, gradeTemplate, item, isLucky, useCharm, charmInfo);
         if (result == GradeEnchantResult.Break)
         {
             // Poof
@@ -196,14 +203,12 @@ public class GradeEnchant : SpecialEffectAction
         }
     }
 
-    private static GradeEnchantResult RollRegrade(GradeTemplate gradeTemplate, Item item, bool isLucky, bool useCharm, ItemGradeEnchantingSupport charmInfo)
+    private static GradeEnchantResult RollRegrade(ItemEnchantRatio ratio, GradeTemplate gradeTemplate, Item item, bool isLucky, bool useCharm, ItemGradeEnchantingSupport charmInfo)
     {
         var successRoll = Random.Shared.Next(0, 10000);
         var breakRoll = Random.Shared.Next(0, 10000);
         var downgradeRoll = Random.Shared.Next(0, 10000);
         var greatSuccessRoll = Random.Shared.Next(0, 10000);
-        int itemEnchantRatioGroupId = 0; // TODO : Get real group id based on item type
-        var ratio = ItemGameData.Instance.GetItemEnchantRatio(item.Grade, itemEnchantRatioGroupId);
 
         // TODO : Refactor
         var successChance = useCharm
@@ -242,20 +247,20 @@ public class GradeEnchant : SpecialEffectAction
 
         if (downgradeRoll < downgradeChance)
         {
-            var newGrade = (byte)Random.Shared.Next(ratio.GradeEnchantDowngradeMin, ratio.GradeEnchantDowngradeMax);
+            var newGrade = Random.Shared.Next(ratio.GradeEnchantDowngradeMin, Math.Max(ratio.GradeEnchantDowngradeMin, ratio.GradeEnchantDowngradeMax));
             if (newGrade < 0)
             {
                 return GradeEnchantResult.Fail;
             }
 
-            item.Grade = newGrade;
+            item.Grade = (byte)newGrade;
             return GradeEnchantResult.Downgrade;
         }
 
         return GradeEnchantResult.Fail;
     }
 
-    private static int GoldCost(GradeTemplate gradeTemplate, Item item, int ItemType)
+    private static int GoldCost(ItemEnchantRatio ratio, Item item, int ItemType)
     {
         uint slotTypeId = 0;
         switch (ItemType)
@@ -281,7 +286,7 @@ public class GradeEnchant : SpecialEffectAction
 
         var enchantingCost = ItemManager.Instance.GetEquipSlotEnchantingCost(slotTypeId);
 
-        var itemGrade = 0; // TODO : Get real item grade
+        var itemGrade = ratio.GradeEnchantCost;
         var itemLevel = item.Template.Level;
         var equipSlotEnchantCost = enchantingCost.Cost;
 

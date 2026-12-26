@@ -2,6 +2,9 @@
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Quests;
+using AAEmu.Game.Models.Game.Quests.Acts;
+using AAEmu.Game.Models.Game.Quests.Static;
+using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Tasks.Quests;
 
 namespace AAEmu.UnitTests.Game.Core.Managers;
@@ -385,6 +388,29 @@ public class QuestManagerTests
 
     // Note: These methods require Load() to be called first to initialize the dictionary keys
     // Testing them without Load() throws KeyNotFoundException
+
+    [Test]
+    [Arguments(false, 100u)]
+    [Arguments(true, 0u)]
+    public async Task GetQuestIdFromStarterItemNew_ItemWithoutAcceptAct_StartsTheQuestTheClientKnowsForIt(bool questNeedsNpc, uint expected)
+    {
+        const uint StarterItem = 30863;
+        var manager = CreateManager();
+        Field<Dictionary<string, Dictionary<uint, QuestActTemplate>>>(manager, "_actTemplatesByDetailType")["QuestActConAcceptItem"] = [];
+        Field<Dictionary<uint, uint>>(manager, "_itemAcceptQuests")[StarterItem] = 100;
+        var quest = new QuestTemplate { Id = 100 };
+        var start = new QuestComponentTemplate(quest) { Id = 1, KindId = QuestComponentKind.Start };
+        if (questNeedsNpc)
+            start.ActTemplates.Add(new QuestActConAcceptNpc(start));
+        quest.Components[start.Id] = start;
+        Field<Dictionary<uint, QuestTemplate>>(manager, "_questTemplates")[quest.Id] = quest;
+
+        await Assert.That(manager.GetQuestIdFromStarterItemNew(StarterItem)).IsEqualTo(expected);
+        await Assert.That(manager.GetQuestIdFromStarterItemNew(StarterItem + 1)).IsEqualTo(0u);
+    }
+
+    private static T Field<T>(QuestManager manager, string name) =>
+        (T)typeof(QuestManager).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(manager)!;
 
     #endregion
 

@@ -168,17 +168,38 @@ public class WorldManager(
     public const float DefaultCombatTimeout = 15f;
 
     /// <summary>
+    /// Distance in meters around a character in which the map gets loaded before it is needed.
+    /// A little more than the distance in which monsters are awake.
+    /// </summary>
+    private const float LoadAheadRange = 256f;
+
+    /// <summary>
     /// Called every second and forwards the tick to all live player related objects
     /// </summary>
     /// <param name="delta"></param>
     private void ActiveRegionTick(TimeSpan delta)
     {
-        var sw = new Stopwatch();
-        sw.Start();
+        var started = Stopwatch.GetTimestamp();
 
         // Players
-        foreach (var character in GetAllCharacters())
-            character.OnActiveRegionTick(delta);
+        var characters = GetAllCharacters();
+        foreach (var character in characters)
+        {
+            try
+            {
+                character.OnActiveRegionTick(delta);
+                if (AppConfiguration.Instance.HeightMapsEnable)
+                    character.ParentWorld?.Template.LoadAhead(character.Transform.World.Position, LoadAheadRange);
+            }
+            catch (Exception e)
+            {
+                // Trouble with one character must not stop the others, the pets and the spawners
+                Logger.Error(e, $"ActiveRegionTick failed for {character.Name} ({character.Id})");
+            }
+        }
+
+        var forPlayers = Stopwatch.GetElapsedTime(started);
+        var spawnerCount = 0;
 
         foreach (var world in _worlds.Values)
         {
@@ -190,40 +211,56 @@ public class WorldManager(
             foreach (var slave in world.GetAllSlaves())
                 slave.OnActiveRegionTick(delta);
 
-            var npcSpawners = world.SpawnManager.GetAllSpawners();
+            var playerCells = NpcSpawner.PlayerCells(world.Id);
+            if (playerCells.Count == 0)
+                continue;
 
-            // Spawner filtering
-            if (sw.ElapsedMilliseconds > 50)
+            foreach (var npcSpawner in world.SpawnManager.GetSpawnersNear(playerCells))
             {
-                Logger.Debug($"Processed in world {world.Template.Name} {npcSpawners.Count} spawners...");
-            }
+                if (!npcSpawner.IsPlayerInSpawnRadius())
+                    continue;
 
-            var activeSpawners = npcSpawners.Values.SelectMany(x => x)
-                .Where(spawner => spawner.Template != null && IsSpawnerActive(spawner))
-                .ToList();
+                // A monster needs the ground under it. It comes a moment later when that part of the map is still being read.
+                if (AppConfiguration.Instance.HeightMapsEnable && !world.Template.LoadAhead(npcSpawner.Position.AsPositionVector(), 0f))
+                    continue;
 
-            // Consistent processing of spawners
-            if (sw.ElapsedMilliseconds > 50)
-            {
-                Logger.Debug($"Processed {activeSpawners.Count} active spawners...");
-            }
-
-            foreach (var npcSpawner in activeSpawners)
-            {
                 npcSpawner.Update();
+                spawnerCount++;
             }
         }
 
-        sw.Stop();
-        if (sw.ElapsedMilliseconds > 100)
+        UnloadEmptyPlaces();
+
+        var took = Stopwatch.GetElapsedTime(started);
+        if (took.TotalMilliseconds > 100)
         {
-            Logger.Warn($"ActiveRegionTick took {sw.ElapsedMilliseconds} ms");
+            Logger.Warn($"ActiveRegionTick took {took.TotalMilliseconds:F0} ms, {forPlayers.TotalMilliseconds:F0} ms of it for {characters.Count} characters " +
+                        $"and the rest for pets and {spawnerCount} spawners. There are {MainWorld?.GetAllNpcs().Count ?? 0} monsters in the main world");
         }
     }
 
-    private bool IsSpawnerActive(NpcSpawner spawner)
+    private static readonly TimeSpan s_unloadInterval = TimeSpan.FromSeconds(10);
+    private const int UnloadAtOnce = 500;
+    private DateTime _unloadedAt;
+
+    /// <summary>
+    /// Monsters used to stay for as long as the server ran once somebody had been near them.
+    /// Instances go away as a whole, so this is for the main world only.
+    /// </summary>
+    private void UnloadEmptyPlaces()
     {
-        return spawner.IsPlayerInSpawnRadius();
+        var minutes = AppConfiguration.Instance.World.UnloadEmptyPlacesMinutes;
+        var now = DateTime.UtcNow;
+        if (minutes <= 0 || MainWorld == null || now - _unloadedAt < s_unloadInterval)
+            return;
+
+        _unloadedAt = now;
+        var emptySince = now.AddMinutes(-minutes);
+        var unloaded = MainWorld.SpawnManager.UnloadEmptyPlaces(emptySince, UnloadAtOnce);
+        if (unloaded < UnloadAtOnce && MainWorld.ZoneNpcSpawn != null)
+            unloaded += MainWorld.ZoneNpcSpawn.UnloadEmptyZones(emptySince, UnloadAtOnce - unloaded);
+        if (unloaded > 0)
+            Logger.Debug($"{unloaded} monsters left the main world, nobody was near them for {minutes} minutes");
     }
 
     /// <summary>
@@ -384,7 +421,7 @@ public class WorldManager(
 
     public void Initialize()
     {
-        tickManager.OnTick.Subscribe(ActiveRegionTick, TimeSpan.FromSeconds(1));
+        tickManager.OnTick.Subscribe(ActiveRegionTick, TimeSpan.FromSeconds(1), useAsync: true);
         tickManager.OnTick.Subscribe(AutoWaterProbeTick, TimeSpan.FromSeconds(10));
         if (NpcSpawnGrounding != null) tickManager.OnTick.Subscribe(ProcessNpcSpawnGrounding, TimeSpan.FromMilliseconds(100));
         if (ZoneNpcSpawnRules.AuthoritativeFromClientG)
@@ -656,6 +693,8 @@ public class WorldManager(
             worldTemplate.GeoData.Load();
         }
 
+        worldTemplate.Floor = new FloorQuery(worldTemplate, StaticGeometry);
+
         // Mark "main_world" as the DefaultWorldId
         if (worldName == "main_world")
             DefaultWorldTemplateId = worldTemplate.Id; // prefer to do it like this, in case we change order or IDs later on
@@ -726,6 +765,14 @@ public class WorldManager(
             return res;
         Logger.Fatal($"GetWorld: No such World Instance {worldInstanceId}");
         return null;
+    }
+
+    /// <summary>
+    /// The templates of all worlds, which exist before the first world does
+    /// </summary>
+    public WorldTemplate[] GetAllWorldTemplates()
+    {
+        return [.. WorldTemplates.Values];
     }
 
     /// <summary>
@@ -843,6 +890,18 @@ public class WorldManager(
             height = 0f;
             return false;
         }
+    }
+
+    /// <summary>
+    /// The height of the floor nearest to a given height, also inside of buildings and caves
+    /// </summary>
+    /// <param name="zoneKey">Zone used to find which world it needs to look in</param>
+    /// <param name="x"></param>
+    /// <param name="y"></param>
+    /// <param name="z">Height to search around</param>
+    public float GetFloor(uint zoneKey, float x, float y, float z)
+    {
+        return GetWorldTemplateByZoneKey(zoneKey)?.Floor?.GetFloor(x, y, z) ?? z;
     }
 
     /// <summary>
@@ -1159,7 +1218,8 @@ public class WorldManager(
     /// <param name="obj">The game object to add or update.</param>
     public void AddVisibleObject(GameObject obj)
     {
-        if (obj == null)
+        // Another thread may still move an object that was just deleted
+        if (obj == null || obj.IsDeleted)
             return;
 
         var region = GetRegion(obj); // Target region of the object or its root
@@ -1169,11 +1229,15 @@ public class WorldManager(
         if (region == null || currentRegion != null && currentRegion.Equals(region))
             return;
 
+        // Whoever changes the region first also updates the lists, the other one has nothing left to do.
+        // Without this an object could stay listed in a region for good.
+        if (!obj.TryChangeRegion(currentRegion, region))
+            return;
+
         if (currentRegion == null)
         {
             // First-time placement (e.g. new spawn)
-            region.AddObject(obj);
-            obj.Region = region;
+            region.Settle(obj);
 
             // Make object visible in its region and all neighboring regions. GetNeighbors()
             // includes the region itself, so skip it here or the own cell receives the object
@@ -1203,9 +1267,8 @@ public class WorldManager(
                         diff?.AddToCharacters(obj);
 
             // Move the object to the new region
-            region.AddObject(obj);
-            obj.Region = region;
-            currentRegion.RemoveObject(obj);
+            region.Settle(obj);
+            currentRegion.Settle(obj);
 
             // --- IMPORTANT ---
             // Recursively update regions of all children,
@@ -1230,6 +1293,10 @@ public class WorldManager(
                     AddVisibleObject(child.GameObject);
             }
         }
+
+        // Deleted while it was being placed
+        if (obj.IsDeleted)
+            RemoveVisibleObject(obj);
     }
 
     /// <summary>
@@ -1238,12 +1305,14 @@ public class WorldManager(
     /// <param name="obj"></param>
     public static void RemoveVisibleObject(GameObject obj)
     {
-        if (obj?.Region == null)
+        var region = obj?.Region;
+        while (region != null && !obj.TryChangeRegion(region, null))
+            region = obj.Region;
+        if (region == null)
             return;
 
-        var region = obj.Region;
         var neighbors = region.GetNeighbors();
-        region.RemoveObject(obj);
+        region.Settle(obj);
 
         // Must match AddToCharacters: visibility is updated for this region and all neighbors.
         // GetNeighbors() includes the region itself, so the own cell is notified once here.
@@ -1254,8 +1323,6 @@ public class WorldManager(
                 if (neighbor != null && !ReferenceEquals(neighbor, region))
                     neighbor.RemoveFromCharacters(obj);
             }
-
-        obj.Region = null;
 
         // Also remove children
         if (obj.Transform is null)

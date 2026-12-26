@@ -715,12 +715,21 @@ public class Slave : Unit
         ParentWorld.SpawnManager.AddDespawn(this);
     }
 
+    private readonly object _tradePackDropLock = new();
+
     /// <summary>
-    /// Destroys (de-spawns) any child doodads and slaves and drops trade packs if present in a random 1m range to the center of the vehicle
+    /// Puts the trade packs the vehicle carries on the ground in a random 1m range to its center, and leaves their slots empty.
     /// </summary>
-    private void DestroyAttachedItems()
+    /// <returns>True when at least one pack was dropped</returns>
+    public virtual bool DropCarriedTradePacks()
     {
-        // Destroy Doodads
+        lock (_tradePackDropLock)
+            return DropCarriedTradePacksLocked();
+    }
+
+    private bool DropCarriedTradePacksLocked()
+    {
+        var dropped = false;
         foreach (var doodad in AttachedDoodads)
         {
             // Check if the doodad held an item
@@ -791,20 +800,36 @@ public class Slave : Unit
 
                         // Save new empty data
                         doodad.Save();
+                        dropped = true;
                     }
                 }
             }
-            ObjectIdManager.Instance.ReleaseId(doodad.ObjId);
+        }
+
+        return dropped;
+    }
+
+    /// <summary>
+    /// Destroys (de-spawns) any child doodads and slaves and drops trade packs if present in a random 1m range to the center of the vehicle
+    /// </summary>
+    private void DestroyAttachedItems()
+    {
+        DropCarriedTradePacks();
+
+        // Destroy Doodads
+        foreach (var doodad in AttachedDoodads)
+        {
             doodad.IsPersistent = false;
             doodad.Delete();
+            doodad.ReleaseObjId();
         }
 
         // Destroy Slaves
         foreach (var slave in AttachedSlaves)
         {
-            ObjectIdManager.Instance.ReleaseId(slave.ObjId);
             // slave.IsPersistent = false;
             slave.Delete();
+            slave.ReleaseObjId();
         }
     }
 

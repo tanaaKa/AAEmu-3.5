@@ -15,7 +15,7 @@ public class FriendMananger : Singleton<FriendMananger>, IFriendManager
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
     // The friends table key is (id, owner): the same id may exist for several owners.
-    private Dictionary<(uint Id, uint Owner), FriendTemplate> _allFriends;
+    private Dictionary<(uint Id, uint Owner), FriendTemplate> _allFriends = [];
 
     public void Load()
     {

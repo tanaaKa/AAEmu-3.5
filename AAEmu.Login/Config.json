@@ -10,17 +10,17 @@
 	"SkipHostResolve": false,
 	"InternalNetwork": {
 		"Host": "127.0.0.1",
-		"Port": 1234
+		"Port": 1334
 	},
 	"Network": {
 		"Host": "*",
 		"NumConnections": 10,
-		"Port": 1237
+		"Port": 1337
 	},
 	"Connections": {
 		"AutoApplyUpdates": true,
 		"MySQLProvider": {
-			"Database": "aaemu_login",
+			"Database": "aaemu_login_35aac",
 			"Host": "%db_host%",
 			"Password": "%db_password%",
 			"Port": "%db_port%",

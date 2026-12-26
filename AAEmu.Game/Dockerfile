@@ -30,5 +30,5 @@ RUN apk add --no-cache openssl mysql-client
 WORKDIR app
 COPY --from=builder /app/publish ./
 
-EXPOSE 1239 1250
+EXPOSE 1339 1350
 ENTRYPOINT ["dotnet", "AAEmu.Game.dll"]

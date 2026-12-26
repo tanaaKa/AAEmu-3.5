@@ -4,6 +4,7 @@ using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.IO;
 using AAEmu.Game.Models.CryEngine.Loaders;
+using AAEmu.Game.Models.Game.World.Navigation;
 using AAEmu.Game.Models.Game.World.Transform;
 using AAEmu.Game.Models.Game.World.Xml;
 using AAEmu.Game.Models.Game.World.Zones;
@@ -101,6 +102,18 @@ public class WorldTemplate
     public AiGeoDataManager GeoData { get; set; }
 
     /// <summary>
+    /// Finds the height of the floor
+    /// </summary>
+    public FloorQuery Floor { get; set; }
+
+    /// <summary>
+    /// Finds ways over the navmesh data
+    /// </summary>
+    public NavMesh NavMesh => _navMesh ??= new NavMesh(this);
+
+    private NavMesh _navMesh;
+
+    /// <summary>
     /// ZoneKey, BaiLoader
     /// </summary>
     public Dictionary<uint, BaseBaiLoader> ZoneBaiLoader { get; init; } = [];
@@ -149,7 +162,7 @@ public class WorldTemplate
         height = 0f;
         var cellX = x / WorldManager.CELL_SIZE;
         var cellY = y / WorldManager.CELL_SIZE;
-        if (cellX < 0 || cellX >= CellX || cellY < 0 || cellY >= CellY)
+        if (x < 0 || cellX >= CellX || y < 0 || cellY >= CellY)
             return false; // out of bounds
         var cell = Cells[cellX, cellY].VerifyCellLoaded();
         if (cell?.HeightMap == null || !cell.HasHeightMap)
@@ -252,9 +265,29 @@ public class WorldTemplate
     /// <returns>Returns the cell, or null if the given index is out of bounds for this world</returns>
     public WorldCell GetCell(int cellX, int cellY)
     {
-        if (cellX < 0 || cellX > CellX || cellY < 0 || cellY > CellY)
+        if (cellX < 0 || cellX >= Cells.GetLength(0) || cellY < 0 || cellY >= Cells.GetLength(1))
             return null;
         return Cells[cellX, cellY];
+    }
+
+    /// <summary>
+    /// Has the map around a position loaded by another thread, so that nothing that gets there has to wait for the files
+    /// </summary>
+    /// <param name="position"></param>
+    /// <param name="range">Distance around the position in meters</param>
+    /// <returns>True when none of it is still being loaded</returns>
+    public bool LoadAhead(Vector3 position, float range)
+    {
+        var isReady = true;
+        var right = Math.Min(Cells.GetLength(0) - 1, (int)(position.X + range) / WorldManager.CELL_SIZE);
+        var top = Math.Min(Cells.GetLength(1) - 1, (int)(position.Y + range) / WorldManager.CELL_SIZE);
+        for (var cellX = Math.Max(0, (int)(position.X - range) / WorldManager.CELL_SIZE); cellX <= right; cellX++)
+        {
+            for (var cellY = Math.Max(0, (int)(position.Y - range) / WorldManager.CELL_SIZE); cellY <= top; cellY++)
+                isReady &= Cells[cellX, cellY]?.LoadInBackground() ?? true;
+        }
+
+        return isReady;
     }
 
     public void LoadZoneBaiFiles()
@@ -262,15 +295,16 @@ public class WorldTemplate
         if (!AppConfiguration.Instance.World.GeoDataMode)
             return; // Don't load navmesh if GeoDataMode is disabled
 
+        // The open world comes in squares. Newer clients also have files for a few of its zones, which must not stand for the whole world.
+        if (!ZoneKeys.All(zoneKey => ClientFileManager.GetFilesInDirectory(Path.Combine("game", "worlds", Name, "zone", zoneKey.ToString()), "*.bai", false).Count > 0))
+            return;
+
         foreach (var zoneKey in ZoneKeys)
         {
-            var worldFolder = Path.Combine("game", "worlds", Name, "zone", zoneKey.ToString());
-            var baiFilesList = ClientFileManager.GetFilesInDirectory(worldFolder, "*.bai", false).ToArray();
-            if (baiFilesList.Length <= 0)
-                continue;
-
             var zoneBaiLoader = new BaseBaiLoader(this);
             zoneBaiLoader.LoadBaiFilesFromFolder(zoneKey.ToString());
+            if (AppConfiguration.Instance.World.NavMeshRoutes)
+                zoneBaiLoader.Compact();
             ZoneBaiLoader.Add(zoneKey, zoneBaiLoader);
         }
     }
@@ -278,14 +312,48 @@ public class WorldTemplate
     public BaseBaiLoader GetBaiByPos(Vector3 pos)
     {
         if (ZoneBaiLoader.Count > 0)
-            return ZoneBaiLoader.Values.First(); // TODO: Pick the actually correct zone
+            return GetZoneBaiByPos(pos);
 
         // First verify if target cell is loaded
         var cellPos = pos.ToCellIndex();
+        if (cellPos.Item1 < 0 || cellPos.Item2 < 0 || cellPos.Item1 >= Cells.GetLength(0) || cellPos.Item2 >= Cells.GetLength(1))
+            return null;
         var cell = Cells[cellPos.Item1, cellPos.Item2];
         cell.VerifyCellLoaded();
         // Return value from the main paths dictionary
         var pathsPos = pos.ToPathsIndex();
         return PathBaiLoader.GetValueOrDefault(((uint)pathsPos.Item1, (uint)pathsPos.Item2));
+    }
+
+    /// <summary>
+    /// The files of the zone a position in a dungeon belongs to
+    /// </summary>
+    private BaseBaiLoader GetZoneBaiByPos(Vector3 pos)
+    {
+        if (ZoneBaiLoader.Count == 1)
+            return ZoneBaiLoader.Values.First();
+
+        var sx = (int)(pos.X / WorldManager.REGION_SIZE);
+        var sy = (int)(pos.Y / WorldManager.REGION_SIZE);
+        if (ZoneKeyByRegions != null && ValidRegion(sx, sy) && ZoneBaiLoader.TryGetValue(ZoneKeyByRegions[sx, sy], out var found))
+            return found;
+
+        // A region between two zones may belong to neither, the nearest node decides
+        BaseBaiLoader best = null;
+        var bestSquared = float.MaxValue;
+        foreach (var bai in ZoneBaiLoader.Values)
+        {
+            if (bai.Nav.NearestNodePlace(pos) is not { } node)
+                continue;
+
+            var squared = Vector3.DistanceSquared(node, pos);
+            if (squared < bestSquared)
+            {
+                bestSquared = squared;
+                best = bai;
+            }
+        }
+
+        return best;
     }
 }

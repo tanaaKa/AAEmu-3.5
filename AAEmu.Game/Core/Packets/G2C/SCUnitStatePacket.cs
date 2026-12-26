@@ -465,6 +465,22 @@ public class SCUnitStatePacket : GamePacket
         _unit.Buffs.GetAllBuffs(goodBuffs, badBuffs, hiddenBuffs, false);
         FilterNpcTemplatePassiveBuffDuplicates(goodBuffs, badBuffs, hiddenBuffs);
 
+        // The client has room for 32 good, 20 bad and 28 hidden buffs, one more and it drops out with a packet error
+        if (goodBuffs.Count > MaxGoodBuffs || badBuffs.Count > MaxBadBuffs || hiddenBuffs.Count > MaxHiddenBuffs)
+        {
+            var now = DateTime.UtcNow;
+            if (now >= s_nextBuffCapLog)
+            {
+                s_nextBuffCapLog = now.AddSeconds(10);
+                Logger.Warn($"Unit state of {_unit.Name} ({_baseUnitType}, objId {_unit.ObjId}) has {goodBuffs.Count} good, " +
+                            $"{badBuffs.Count} bad and {hiddenBuffs.Count} hidden buffs, more than a client can take. The extra ones are left out.");
+            }
+
+            Trim(goodBuffs, MaxGoodBuffs);
+            Trim(badBuffs, MaxBadBuffs);
+            Trim(hiddenBuffs, MaxHiddenBuffs);
+        }
+
         stream.Write((byte)goodBuffs.Count); // TODO max 32
         foreach (var buff in goodBuffs)
         {
@@ -485,6 +501,32 @@ public class SCUnitStatePacket : GamePacket
         #endregion NetBuff
 
         return stream;
+    }
+
+    /// <summary>
+    /// Whose state this is, for the log
+    /// </summary>
+    public string Subject
+    {
+        get
+        {
+            var good = new List<Buff>();
+            var bad = new List<Buff>();
+            var hidden = new List<Buff>();
+            _unit.Buffs?.GetAllBuffs(good, bad, hidden, false);
+            return $"{_baseUnitType} {_unit.Name} (objId {_unit.ObjId}, template {_unit.TemplateId}, buffs {good.Count}/{bad.Count}/{hidden.Count})";
+        }
+    }
+
+    private const int MaxGoodBuffs = 32;
+    private const int MaxBadBuffs = 20;
+    private const int MaxHiddenBuffs = 28;
+    private static DateTime s_nextBuffCapLog;
+
+    private static void Trim(List<Buff> buffs, int max)
+    {
+        if (buffs.Count > max)
+            buffs.RemoveRange(max, buffs.Count - max);
     }
 
     private static void WriteBuff(PacketStream stream, Buff buff)

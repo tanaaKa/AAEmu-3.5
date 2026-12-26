@@ -84,6 +84,26 @@ public class SkillEffectConsumptionTests
     }
 
     [Test]
+    [Arguments(5, 2)]
+    [Arguments(2, 2)]
+    [Arguments(1, 1)]
+    public async Task LootEffectOfASkillTradesItsItemOnlyWhenThereAreEnough(int carried, int left)
+    {
+        var traded = AddItem(205, carried);
+        var loot = new LootGameData();
+        SetField(loot, "_lootPacks", new Dictionary<uint, LootPack>
+        {
+            [9000844] = new() { Loots = [new Loot()], LootsByGroupNo = [] }
+        });
+        Install(loot);
+        var trade = new GainLootPackItemEffect { LootPackId = 9000844, ConsumeItemId = traded.TemplateId, ConsumeCount = 3 };
+
+        trade.Apply(_caster, new SkillCasterUnit(_caster.ObjId), _caster, null, null, null, null, DateTime.UtcNow);
+
+        await Assert.That(traded.Count).IsEqualTo(left);
+    }
+
+    [Test]
     public async Task LaterEffectDoesNotHideSourceItemCost()
     {
         var source = AddItem(201, 12);

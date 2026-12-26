@@ -68,6 +68,20 @@ public class InstantGameManager : Singleton<InstantGameManager>, IInstantGameMan
         character.SendPacket(new SCAppliedToInstantGamePacket(battlefieldId, corps));
     }
 
+    /// <summary>
+    /// The characters waiting in the queue of a battlefield
+    /// </summary>
+    public List<Character> GetApplicants(uint battlefieldId)
+    {
+        lock (_lock)
+        {
+            if (!_matchmakingQueue.TryGetValue(battlefieldId, out var applicants) || applicants == null)
+                return [];
+
+            return applicants.Where(character => character != null).ToList();
+        }
+    }
+
     public void WithdrawFromBattlefield(Character character)
     {
         if (character == null)

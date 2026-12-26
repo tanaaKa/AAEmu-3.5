@@ -1,5 +1,6 @@
 ﻿using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Chat;
 
@@ -18,6 +19,15 @@ public class SCChatMessagePacket : GamePacket
     private readonly Dictionary<int, byte[]> _data;
     private readonly uint[] _qType;
     private readonly ulong[] _itemId;
+
+    /// <summary>Kind of chat the message belongs to</summary>
+    public ChatType Type => _type;
+
+    /// <summary>Who said it, null for messages of the server</summary>
+    public Character Sender => _character;
+
+    /// <summary>The words as they were typed, without the mark game masters get</summary>
+    public string Message => _message;
 
     public SCChatMessagePacket(ChatType type, string message, byte[] linkType = null) :
         base(SCOffsets.SCChatMessagePacket, 5)
@@ -71,6 +81,18 @@ public class SCChatMessagePacket : GamePacket
         _languageType = languageType;
     }
 
+    /// <summary>
+    /// Marks what a game master says, the name itself stays untouched so whispering back still works
+    /// </summary>
+    private string WithGmTag(string message)
+    {
+        var tagLevel = AppConfiguration.Instance?.Account?.GmChatTagAccessLevel ?? 0;
+        if (_character == null || tagLevel <= 0 || _character.AccessLevel < tagLevel || string.IsNullOrEmpty(message))
+            return message;
+
+        return "|cFFFF6A00[GM]|r " + message;
+    }
+
     public override PacketStream Write(PacketStream stream)
     {
         #region Int64_chat
@@ -86,7 +108,7 @@ public class SCChatMessagePacket : GamePacket
         stream.Write((uint)(_character?.Faction.Id ?? 0)); //type
         stream.Write(_character != null ? _character.Name : "");
 
-        stream.Write(_message);
+        stream.Write(WithGmTag(_message));
 
         for (var i = 0; i < 4; i++)
         {

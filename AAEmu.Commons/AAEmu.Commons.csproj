@@ -19,5 +19,6 @@
     <EmbeddedResource Include="Utils\Updater\mysql-bootstrap-baseline.txt" LogicalName="AAEmu.MySql.mysql-bootstrap-baseline.txt" />
     <EmbeddedResource Include="..\SQL\updates\*_aaemu_*.sql" LogicalName="AAEmu.MySql.Updates.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="AAEmu.Login.IntegrationTests" />
+    <InternalsVisibleTo Include="AAEmu.UnitTests" />
   </ItemGroup>
 </Project>

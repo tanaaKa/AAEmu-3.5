@@ -129,11 +129,11 @@ public sealed class House : Unit
                     if (doodad.IsPersistent)
                     {
                         if (doodad.ObjId > 0)
-                            ObjectIdManager.Instance.ReleaseId(doodad.ObjId);
+                            doodad.ReleaseObjId();
                         doodad.Delete();
                     }
                     else if (doodad.ObjId > 0)
-                        ObjectIdManager.Instance.ReleaseId(doodad.ObjId);
+                        doodad.ReleaseObjId();
                 }
                 AttachedDoodads.Clear();
             }
@@ -224,7 +224,7 @@ public sealed class House : Unit
             if (doodad.IsPersistent)
             {
                 if (doodad.ObjId > 0)
-                    ObjectIdManager.Instance.ReleaseId(doodad.ObjId);
+                    doodad.ReleaseObjId();
                 doodad.Delete(); // removes from DB and PlayerDoodads
             }
             else
@@ -232,7 +232,7 @@ public sealed class House : Unit
                 if (doodad.AttachPoint == AttachPointKind.None)
                     doodad.Transform.Parent = null; // detach furniture from transform hierarchy
                 if (doodad.ObjId > 0)
-                    ObjectIdManager.Instance.ReleaseId(doodad.ObjId);
+                    doodad.ReleaseObjId();
             }
         }
         base.Delete();

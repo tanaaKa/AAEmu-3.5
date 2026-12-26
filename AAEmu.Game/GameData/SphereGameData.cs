@@ -353,10 +353,29 @@ public class SphereGameData : Singleton<SphereGameData>, IGameDataLoader
             return null;
 
         var pakDataSpheres = SphereQuestManager.GetSpheresForQuest(dbSphereQuest.QuestId);
+        var requiredComponent = requiredComponentId > 0
+            ? QuestManager.Instance.GetComponent(requiredComponentId)
+            : null;
+        var requiredQuestId = requiredComponent?.ParentQuestTemplate?.Id;
+
         foreach (var pakDataSphere in pakDataSpheres)
         {
-            if (pakDataSphere.Contains(worldPosition) && (requiredComponentId == 0 || pakDataSphere.ComponentId == requiredComponentId))
+            var componentMatches = requiredComponentId == 0 || pakDataSphere.ComponentId == requiredComponentId ||
+                                   (dbSphere.TriggerConditionId == AreaSphereTriggerCondition.TriggerEveryNTimeAfter &&
+                                    requiredQuestId == dbSphereQuest.QuestId);
+            if (componentMatches && pakDataSphere.Contains(worldPosition))
                 return pakDataSphere;
+        }
+
+        // The sphere of an item can belong to another quest. Nymph's Laughter (20137) uses one of quest 2007 for component
+        // 16318 of quest 3869, so the sphere the client has for the component itself counts as well.
+        if (requiredQuestId != null && requiredQuestId != dbSphereQuest.QuestId)
+        {
+            foreach (var componentSphere in SphereQuestManager.GetSpheresForQuest(requiredQuestId.Value))
+            {
+                if (componentSphere.ComponentId == requiredComponentId && componentSphere.Contains(worldPosition))
+                    return componentSphere;
+            }
         }
 
         return null;

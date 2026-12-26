@@ -15,6 +15,7 @@ using AAEmu.Game.Models.Game.Skills.Buffs;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.Units.Static;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.Game.Models.Tasks.Mate;
 
 using NLog;
 
@@ -26,6 +27,25 @@ public class MateManager(WorldInstance parentWorldInstance)
     private Regex _nameRegex;
 
     private readonly ConcurrentDictionary<uint, List<Mate>> _activeMates = []; // ownerId, mount snapshot
+
+    private static readonly TimeSpan s_idReuseDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long the owner's client gets to learn about its pet before the pet appears</summary>
+    private static readonly TimeSpan s_spawnDelay = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    /// Frees the ids of a pet that is gone after a while. Freed at once, the next pet called gets the same object id,
+    /// and a client told about a new unit with the id of one it was only just told to forget drops out with a packet error.
+    /// </summary>
+    private static void ReleaseIdsLater(uint objId, uint tlId)
+    {
+        System.Threading.Tasks.Task.Delay(s_idReuseDelay).ContinueWith(_ =>
+        {
+            ObjectIdManager.Instance.ReleaseId(objId);
+            if (tlId > 0)
+                TlIdManager.Instance.ReleaseId(tlId);
+        });
+    }
 
     private WorldInstance World { get; init; } = parentWorldInstance;
 
@@ -274,11 +294,30 @@ public class MateManager(WorldInstance parentWorldInstance)
 
         owner.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.UpdateSummonMateItem, [new ItemUpdate(item)], [])); // TODO - maybe update details
         owner.SendPacket(new SCMateSpawnedPacket(mate));
-        Thread.Sleep(50);
+
+        // A task shows the pet a moment later, waiting here held up everything else the calling thread had to do
+        TaskManager.Instance.Schedule(new DelayedMateSpawnTask(this, mate), s_spawnDelay);
+    }
+
+    /// <summary>
+    /// Shows a pet that was called a moment ago, unless it was sent away meanwhile
+    /// </summary>
+    /// <param name="mate"></param>
+    public void SpawnCalledMate(Mate mate)
+    {
+        if (!IsActive(mate))
+            return;
+
         mate.Spawn();
 
-        Logger.Debug($"Mount spawned. ownerObjId: {owner.ObjId}, tlId: {mate.TlId}, mateObjId: {mate.ObjId}");
+        // Sent away at the very moment it appeared
+        if (!IsActive(mate))
+            mate.Delete();
+
+        Logger.Debug($"Mount spawned. ownerObjId: {mate.OwnerObjId}, tlId: {mate.TlId}, mateObjId: {mate.ObjId}");
     }
+
+    private bool IsActive(Mate mate) => _activeMates.TryGetValue(mate.OwnerId, out var mates) && mates.Contains(mate);
 
     /// <summary>
     /// Despawns and Removes a pet
@@ -304,8 +343,7 @@ public class MateManager(WorldInstance parentWorldInstance)
         
         mateInfo.Delete();
 
-        ObjectIdManager.Instance.ReleaseId(mateInfo.ObjId);
-        TlIdManager.Instance.ReleaseId(mateInfo.TlId);
+        ReleaseIdsLater(mateInfo.ObjId, mateInfo.TlId);
 
         Logger.Debug($"Mount removed. ownerObjId: {owner.ObjId}, tlId: {mateInfo.TlId}, mateObjId: {mateInfo.ObjId}");
     }

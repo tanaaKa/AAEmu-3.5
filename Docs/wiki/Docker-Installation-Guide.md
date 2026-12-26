@@ -16,12 +16,12 @@ If you want the preferred contributor startup flow, use
 1. Install Git.
 1. Install Docker Desktop (Windows) or Docker Engine + Compose (Linux).
 1. Place required files where scripts expect them:
-   - `compact.sqlite3`
-   - ArcheAge `game_pak`
+   - `compact.sqlite3` and `compact.server.table.sqlite3` for 3.5
+   - ArcheAge 3.5 `game_pak`
 
 ## Initial install
 
-1. Clone `https://github.com/AAEmu/AAEmu`.
+1. Clone `https://github.com/AAEmu/AAEmu-3.5`.
 1. Change directory to `Scripts`.
 1. Run:
    - Windows: `docker-install-local.ps1`
@@ -57,10 +57,15 @@ through environment variables in compose, for example:
 GameServers__0__ID=1
 GameServers__0__Name=AAEmu.Game
 GameServers__0__Host=127.0.0.1
-GameServers__0__Port=1239
+GameServers__0__Port=1339
 ```
 
-Do not depend on MySQL `aaemu_login.game_servers` inserts.
+Do not depend on MySQL `aaemu_login_35aac.game_servers` inserts.
+
+### Ports on the host
+
+MySQL is reachable on `3307` and Adminer on `8081`, so a 1.2 setup with its
+default ports can run on the same machine.
 
 ## Troubleshooting
 

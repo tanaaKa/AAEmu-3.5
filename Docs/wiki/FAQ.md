@@ -8,11 +8,13 @@
 
 ### What is AAEmu
 
-AAEmu is an open source server emulator for ArcheAge 1.2.
+AAEmu is an open source server emulator for ArcheAge. This repository is the
+version for ArcheAge 3.5.
 
 ### Which client version is supported
 
-`develop` targets ArcheAge 1.2 (`r208022`).
+ArcheAge 3.5. The version for ArcheAge 1.2 (`r208022`) is
+[AAEmu](https://github.com/AAEmu/AAEmu).
 
 ### How can I help
 
@@ -43,7 +45,7 @@ Yes. Both are still supported:
 - [Installation & Setup](Installation-&-Setup)
 - [Docker Installation Guide](Docker-Installation-Guide)
 
-### Do I still insert game servers into MySQL `aaemu_login.game_servers`
+### Do I still insert game servers into MySQL `aaemu_login_35aac.game_servers`
 
 No. Server listings are now defined in login configuration (`GameServers`) via
 JSON and/or environment variables.
@@ -76,10 +78,15 @@ see [Dependencies and Downloads](Dependencies-and-Downloads).
 
 Common defaults:
 
-- `1237`: login public
-- `1239`: game public
-- `1250`: game stream
-- `1280`: optional game Web API
+- `1337`: login public
+- `1339`: game public
+- `1350`: game stream
+- `1334`: game server to login server, this computer only
+- `1380`: optional game Web API, this computer only
+
+AAEmu 1.2 uses 1237, 1239, 1250, 1234 and 1280, so both versions can run on one
+machine. See
+[Running 1.2 and 3.5 side by side](Running-1.2-and-3.5-side-by-side).
 
 ### What should `GameServers` host be for local use
 

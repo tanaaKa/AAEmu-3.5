@@ -1,7 +1,8 @@
 {
+    "SecretKey": "change-me",
     "LoginNetwork": {
         "Host": "127.0.0.1",
-        "Port": "1234"
+        "Port": "1334"
     },
     "Connections": {
         "AutoApplyUpdates": true,
@@ -20,7 +21,7 @@
     },
     "World": {
         "ClientNpcSpawnEnabled": true,
-        "ClientNpcSpawnZoneKeys": [ 129, 179 ]
+        "ClientNpcSpawnZoneKeys": []
     },
     "Dominion": {
         "DefenseHqTemplateId": 3410,

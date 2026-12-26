@@ -23,7 +23,17 @@ public class DoodadFuncFinal : DoodadPhaseFuncTemplate
         else
             Logger.Trace("DoodadFuncFinal: After {0}, Respawn {1}, MinTime {2}, MaxTime {3}, ShowTip {4}, ShowEndTime {5}, Tip {6}", After, Respawn, MinTime, MaxTime, ShowTip, ShowEndTime, Tip);
 
-        var delay = Random.Shared.Next(MinTime, MaxTime);
+        // Some rows have a maximum below their minimum
+        var minTime = Math.Max(0, MinTime);
+        var delay = Random.Shared.Next(minTime, Math.Max(minTime, MaxTime));
+
+        // Managed doodads have their respawn time in the template instead of in this function
+        var respawn = Respawn;
+        if (!respawn && owner.Spawner != null && owner.Template.TryGetManagedRespawnDelay(Random.Shared, out var managedDelay))
+        {
+            respawn = true;
+            delay = managedDelay;
+        }
 
         if (After > 0)
         {
@@ -51,13 +61,13 @@ public class DoodadFuncFinal : DoodadPhaseFuncTemplate
 
             // Создаем и назначаем новую задачу
             // Create and assign a new task
-            owner.FuncTask = new DoodadFuncFinalTask(caster, owner, 0, Respawn, delay);
+            owner.FuncTask = new DoodadFuncFinalTask(caster, owner, 0, respawn, delay);
             TaskManager.Instance.Schedule(owner.FuncTask, TimeSpan.FromMilliseconds(afterTimerDelay)); // After ms remove the object from visibility
         }
         else
         {
             owner.Delete();
-            if (!Respawn) { return false; }
+            if (!respawn) { return false; }
 
             // Отменяем текущую задачу, если она существует
             // Cancel the current task if it exists
@@ -75,7 +85,8 @@ public class DoodadFuncFinal : DoodadPhaseFuncTemplate
 
             // Создаем и назначаем новую задачу
             // Create and assign a new task
-            owner.FuncTask = new DoodadFuncFinalTask(caster, owner, 0, Respawn, delay);
+            // The doodad is already gone here, so the task must not wait a second time before the respawn
+            owner.FuncTask = new DoodadFuncFinalTask(caster, owner, 0, respawn, 0);
             TaskManager.Instance.Schedule(owner.FuncTask, TimeSpan.FromMilliseconds(delay));
         }
 

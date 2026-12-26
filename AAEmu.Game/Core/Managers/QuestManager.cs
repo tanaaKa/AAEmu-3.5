@@ -48,6 +48,11 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
     /// </summary>
     private readonly Dictionary<string, Dictionary<uint, QuestActTemplate>> _actTemplatesByDetailType = [];
     private readonly Dictionary<uint, List<uint>> _groupItems = [];
+
+    /// <summary>
+    /// ItemId, QuestId
+    /// </summary>
+    private readonly Dictionary<uint, uint> _itemAcceptQuests = [];
     private readonly Dictionary<uint, List<uint>> _groupNpcs = [];
     private readonly Dictionary<uint, List<uint>> _groupQuestContexts = [];
     private readonly Dictionary<uint, List<uint>> _groupDoodads = [];
@@ -65,6 +70,14 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
     public QuestTemplate GetTemplate(uint id)
     {
         return _questTemplates.GetValueOrDefault(id);
+    }
+
+    /// <summary>
+    /// Every quest template, used by the player bots to find the quests an NPC hands out
+    /// </summary>
+    public IReadOnlyCollection<QuestTemplate> GetTemplates()
+    {
+        return _questTemplates.Values;
     }
 
     /// <summary>
@@ -154,7 +167,7 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             if (!EvaluationQueue.Contains(quest))
                 EvaluationQueue.Enqueue(quest);
 
-            Logger.Info($"EnqueueEvaluation, {quest.Owner.Name} ({quest.Owner.Id}), Quest {quest.TemplateId}");
+            Logger.Debug($"EnqueueEvaluation, {quest.Owner.Name} ({quest.Owner.Id}), Quest {quest.TemplateId}");
 
             if (needNewTask)
                 taskManager.Schedule(new QuestManagerRunQueueTask(), null, TimeSpan.FromMilliseconds(1));
@@ -172,8 +185,17 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             {
                 var quest = EvaluationQueue.Dequeue();
                 quest.StartingEvaluation();
-                Logger.Info($"DoQueuedEvaluations, {quest.Owner.Name} ({quest.Owner.Id}), Quest {quest.TemplateId}");
-                var currentResult = quest.RunCurrentStep();
+                Logger.Debug($"DoQueuedEvaluations, {quest.Owner.Name} ({quest.Owner.Id}), Quest {quest.TemplateId}");
+                // one quest throwing here left the rest of the queue un-run, and EnqueueEvaluation
+                // only schedules a new run when the queue is empty, so quest evaluation could stall for every player. Log and go on.
+                try
+                {
+                    var currentResult = quest.RunCurrentStep();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, $"DoQueuedEvaluations failed for {quest.Owner?.Name} ({quest.Owner?.Id}), Quest {quest.TemplateId}");
+                }
             }
         }
     }
@@ -309,6 +331,7 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             LoadDetailQuestActTemplates(connection);
             LoadQuestItemGroups(connection);
             LoadQuestMonsterNpcs(connection);
+            LoadItemAcceptQuests(connection);
             LoadQuestContextGroups(connection);
             LoadQuestDoodadGroups(connection);
             LoadQuestActObjAliases(connection);
@@ -377,7 +400,35 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             if (matchingAct != null)
                 return matchingAct.ParentComponent?.ParentQuestTemplate?.Id ?? 0;
         }
+
+        // Some starter items such as 30863 have no accept act, the client knows their quest from a table of its own.
+        // A quest that insists on another item, an NPC, a sphere, a doodad or a skill would only get stuck at its start.
+        if (_itemAcceptQuests.TryGetValue(itemTemplateId, out var questId) &&
+            _questTemplates.TryGetValue(questId, out var fallbackQuest) &&
+            !fallbackQuest.GetComponents(QuestComponentKind.Start).SelectMany(c => c.ActTemplates).Any(act =>
+                (act is QuestActConAcceptItem acceptItem && acceptItem.ItemId != itemTemplateId) ||
+                (act is QuestActConAcceptItemGain acceptItemGain && acceptItemGain.ItemId != itemTemplateId) ||
+                act is QuestActConAcceptNpc or QuestActConAcceptNpcEmotion or QuestActConAcceptNpcKill or
+                    QuestActConAcceptSphere or QuestActConAcceptDoodad or QuestActConAcceptSkill))
+            return questId;
         return 0;
+    }
+
+    /// <summary>
+    /// Loads which quest an item starts, the first row of an item wins
+    /// </summary>
+    /// <param name="connection"></param>
+    private void LoadItemAcceptQuests(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'item_accept_quests'";
+        if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+            return;
+
+        command.CommandText = "SELECT * FROM item_accept_quests";
+        using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+        while (reader.Read())
+            _itemAcceptQuests.TryAdd(reader.GetUInt32("item_id"), reader.GetUInt32("quest_id"));
     }
 
     /// <summary>

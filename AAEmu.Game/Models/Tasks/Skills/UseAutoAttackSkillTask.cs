@@ -93,7 +93,11 @@ public class UseAutoAttackSkillTask : SkillTask
             return null;
 
         var offhandItem = _caster.Equipment?.GetItemBySlot((int)EquipmentItemSlot.Offhand);
-        if (offhandItem?.Template is not WeaponTemplate)
+        if (offhandItem?.Template is not WeaponTemplate offhandWeapon)
+            return null;
+
+        // A shield is a weapon template too, but nobody swings it
+        if (offhandWeapon.HoldableTemplate?.SlotTypeId == (uint)EquipmentItemSlotType.Shield)
             return null;
 
         if (_offhandSkill != null)

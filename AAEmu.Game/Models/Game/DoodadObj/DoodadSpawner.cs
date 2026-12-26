@@ -193,7 +193,7 @@ public class DoodadSpawner : Spawner<Doodad>
 
         if (doodad.Respawn == DateTime.MinValue)
         {
-            ObjectIdManager.Instance.ReleaseId(doodad.ObjId);
+            doodad.ReleaseObjId();
         }
 
         Last = null;

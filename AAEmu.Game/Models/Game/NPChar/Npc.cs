@@ -9,6 +9,7 @@ using AAEmu.Game.Models.Game.AI.Utils;
 using AAEmu.Game.Models.Game.AI.v2.Behaviors.Common;
 using AAEmu.Game.Models.Game.AI.v2.Framework;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Formulas;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Containers;
@@ -1183,8 +1184,8 @@ public partial class Npc : Unit
         // Generate a list of all player that we had aggro on
         foreach (var (objId, aggro) in AggroTable)
         {
-            var unit = aggro.Owner.ParentWorld.GetGameObject(objId);
-            if (unit is Character player)
+            StopListeningTo(aggro.Owner);
+            if (aggro.Owner.ParentWorld?.GetGameObject(objId) is Character player)
                 playerAggroList.Add(player);
         }
         // Clear the aggro table
@@ -1279,7 +1280,8 @@ public partial class Npc : Unit
         //     // TaskManager.Instance.Schedule(new UnitMove(new Track(), this), TimeSpan.FromMilliseconds(100));
         // }
         AddUnitAggro(AggroKind.Damage, attacker, amount);
-        Ai.OnAggroTargetChanged();
+        // Not every NPC has an AI
+        Ai?.OnAggroTargetChanged();
 
         /*
         var topAbuser = AggroTable.GetTopTotalAggroAbuserObjId();
@@ -1403,6 +1405,7 @@ public partial class Npc : Unit
 
         CheckMovedPosition(oldPosition);
         //SetPosition(Position);
+        _stopRepeatDue = DateTime.MinValue;
         BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
         return false;
     }
@@ -1490,8 +1493,17 @@ public partial class Npc : Unit
 
         //CheckMovedPosition(oldPosition);
         //SetPosition(Position);
+        _stopRepeatDue = DateTime.MinValue;
         BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
     }
+
+    /// <summary>A target or a stop that is still the same is told again after this time, for players who came near since</summary>
+    private static readonly TimeSpan s_repeatInterval = TimeSpan.FromSeconds(3);
+
+    private (Vector3 Position, sbyte Rotation, MoveTypeFlags Flags, GameStanceType Stance, MoveTypeAlertness Alertness) _toldStop;
+    private DateTime _stopRepeatDue;
+    private uint _toldTarget;
+    private DateTime _targetRepeatDue;
 
     public void StopMovement()
     {
@@ -1516,7 +1528,16 @@ public partial class Npc : Unit
         moveType.DeltaMovement[2] = 0;
         moveType.Stance = MovementStance();// (sbyte)(CurrentAggroTarget?.ObjId > 0 ? 0 : 1);    // COMBAT = 0x0, IDLE = 0x1
         moveType.Alertness = CurrentAlertness;
-        moveType.Time = (uint)(DateTime.UtcNow - DateTime.UtcNow.Date).TotalMilliseconds;
+
+        // An NPC that stands and fights stops in every tick
+        var now = DateTime.UtcNow;
+        var stop = (Transform.Local.Position, moveType.RotationZ, moveType.Flags, moveType.Stance, CurrentAlertness);
+        if (now < _stopRepeatDue && stop == _toldStop && AppConfiguration.Instance.World.NpcChaseRouteFixes)
+            return;
+        _toldStop = stop;
+        _stopRepeatDue = now + s_repeatInterval;
+
+        moveType.Time = (uint)(now - now.Date).TotalMilliseconds;
         BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
     }
 
@@ -1574,7 +1595,17 @@ public partial class Npc : Unit
     public void SetTarget(Unit other)
     {
         CurrentTarget = other;
-        BroadcastPacket(new SCTargetChangedPacket(ObjId, other?.ObjId ?? 0), true);
+
+        // An NPC in a fight sets its target in every tick
+        var now = DateTime.UtcNow;
+        var targetId = other?.ObjId ?? 0;
+        if (now >= _targetRepeatDue || targetId != _toldTarget || !AppConfiguration.Instance.World.NpcChaseRouteFixes)
+        {
+            _toldTarget = targetId;
+            _targetRepeatDue = now + s_repeatInterval;
+            BroadcastPacket(new SCTargetChangedPacket(ObjId, targetId), true);
+        }
+
         Ai.AlreadyTargeted = other != null;
     }
 
@@ -1619,7 +1650,7 @@ public partial class Npc : Unit
     public float GetAggroRatingInPercent(uint objId)
     {
         // grab a sorted copy of the aggro list
-        var sortedAggro = AggroTable.OrderBy(x => x.Value.TotalAggro).ToList();
+        var sortedAggro = AggroTable.OrderByDescending(x => x.Value.TotalAggro).ToList();
 
         // Find our position in the list
         var pos = 0;
@@ -1639,7 +1670,7 @@ public partial class Npc : Unit
             return 100f;
 
         // Return the position in the list 0 = most aggro, 100 = least aggro
-        return 1f / sortedAggro.Count * pos;
+        return 100f / sortedAggro.Count * pos;
     }
 
     /// <summary>
@@ -1690,6 +1721,7 @@ public partial class Npc : Unit
             Ai = null;
         }
 
+        ForgetAbusers();
         base.Delete();
     }
 

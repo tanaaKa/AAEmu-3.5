@@ -141,7 +141,8 @@ public abstract class Behavior
             return SkillResult.Failure;
         }
 
-        if (Ai.Owner.Cooldowns.CheckCooldown(skill.Id))
+        // A speech has to end before the next skill
+        if (Ai.Owner.Cooldowns.CheckCooldown(skill.Id) || Ai.Owner.HasLengthyEffects)
         {
             return SkillResult.CooldownTime;
         }
@@ -220,6 +221,9 @@ public abstract class Behavior
             return false;
         }
 
+        if (!Ai.LookDue(ref Ai._nextAggressionLook))
+            return false;
+
         var res = false;
         var nearbyUnits = WorldManager.GetAround<Unit>(Ai.Owner, Ai.Owner.Template.AttackStartRangeScale * 10f);
 
@@ -295,6 +299,9 @@ public abstract class Behavior
         if (Ai.Owner.IsInBattle)
             return false;
 
+        if (!Ai.LookDue(ref Ai._nextAlertLook))
+            return false;
+
         var res = false;
         var nearbyUnits = WorldManager.GetAround<Unit>(Ai.Owner, Ai.Owner.Template.SightRangeScale * 15f);
 
@@ -350,6 +357,12 @@ public abstract class Behavior
         if (abuser == null)
             return;
 
+        // Help is called at the start of a fight, and after that at the pace NPCs look around
+        var now = DateTime.UtcNow;
+        if (now < Ai._nextHelpCall)
+            return;
+        Ai._nextHelpCall = now.AddMilliseconds(AppConfiguration.Instance.World.NpcLookIntervalMs);
+
         bool needHelp;
         var npcs = WorldManager.GetAround<Npc>(Ai.Owner, Ai.Owner.Template.AttackStartRangeScale * radius);
         if (npcs == null)
@@ -400,16 +413,20 @@ public abstract class Behavior
                 continue;
             }
 
-            if (npc.Ai?.Owner is null)
+            // It may despawn at this very moment
+            if (npc.Ai is not { Owner: { } helper } ai)
                 continue;
-            npc.Ai.Owner.AddUnitAggro(AggroKind.Damage, abuser, 1);
-            npc.Ai.OnAggroTargetChanged();
+
+            helper.AddUnitAggro(AggroKind.Damage, abuser, 1);
+            ai.OnAggroTargetChanged();
         }
     }
 
     public void SetWeaponRange(Skill skill, BaseUnit target)
     {
-        var unit = (Unit)target;
+        // The target can be gone by the time the skill is picked
+        if (target is not Unit unit || skill?.Template == null)
+            return;
         // Check if target is within range
         var skillRange = Ai.Owner.ApplySkillModifiers(skill, SkillAttribute.Range, skill.Template.MaxRange);
 
@@ -424,7 +441,7 @@ public abstract class Behavior
         {
             var minWeaponRange = 0.0f; // Fist default
             var maxWeaponRange = 3.0f; // Fist default
-            if (unit.Equipment.GetItemBySlot(skill.Template.WeaponSlotForRangeId)?.Template is WeaponTemplate weaponTemplate)
+            if (unit.Equipment?.GetItemBySlot(skill.Template.WeaponSlotForRangeId)?.Template is WeaponTemplate weaponTemplate)
             {
                 minWeaponRange = weaponTemplate.HoldableTemplate.MinRange;
                 maxWeaponRange = weaponTemplate.HoldableTemplate.MaxRange;
@@ -453,6 +470,14 @@ public abstract class Behavior
     /// <returns><see langword="true"/> if the <c>Ai</c> property is not <see langword="null"/> and its <c>Owner</c> property is
     /// defined; otherwise, <see langword="false"/>.</returns>
     protected bool Validate() => Ai?.Owner != null;
+
+    /// <summary>The longest time one movement step covers, in seconds</summary>
+    private const double MaxStepSeconds = 1;
+
+    /// <summary>
+    /// How much time a movement step covers in seconds, with a limit that keeps an NPC from jumping after a slow pass
+    /// </summary>
+    protected static double StepSeconds(TimeSpan delta) => Math.Min(delta.TotalSeconds, MaxStepSeconds);
 
     /// <summary>
     /// Last tick timestamp for throttling.

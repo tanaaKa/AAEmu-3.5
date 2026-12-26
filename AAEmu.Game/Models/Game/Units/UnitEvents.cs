@@ -39,6 +39,8 @@ public class UnitEvents
     //public EventHandler<OnRemoveOnDamagedArgs> OnRemoveOnDamaged = delegate { }; // Covered by OnDamaged? Maybe?
     public EventHandler<OnUnmountArgs> OnUnmount = delegate { };
     public EventHandler<OnKillArgs> OnKill = delegate { };
+    // Somebody else had the last hit on an NPC this unit fought too
+    public EventHandler<OnKillArgs> OnSharedKill = delegate { };
     public EventHandler<OnDamagedCollisionArgs> OnDamagedCollision = delegate { };
     //public EventHandler<OnTimeArgs> OnTime = delegate { }; //Event for effect?
     //public EventHandler<OnTimeArgs> OnTime = delegate { }; //Add it if needed, but I think OnKill is fine?
@@ -440,6 +442,7 @@ public class OnKillAnyArgs : EventArgs
 public class OnHealedArgs : EventArgs
 {
     public Unit Healer { get; set; }
+    public Unit Target { get; set; }
     public int HealAmount { get; set; }
     public bool IgnoreHealAggro { get; set; }
 }

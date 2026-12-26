@@ -2,14 +2,17 @@
 using System.Numerics;
 using System.Reflection;
 using AAEmu.Commons.Utils;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Models;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.UnitTests.Utils;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Skills.Effects.SpecialEffects;
 
@@ -89,6 +92,37 @@ public class PortedActorSpecialEffectsTests
         var pending = GetQueuedDespawns(world);
         await Assert.That(pending.Count).IsEqualTo(1);
         await Assert.That(pending.Contains(caster)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(false, 1)]
+    [Arguments(true, 0)]
+    public async Task MonsterThatRemovesItselfCountsAsBeatenUnlessItOnlyVanishes(bool vanish, int kills)
+    {
+        using var managers = new SingletonScope();
+        managers.Install(new QuestManager(Mock.Of<ITaskManager>().Object, Mock.Of<IZoneManager>().Object));
+        var models = managers.Install(new ModelManager());
+        SingletonScope.SetField(models, "_modelTypes", new Dictionary<uint, ModelType>());
+        SingletonScope.SetField(models, "_models", new Dictionary<string, Dictionary<uint, Model>>());
+        var world = CreateWorld();
+        var queen = PlaceNpc(world, 10, 9385, 5);
+        queen.Template = new AAEmu.Game.Models.Game.NPChar.NpcTemplate { Scale = 1f };
+        var hunter = new TestCharacter { ObjId = 20, ParentWorld = world };
+        typeof(Character).GetField("_isOnline", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(hunter, true);
+        hunter.Transform.Local.SetPosition(6, 5, 10);
+        // Without its data the monster has no health to compare the damage with
+        var damage = (System.Collections.IDictionary)typeof(Tagging).GetField("_taggers", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(queen.CharacterTagging)!;
+        damage.Add(hunter, 100);
+        var counted = 0u;
+        hunter.Events.OnMonsterHunt += (_, args) => counted += args.NpcId == 9385 ? args.Count : 0u;
+        var effect = new KillNpcWithoutCorpseEffect { NpcId = 9385, Vanish = vanish };
+
+        effect.Apply(queen, new SkillCasterUnit(queen.ObjId), queen, null, null, null, null, DateTime.UtcNow);
+        effect.Apply(queen, new SkillCasterUnit(queen.ObjId), queen, null, null, null, null, DateTime.UtcNow);
+
+        await Assert.That(counted).IsEqualTo((uint)kills);
+        await Assert.That(GetQueuedDespawns(world).Contains(queen)).IsTrue();
     }
 
     [Test]

@@ -232,7 +232,7 @@ public class CSMoveUnitPacket() : GamePacket(CSOffsets.CSMoveUnitPacket, 5)
                     }
 
                     // If ActorFlag 0x40 is no longer set, it means we're no longer climbing/holding onto something
-                    if (targetUnit.Transform.StickyParent != null && !isSticky)
+                    if (targetUnit.Transform.StickyParent != null && !isSticky && !IsBoardedOnTransfer(targetUnit))
                         targetUnit.Transform.StickyParent = null;
 
                     // Debug Climb Data
@@ -284,6 +284,11 @@ public class CSMoveUnitPacket() : GamePacket(CSOffsets.CSMoveUnitPacket, 5)
                 break;
         }
     }
+
+    private static bool IsBoardedOnTransfer(BaseUnit unit) =>
+        unit is Character character &&
+        unit.Transform.StickyParent?.GameObject is Transfer transfer &&
+        transfer.AttachedCharacters.Contains(character);
 
     internal static bool CanRaiseBuffEvents(Character sender, BaseUnit mover) =>
         ReferenceEquals(sender, mover) || (mover is Mate mate && sender.ObjId != 0 &&

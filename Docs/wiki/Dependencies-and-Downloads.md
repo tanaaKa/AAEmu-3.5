@@ -10,8 +10,7 @@ Use this page as the single source of truth for required downloads before setup.
 
 ### AAEmu source code
 
-- Repository: [AAEmu](https://github.com/AAEmu/AAEmu)
-- Recommended branch: `develop`
+- Repository: [AAEmu-3.5](https://github.com/AAEmu/AAEmu-3.5)
 
 ### .NET SDK
 
@@ -30,6 +29,16 @@ Use this page as the single source of truth for required downloads before setup.
 - [MySQL Community Downloads](https://dev.mysql.com/downloads/mysql/)
 
 ## Game data and client dependencies
+
+**The links below are for ArcheAge 1.2 and do not work with this server.** A 3.5
+server needs three things of its own:
+
+- `compact.sqlite3` for 3.5, the data of the client
+- `compact.server.table.sqlite3` for 3.5, the tables only a server has
+- a 3.5 client with its `game_pak`
+
+There is no public link to them in this repository. Ask on the
+[AAEmu Discord](https://discord.gg/aaemu).
 
 ### `compact.sqlite3` (required)
 
@@ -59,7 +68,7 @@ Directory with many client versions:
 
 ## Where files go after download
 
-1. Place `compact.sqlite3` in `AAEmu.Game/Data`.
+1. Place both databases in `AAEmu.Game/Data`.
 1. Configure `game_pak` path in game config using
    `AAEmu.Game/Config.Local.json` (preferred) or
    `AAEmu.Game/Configurations/ClientData.json`.

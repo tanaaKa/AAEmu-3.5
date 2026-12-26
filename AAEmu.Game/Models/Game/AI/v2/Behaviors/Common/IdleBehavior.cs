@@ -137,6 +137,7 @@ public class IdleBehavior : BaseCombatBehavior
         if (Ai.GetCurrentBehavior() is TalkBehavior) return;
         // Do not interrupt an in-progress idle skill (e.g. quest NPC self-debuffs) just to greet a nearby player.
         if (Ai.Owner.SkillTask != null) return;
+        if (!Ai.LookDue(ref Ai._nextGreetLook)) return;
 
         var now = DateTime.UtcNow;
         var playersInRange = GetPlayersInRange(Ai.Owner, GreetRange, GreetFovScale, _greeted, GreetCooldown);

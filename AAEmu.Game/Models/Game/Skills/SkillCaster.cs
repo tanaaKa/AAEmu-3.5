@@ -77,6 +77,7 @@ public class SkillCasterUnk1 : SkillCaster
 {
     public SkillCasterUnk1()
     {
+        Type = SkillCasterType.Unk1;
     }
 
     public SkillCasterUnk1(uint objId)
@@ -112,6 +113,8 @@ public class SkillItem : SkillCaster
 
     public SkillItem()
     {
+        // Without its type the caster is written as a unit, and the client reads the item fields after it as something else
+        Type = SkillCasterType.Item;
     }
 
     public SkillItem(uint objId, ulong itemId, uint itemTemplateId)
@@ -169,6 +172,7 @@ public class SkillCasterMount : SkillCaster
 
     public SkillCasterMount()
     {
+        Type = SkillCasterType.Mount;
     }
 
     public SkillCasterMount(uint objId)
@@ -195,6 +199,7 @@ public class SkillDoodad : SkillCaster
 {
     public SkillDoodad()
     {
+        Type = SkillCasterType.Doodad;
     }
 
     public SkillDoodad(uint objId)

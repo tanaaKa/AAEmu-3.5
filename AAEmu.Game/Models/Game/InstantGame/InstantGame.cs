@@ -481,7 +481,9 @@ public partial class InstantGame
         foreach (var character in players)
             LeaveInstantGame(character);
 
+        _world.CleanupInstance();
         WorldManager.Instance.RemoveWorld(_world.Id);
+        _world.ReleaseId();
         InstantGameManager.Instance.RemoveGame(this);
         _endGameTokenSource.Dispose();
     }

@@ -18,8 +18,12 @@ This stores mutable game state.
 
 It uses two schemas:
 
-1. `aaemu_game`: world and character state.
-1. `aaemu_login`: account/login state.
+1. `aaemu_game_35aac`: world and character state.
+1. `aaemu_login_35aac`: account/login state.
+
+The names differ from those of AAEmu 1.2, so both servers can share one MySQL instance.
+A 3.5 server refuses to start with a database of the 1.2 server, see
+[Running 1.2 and 3.5 side by side](Running-1.2-and-3.5-side-by-side).
 
 ## Application components
 
@@ -50,7 +54,7 @@ Starts the ArcheAge client against a chosen login server.
 
 Playable client used for testing and gameplay.
 
-AAEmu `develop` targets client 1.2 (`r208022`).
+This repository targets client 3.5.
 
 ## How components interact
 

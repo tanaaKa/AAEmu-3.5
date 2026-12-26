@@ -348,6 +348,53 @@ public class MySqlSchemaBootstrapTests
         Assert.Equal(1L, Execute(existing, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()"));
     }
 
+    [Theory(Skip = "Set AAEMU_MYSQL_TEST_CONNECTION to a disposable MySQL instance with schema creation rights.", SkipUnless = nameof(HasTestDatabase))]
+    [InlineData("aaemu_login")]
+    [InlineData("aaemu_game")]
+    public void DatabaseOfAnotherServerIsRefusedAndLeftUnchanged(string module)
+    {
+        using var database = new TestDatabase();
+        using (var connection = MySqlSchemaBootstrap.Open(database.ConnectionString, module))
+        {
+            // Turn it into what a 1.2 server leaves behind
+            Execute(connection, """
+                DELETE FROM `updates` WHERE script_name LIKE 'aaemu/%';
+                UPDATE `updates` SET last_error = 'Initialized';
+                """);
+            if (module == "aaemu_game")
+                Execute(connection, """
+                    ALTER TABLE characters DROP COLUMN heir_exp;
+                    DELETE FROM `updates` WHERE script_name LIKE '2026-1%';
+                    """);
+        }
+
+        using var admin = database.OpenServerConnection();
+        admin.ChangeDatabase(database.Name);
+        var records = Execute(admin, "SELECT COUNT(*) FROM `updates`");
+
+        var failure = Assert.Throws<InvalidOperationException>(() => MySqlSchemaBootstrap.Initialize(database.ConnectionString, module, autoApply: true));
+
+        Assert.Contains("another AAEmu server", failure.Message);
+        Assert.Equal(records, Execute(admin, "SELECT COUNT(*) FROM `updates`"));
+        Assert.Equal(0L, Execute(admin, "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'heir_exp'"));
+    }
+
+    [Theory(Skip = "Set AAEMU_MYSQL_TEST_CONNECTION to a disposable MySQL instance with schema creation rights.", SkipUnless = nameof(HasTestDatabase))]
+    [InlineData("aaemu_login")]
+    [InlineData("aaemu_game")]
+    public void ImportedSchemaWithoutJournalIsMarkedAndOpensAgain(string module)
+    {
+        using var database = new TestDatabase();
+        using (var connection = MySqlSchemaBootstrap.Open(database.ConnectionString, module))
+            Execute(connection, "DROP TABLE `updates`");
+
+        MySqlSchemaBootstrap.Initialize(database.ConnectionString, module, autoApply: true);
+        MySqlSchemaBootstrap.Initialize(database.ConnectionString, module, autoApply: true);
+
+        using var updated = MySqlSchemaBootstrap.Open(database.ConnectionString, module);
+        Assert.Equal(1L, Execute(updated, "SELECT COUNT(*) FROM `updates` WHERE script_name = 'aaemu/client-3.5' AND installed = 1"));
+    }
+
     private sealed class UpdateScripts : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory("aac-mysql-updates-").FullName;

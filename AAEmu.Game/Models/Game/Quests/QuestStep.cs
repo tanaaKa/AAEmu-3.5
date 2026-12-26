@@ -1,4 +1,5 @@
 ﻿using AAEmu.Game.GameData;
+using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Units;
 
@@ -63,6 +64,9 @@ public class QuestStep(QuestComponentKind step, Quest parent)
         var componentsOrCheck = Parent.Template.Selective &&
             ThisStep is QuestComponentKind.Progress or QuestComponentKind.None;
 
+        // LetItDone quests such as 3419 and 4967 have nobody to report to, so they finish by themselves
+        var letItDoneAutoComplete = ThisStep == QuestComponentKind.Progress && Parent.Template.LetItDone && HasAutoCompleteWithoutReadyStep();
+
         if (componentsOrCheck)
         {
             // Require only one of the components to be true for selective quests
@@ -121,7 +125,7 @@ public class QuestStep(QuestComponentKind step, Quest parent)
         {
             // Validate using combined from all components
             var objectiveStatus = Parent.GetQuestObjectiveStatus();
-            res = objectiveStatus >= QuestObjectiveStatus.Overachieved;
+            res = objectiveStatus >= (letItDoneAutoComplete ? QuestObjectiveStatus.QuestComplete : QuestObjectiveStatus.Overachieved);
             Parent.Status = objectiveStatus >= QuestObjectiveStatus.QuestComplete
                 ? QuestStatus.Ready
                 : QuestStatus.Progress;
@@ -131,10 +135,20 @@ public class QuestStep(QuestComponentKind step, Quest parent)
         res &= Parent.DistributeRewards(true);
 
         // LetItBeDone type of quests, are always forced forward using the Report Acts
-        if (ThisStep == QuestComponentKind.Progress && Parent.Template.LetItDone)
+        if (ThisStep == QuestComponentKind.Progress && Parent.Template.LetItDone && !letItDoneAutoComplete)
             res = false;
 
         return res;
+    }
+
+    /// <summary>
+    /// True when the quest has no Ready step and its Reward step completes the quest by itself
+    /// </summary>
+    private bool HasAutoCompleteWithoutReadyStep()
+    {
+        return !Parent.QuestSteps.ContainsKey(QuestComponentKind.Ready) &&
+               Parent.QuestSteps.TryGetValue(QuestComponentKind.Reward, out var rewardStep) &&
+               rewardStep.Components.Values.Any(component => component.Acts.Any(questAct => questAct.Template is QuestActConAutoComplete));
     }
 
     /// <summary>

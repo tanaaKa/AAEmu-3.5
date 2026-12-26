@@ -21,8 +21,9 @@ public class Transform : IDisposable
     private GameObject _owningObject;
     private uint _instanceId = uint.MaxValue;
     private uint _zoneId;
-    private PositionAndRotation _localPosRot;
-    private Transform _parentTransform;
+    // Read without the lock by other threads, see GetWorldPosition
+    private volatile PositionAndRotation _localPosRot;
+    private volatile Transform _parentTransform;
     private List<Transform> _children;
     private Transform _stickyParentTransform;
     private List<Transform> _stickyChildren;
@@ -267,7 +268,10 @@ public class Transform : IDisposable
 
     protected virtual void Dispose(bool cleanUp)
     {
-        DetachAll();
+        // Nothing refers to a transform that is collected, so there is nobody left to detach it from.
+        // An error here on the thread of the garbage collector would end the server.
+        if (cleanUp)
+            DetachAll();
     }
 
     /// <summary>
@@ -296,8 +300,8 @@ public class Transform : IDisposable
 
             if (parent == null || !parent.Equals(_parentTransform))
             {
-                if (_parentTransform != null)
-                    _parentTransform.InternalDetachChild(this);
+                // The local position turns into a world position before the parent goes, readers check in the opposite order
+                _parentTransform?.InternalDetachChild(this);
                 /*
                 if (_owningObject != null)
                 {
@@ -335,27 +339,43 @@ public class Transform : IDisposable
         }
     }
 
-    private void InternalAttachChild(Transform child)
+    private bool AddChild(Transform child)
     {
         lock (_children)
         {
-            if (_children.Contains(child)) return;
+            if (_children.Contains(child))
+                return false;
             _children.Add(child);
+            return true;
         }
+    }
+
+    private bool RemoveChild(Transform child)
+    {
+        lock (_children)
+            return _children.Remove(child);
+    }
+
+    private void InternalAttachChild(Transform child)
+    {
+        if (!AddChild(child))
+            return;
 
         var inverseParentRotation = Quaternion.Inverse(World.ToQuaternion());
         var parentScale = _owningObject is BaseUnit u ? u.Scale : 1f;
 
         // NLObP version of transformations
         // Convert current child world offset into local space and unscale it.
-        child.Local.Position =
-            Vector3.Transform(child.Local.Position - World.Position, inverseParentRotation) / parentScale;
+        // Built aside and swapped in as a whole, other threads may be reading the old one.
+        var local = child.Local.Clone();
+        local.Position = Vector3.Transform(local.Position - World.Position, inverseParentRotation) / parentScale;
 
         // Child has no parent, so child.Local == child.World
-        var childWorldRotation = child.Local.ToQuaternion();
+        var childWorldRotation = local.ToQuaternion();
         // Transform the child's world rotation to the local space of the parent, using the parent's inverse rotation
         var localRotation = inverseParentRotation * childWorldRotation;
-        child.Local.ApplyFromQuaternion(localRotation);
+        local.ApplyFromQuaternion(localRotation);
+        child._localPosRot = local;
 
         if (child.GameObject != null)
             child.GameObject.ParentObj = this.GameObject;
@@ -363,20 +383,22 @@ public class Transform : IDisposable
 
     private void InternalDetachChild(Transform child)
     {
-        lock (_children)
-            if (!_children.Remove(child)) return;
+        if (!RemoveChild(child))
+            return;
 
         var parentRotation = World.ToQuaternion();
         var parentScale = _owningObject is BaseUnit u ? u.Scale : 1f;
 
         // NLObP version of transformations
         // When detaching, convert local (unscaled) back into world space including parent scale.
-        child.Local.Position = Vector3.Transform(child.Local.Position * parentScale, parentRotation) + World.Position;
+        var world = child.Local.Clone();
+        world.Position = Vector3.Transform(world.Position * parentScale, parentRotation) + World.Position;
 
-        var childLocalRotation = child.Local.ToQuaternion();
+        var childLocalRotation = world.ToQuaternion();
         // Transform the child's local rotation relative to the parent to world space, using the parent's rotation
         var worldRotation = parentRotation * childLocalRotation;
-        child.Local.ApplyFromQuaternion(worldRotation);
+        world.ApplyFromQuaternion(worldRotation);
+        child._localPosRot = world;
 
         if (child.GameObject != null)
             child.GameObject.ParentObj = null;
@@ -389,17 +411,33 @@ public class Transform : IDisposable
     private PositionAndRotation GetWorldPosition()
     {
         if (_parentTransform == null)
-            return _localPosRot;
-        var res = _parentTransform.GetWorldPosition().Clone();
+        {
+            // Still without a parent after reading it means it was a world position
+            var own = _localPosRot;
+            if (_parentTransform == null)
+                return own;
+        }
+
+        // A parent that changes in between would mix a world position with an offset, which gives a place far off the map
+        lock (_lock)
+        {
+            var parent = _parentTransform;
+            return parent == null ? _localPosRot : ComposeWorldPosition(parent, _localPosRot);
+        }
+    }
+
+    private static PositionAndRotation ComposeWorldPosition(Transform parent, PositionAndRotation local)
+    {
+        var res = parent.GetWorldPosition().Clone();
 
         // Use parent rotation to translate child coordinates
         var parentQuatRotation = res.ToQuaternion();
-        var parentScale = _parentTransform.GameObject is BaseUnit u ? u.Scale : 1f;
+        var parentScale = parent.GameObject is BaseUnit u ? u.Scale : 1f;
         // Local.Position is stored unscaled; scale it by parent's scale when composing world coordinates.
-        res.Translate(Vector3.Transform(Local.Position * parentScale, parentQuatRotation));
+        res.Translate(Vector3.Transform(local.Position * parentScale, parentQuatRotation));
 
         // Child has no parent, so child.Local == child.World
-        var localRotation = Local.ToQuaternion();
+        var localRotation = local.ToQuaternion();
         // Transform the child's local rotation to world space, using the parent's rotation
         var worldRotation = parentQuatRotation * localRotation;
         res.ApplyFromQuaternion(worldRotation);
@@ -554,12 +592,13 @@ public class Transform : IDisposable
         {
             _skipCheckTime = 5f;
 
-            if (_owningObject is Character player)
+            // The server moves its bots itself, there is no client that could cheat
+            if (_owningObject is Character player && !BotManager.IsBot(player))
             {
                 SusManager.Instance.AnalyzePlayerDeltaMovement(player, 5f);
             }
             
-            if (_owningObject is Units.Mate mount)
+            if (_owningObject is Units.Mate mount && !BotManager.IsBot(WorldManager.Instance.GetCharacterByObjId(mount.OwnerObjId)))
             {
                 SusManager.Instance.AnalyzeMountDeltaMovement(mount, 5f);
             }

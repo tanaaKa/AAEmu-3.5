@@ -133,7 +133,7 @@ public class ReturnStateBehavior : BaseCombatBehavior
 
         var moveSpeed = Ai.GetRealMovementSpeed(Ai.Owner.BaseMoveSpeed);
         var moveFlags = Ai.GetRealMovementFlags(moveSpeed);
-        moveSpeed *= delta.Milliseconds / 1000.0;
+        moveSpeed *= StepSeconds(delta);
         var home = AiUtils.SnapPathPoint(Ai, Ai.HomePosition);
         if (!Ai.Owner.ReturningOnPlannedRoute)
             home = ReturnStraightRules.ClipStraightReturn(Ai, Ai.Owner.Transform.World.Position, home);

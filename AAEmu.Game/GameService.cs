@@ -68,6 +68,9 @@ public sealed class GameService : IHostedService, IDisposable
         // All ID managers implement ILoadable and are handled by the orchestrator in Stage 2.
         // SkillTlIdManager.Instance.Initialize(); // static class, not migrated
 
+        // The navigation cache is made on first use and takes its size from here
+        BotNavigationConfig.Current.CacheMegabytes = AppConfiguration.Instance.World.NavCacheMegabytes;
+
         // --- Stage 2: Orchestrated parallel Load() ---
         // Managers implementing ILoadable are sorted by constructor dep graph and run in parallel batches.
         await _orchestrator.RunLoadAsync();
@@ -130,6 +133,7 @@ public sealed class GameService : IHostedService, IDisposable
         GameNetwork.Instance.Stop();
         StreamNetwork.Instance.Stop();
         LoginNetwork.Instance.Stop();
+        AccountManager.Instance.SaveChanges();
 
         /*
         HousingManager.Instance.Save();

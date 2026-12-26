@@ -37,6 +37,11 @@ public class InteractionEffect : EffectTemplate
         {
             action?.Execute(caster, casterObj, target, targetObj, source.Skill.Template.Id, DoodadId);
         }
+        else if (source is { Skill: null, Buff: not null } && WorldInteraction == WorldInteractionType.SummonDoodad && target != null)
+        {
+            // The ticks of a buff have no skill. SummonDoodad doesn't need one, the trash of quest 307 falls this way.
+            action?.Execute(caster, casterObj, target, targetObj, 0, DoodadId);
+        }
 
         if (caster is not Character character) { return; }
         if (character.SkillCancelled) { return; }

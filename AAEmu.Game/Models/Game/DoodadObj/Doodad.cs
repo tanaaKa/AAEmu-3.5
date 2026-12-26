@@ -350,7 +350,7 @@ public partial class Doodad : BaseUnit
     /// </summary>
     public DateTime OverridePhaseTime { get; set; } = DateTime.MinValue;
 
-    private bool _deleted;
+    private volatile bool _deleted;
 
     /// <summary>
     /// Seat data for this Doodad
@@ -485,7 +485,7 @@ public partial class Doodad : BaseUnit
         {
             if (player != null)
             {
-                Logger.Warn($"Use: TemplateId {TemplateId}, Using phase {FuncGroupId} with SkillId {skillId}");
+                Logger.Debug($"Use: TemplateId {TemplateId}, Using phase {FuncGroupId} with SkillId {skillId}");
             }
             else
             {
@@ -551,13 +551,14 @@ public partial class Doodad : BaseUnit
             // CrimePoint > 0 as an *additional* explicit-crime signal when an actual skill is involved.
             var isExplicitCrimeSkill = startedSkillTemplate?.CrimePoint > 0;
             var isSkillLessPickup = startedSkillId == 0;
-            var shouldGenerateTheftEvidence = isDifferentCharacterOwner && (isSkillLessPickup || isExplicitCrimeSkill);
+            var shouldGenerateTheftEvidence = isDifferentCharacterOwner && (isSkillLessPickup || isExplicitCrimeSkill) &&
+                                              !IsPublicPropertyByAge(DateTime.UtcNow);
 
             if (shouldGenerateTheftEvidence)
             {
                 // Picking up something from a doodad that isn't owned by the player, need to check permissions
                 // TODO: Enforce theft minimum level
-                var newFootprint = CrimeManager.Instance.GenerateEvidenceFromTheft(casterOwningCharacter, this);
+                var newFootprint = GenerateTheftEvidence(casterOwningCharacter);
                 Logger.Debug($"Created footprint evidence at {newFootprint?.Transform} for {casterOwningCharacter?.Name}, doodad {TemplateId}");
             }
 
@@ -581,6 +582,20 @@ public partial class Doodad : BaseUnit
 
             skillId = 0;
         }
+    }
+
+    /// <summary>
+    /// True when the plant stood longer than its group is guarded, from then on taking it is no theft
+    /// </summary>
+    internal bool IsPublicPropertyByAge(DateTime now)
+    {
+        var guardTime = CommonFarmGameData.Instance.GetDoodadGuardTime(Template.GroupId);
+        return guardTime > 0 && PlantTime.AddSeconds(guardTime) < now;
+    }
+
+    internal virtual Doodad GenerateTheftEvidence(Character criminal)
+    {
+        return CrimeManager.Instance.GenerateEvidenceFromTheft(criminal, this);
     }
 
     /// <summary>
@@ -966,6 +981,29 @@ public partial class Doodad : BaseUnit
         }
 
         return stream;
+    }
+
+    /// <summary>
+    /// Puts the doodad into the world, unless its first phase has already removed it on another thread
+    /// </summary>
+    public override void Spawn()
+    {
+        if (_deleted)
+            return;
+
+        base.Spawn();
+        if (_deleted)
+            ParentWorld?.RemoveObject(this);
+    }
+
+    public override void Show()
+    {
+        if (_deleted)
+            return;
+
+        base.Show();
+        if (_deleted)
+            Hide();
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj;
@@ -28,10 +29,14 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
         if (player == null)
             return;
 
-        // Preserve the existing pacing of incoming skill requests.
-        Thread.Sleep(100);
-        if (!ReferenceEquals(Connection.ActiveChar, player))
-            return;
+        // The emulator held back every skill to keep skills from hanging in the client
+        var delay = AppConfiguration.Instance.World.SkillStartDelayMs;
+        if (delay > 0)
+        {
+            Thread.Sleep(delay);
+            if (!ReferenceEquals(Connection.ActiveChar, player))
+                return;
+        }
 
         var skillId = stream.ReadUInt32();
 

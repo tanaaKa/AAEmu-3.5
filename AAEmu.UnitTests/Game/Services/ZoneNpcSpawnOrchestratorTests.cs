@@ -93,6 +93,60 @@ public class ZoneNpcSpawnOrchestratorTests
     }
 
     [Test]
+    public async Task EnqueueMinPopulationRespawn_PlacementWithoutAMinimum_QueuesNothing()
+    {
+        var orchestrator = new ZoneNpcSpawnOrchestrator(new WorldInstance(new WorldTemplate { Name = "main_world", Id = 1 }, 0, true, 1));
+        var spawner = BuildSpawner(spawnerId: 510, maxPopulation: 1, minPopulation: 0, activationState: true);
+        orchestrator.RegisterPlacement(spawner);
+
+        orchestrator.EnqueueMinPopulationRespawn(spawner);
+
+        await Assert.That(orchestrator.QueuedCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task EnqueueRespawn_SchedulesLookedAtMeanwhile_NothingOvertakesTheDelay()
+    {
+        var orchestrator = new ZoneNpcSpawnOrchestrator(new WorldInstance(new WorldTemplate { Name = "main_world", Id = 1 }, 0, true, 1));
+        var spawner = BuildSpawner(spawnerId: 520, maxPopulation: 1, minPopulation: 0, activationState: true);
+        spawner.SpawnedNpcs[520] = [new Npc { TemplateId = 11999, Hp = 100 }];
+        orchestrator.RegisterPlacement(spawner);
+        orchestrator.PopulateAtLoad();
+        orchestrator.Tick();
+        await Assert.That(orchestrator.QueuedCount).IsEqualTo(0);
+
+        spawner.SpawnedNpcs[520] = [];
+        orchestrator.EnqueueRespawn(spawner, TimeSpan.FromHours(1));
+        for (var i = 0; i < ZoneNpcSpawnRules.ScheduleCheckIntervalTicks * 3; i++)
+            orchestrator.Tick();
+
+        await Assert.That(orchestrator.QueuedCount).IsEqualTo(1);
+        await Assert.That(spawner.LivePopulationCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task UnloadEmptyZones_NobodyCame_LeavesTheZoneEmptyUntilSomebodyDoes()
+    {
+        var orchestrator = new ZoneNpcSpawnOrchestrator(new WorldInstance(new WorldTemplate { Name = "main_world", Id = 1 }, 0, true, 1));
+        var spawner = BuildSpawner(spawnerId: 530, maxPopulation: 1, minPopulation: 0, activationState: true, zoneKey: 129);
+        spawner.SpawnedNpcs[530] = [new Npc { TemplateId = 11999, Hp = 100, Spawner = spawner }];
+        orchestrator.RegisterPlacement(spawner);
+        orchestrator.PopulateZone(129);
+        orchestrator.Tick();
+
+        await Assert.That(orchestrator.UnloadEmptyZones(DateTime.UtcNow.AddMinutes(-5), 10)).IsEqualTo(0);
+        await Assert.That(orchestrator.UnloadEmptyZones(DateTime.UtcNow.AddMinutes(1), 10)).IsEqualTo(1);
+        for (var i = 0; i < ZoneNpcSpawnRules.ScheduleCheckIntervalTicks * 2; i++)
+            orchestrator.Tick();
+        await Assert.That(orchestrator.QueuedCount).IsEqualTo(0);
+
+        orchestrator.PopulateZone(129);
+        for (var i = 0; i < ZoneNpcSpawnRules.ScheduleCheckIntervalTicks && orchestrator.QueuedCount == 0; i++)
+            orchestrator.Tick();
+        await Assert.That(orchestrator.QueuedCount).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task PopulateZone_AnnouncesOnlyThatZone_Once()
     {
         var template = new WorldTemplate { Name = "main_world", Id = 1 };

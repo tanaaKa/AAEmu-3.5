@@ -121,9 +121,11 @@ public class Unit : BaseUnit, IUnit
     {
         get
         {
-            if (MaxHp <= 0)
+            // Read once, for characters and NPCs a formula runs every time
+            var maxHp = MaxHp;
+            if (maxHp <= 0)
                 return 0;
-            return Math.Clamp((int)Math.Ceiling(Hp * 100f / MaxHp), 0, 100);
+            return Math.Clamp((int)Math.Ceiling(Hp * 100f / maxHp), 0, 100);
         }
     }
 
@@ -342,7 +344,8 @@ public class Unit : BaseUnit, IUnit
 
     public UnitProcs Procs { get; protected set; }
 
-    public ConcurrentDictionary<uint, Aggro> AggroTable { get; } = [];
+    // One lock is enough here. A default table has one for each processor and takes them all to say whether it is empty.
+    public ConcurrentDictionary<uint, Aggro> AggroTable { get; } = new(1, 5);
 
     public Unit()
     {
@@ -574,6 +577,16 @@ public class Unit : BaseUnit, IUnit
         ParentWorld.Events.OnUnitKilled(ParentWorld, new OnUnitKilledArgs { Killer = (Unit)killer, Victim = this });
         ((Unit)killer).Events.OnKill(this, new OnKillArgs { Killer = (Unit)killer, Victim = this });
 
+        // Quests that rank everybody by how much they did count the kill for all who fought, not only for the last hit
+        if (this is Npc)
+        {
+            foreach (var (_, aggro) in AggroTable)
+            {
+                if (aggro.Owner is Character fighter && fighter != killer)
+                    fighter.Events.OnSharedKill(this, new OnKillArgs { Killer = (Unit)killer, Victim = this });
+            }
+        }
+
         Buffs.RemoveEffectsOnDeath();
         (broadcastFromVictim ? this : killer).BroadcastPacket(deathPacket, true);
         if (killer == this)
@@ -791,20 +804,24 @@ public class Unit : BaseUnit, IUnit
 
     private ReadOnlySpan<Bonus> ConditionalUnitBonuses => (Buffs as Buffs)?.ConditionalUnitBonuses;
 
+    // Handed out when a unit has no bonuses, nobody may add to them
+    private static readonly List<Bonus> s_noBonuses = [];
+    private static readonly List<DynamicBonus> s_noDynamicBonuses = [];
+
     public List<Bonus> GetBonuses(UnitAttribute attribute)
     {
-        var result = new List<Bonus>();
+        List<Bonus> result = null;
         lock (_bonusLock)
         {
             foreach (var bonuses in _bonuses.Values)
                 foreach (var bonus in bonuses)
                     if (bonus.Template?.Attribute == attribute)
-                        result.Add(bonus);
+                        (result ??= []).Add(bonus);
             foreach (var bonus in ConditionalUnitBonuses)
                 if (bonus.Template.Attribute == attribute)
-                    result.Add(bonus);
+                    (result ??= []).Add(bonus);
         }
-        return result;
+        return result ?? s_noBonuses;
     }
 
     public override void AddDynamicBonus(uint bonusIndex, DynamicBonus bonus)
@@ -834,15 +851,15 @@ public class Unit : BaseUnit, IUnit
 
     public List<DynamicBonus> GetDynamicBonuses(UnitAttribute attribute)
     {
-        var result = new List<DynamicBonus>();
+        List<DynamicBonus> result = null;
         lock (_bonusLock)
         {
             foreach (var bonuses in _dynamicBonuses.Values)
                 foreach (var bonus in bonuses)
                     if (bonus.Template?.Attribute == attribute)
-                        result.Add(bonus);
+                        (result ??= []).Add(bonus);
         }
-        return result;
+        return result ?? s_noDynamicBonuses;
     }
 
     public double CalculateWithBonuses(double value, UnitAttribute attr)
@@ -1256,6 +1273,13 @@ public class Unit : BaseUnit, IUnit
                 procIds.Add(procId);
             if (item.Template is WeaponTemplate { HoldableTemplate.ItemProcId: > 0 } holdable)
                 procIds.Add((uint)holdable.HoldableTemplate.ItemProcId);
+            if (item is EquipItem gear)
+            {
+                // The stones inside the gear have procs of their own
+                procIds.UnionWith(itemManager.GetBoundItemProcs(gear.LunaStone));
+                foreach (var gemId in gear.SocketGemIds)
+                    procIds.UnionWith(itemManager.GetBoundItemProcs(gemId));
+            }
 
             if (item.Template is EquipItemTemplate template)
             {
@@ -1705,10 +1729,7 @@ public class Unit : BaseUnit, IUnit
             aggro = new Aggro(unit);
             aggro.AddAggro(kind, amount);
             if (AggroTable.TryAdd(unit.ObjId, aggro))
-            {
-                unit.Events.OnHealed += OnAbuserHealed;
-                unit.Events.OnDeath += OnAbuserDied;
-            }
+                ListenTo(unit);
 
             // Send initial hit packet as well
             unit.SendPacketToPlayers([this, unit], new SCCombatFirstHitPacket(this.ObjId, unit.ObjId, 0));
@@ -1729,9 +1750,9 @@ public class Unit : BaseUnit, IUnit
         if (player == null)
             return isNewAggro;
 
-        if (aggro.TotalAggro > 0 && !IsDead && Hp > 0 && !player.IsInAggroListOf.ContainsKey(this.ObjId))
+        if (aggro.TotalAggro > 0 && !IsDead && Hp > 0)
         {
-            player.IsInAggroListOf.Add(this.ObjId, this);
+            player.IsInAggroListOf.TryAdd(this.ObjId, this);
         }
         //player?.Quests.OnAggro(this);
         // инициируем событие
@@ -1750,7 +1771,7 @@ public class Unit : BaseUnit, IUnit
 
         if (unit is Character targetPlayer)
         {
-            targetPlayer.IsInAggroListOf.Remove(ObjId);
+            targetPlayer.IsInAggroListOf.TryRemove(ObjId, out _);
             // Also remove from assault lists if both are players
             if (this is Character thisPlayer)
             {
@@ -1762,29 +1783,61 @@ public class Unit : BaseUnit, IUnit
         // var player = unit as Character;
         // player?.SendMessage($"ClearAggroOfUnit {player.Name} for {this.ObjId}");
 
-        var lastAggroCount = AggroTable.Count;
-        if (lastAggroCount <= 0)
-        {
-            return;
-        }
+        StopListeningTo(unit);
         if (AggroTable.TryRemove(unit.ObjId, out _))
+            (this as Npc)?.CheckIfEmptyAggroToReturn(unit);
+    }
+
+    private void ListenTo(Unit abuser)
+    {
+        // Adding to an event is a read and a write, two monsters doing it at once would lose one of them
+        lock (abuser.Events)
         {
-            unit.Events.OnHealed -= OnAbuserHealed;
-            unit.Events.OnDeath -= OnAbuserDied;
+            abuser.Events.OnHealed += OnAbuserHealed;
+            abuser.Events.OnDeath += OnAbuserDied;
         }
-        else
+    }
+
+    /// <summary>
+    /// Ends what <see cref="ListenTo"/> began. Whoever is left on an event is called for every heal,
+    /// and is kept in memory for as long as the healed unit is.
+    /// </summary>
+    protected void StopListeningTo(Unit abuser)
+    {
+        if (abuser?.Events == null)
+            return;
+
+        lock (abuser.Events)
         {
-            Logger.Warn($"Failed to remove unit[{unit.ObjId}] aggro from NPC[{ObjId}]");
+            abuser.Events.OnHealed -= OnAbuserHealed;
+            abuser.Events.OnDeath -= OnAbuserDied;
+        }
+    }
+
+    /// <summary>
+    /// Empties the aggro table and lets go of everyone on it, for a unit that leaves the world
+    /// </summary>
+    protected void ForgetAbusers()
+    {
+        foreach (var (_, aggro) in AggroTable)
+        {
+            StopListeningTo(aggro.Owner);
+            (aggro.Owner as Character)?.IsInAggroListOf.TryRemove(ObjId, out _);
         }
 
-        if (AggroTable.Count != lastAggroCount)
-            (this as Npc)?.CheckIfEmptyAggroToReturn(unit);
+        AggroTable.Clear();
     }
 
     public void OnAbuserHealed(object sender, OnHealedArgs args)
     {
         if (args.IgnoreHealAggro)
             return;
+        // Healing somebody it no longer fights is none of its business
+        if (args.Target != null && !AggroTable.ContainsKey(args.Target.ObjId))
+        {
+            StopListeningTo(args.Target);
+            return;
+        }
 
         AddUnitAggro(AggroKind.Heal, args.Healer, args.HealAmount);
     }
@@ -1819,11 +1872,9 @@ public class Unit : BaseUnit, IUnit
             if (!AggroTable.TryAdd(entry.Owner.ObjId, aggro))
                 continue;
 
-            entry.Owner.Events.OnHealed += OnAbuserHealed;
-            entry.Owner.Events.OnDeath += OnAbuserDied;
-            if (entry.Owner is Character player && !IsDead && Hp > 0 &&
-                !player.IsInAggroListOf.ContainsKey(ObjId))
-                player.IsInAggroListOf.Add(ObjId, this);
+            ListenTo(entry.Owner);
+            if (entry.Owner is Character player && !IsDead && Hp > 0)
+                player.IsInAggroListOf.TryAdd(ObjId, this);
         }
     }
 
@@ -1832,14 +1883,24 @@ public class Unit : BaseUnit, IUnit
         // Adding for tagging
         CharacterTagging.ClearAllTaggers();
 
-        foreach (var table in AggroTable)
-        {
-            var unit = table.Value.Owner?.ParentWorld.GetUnit(table.Key);
-            if (unit != null)
-            {
-                unit.Events.OnHealed -= OnAbuserHealed;
-                unit.Events.OnDeath -= OnAbuserDied;
-            }
-        }
+        foreach (var (_, aggro) in AggroTable)
+            StopListeningTo(aggro.Owner);
+    }
+
+    private int _lengthyEffects;
+
+    /// <summary>
+    /// Whether the effects of an earlier skill are still being applied, as they are while the unit speaks
+    /// </summary>
+    public bool HasLengthyEffects => Volatile.Read(ref _lengthyEffects) > 0;
+
+    internal void BeginLengthyEffects()
+    {
+        Interlocked.Increment(ref _lengthyEffects);
+    }
+
+    internal void EndLengthyEffects()
+    {
+        Interlocked.Decrement(ref _lengthyEffects);
     }
 }

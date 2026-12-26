@@ -185,8 +185,8 @@ public class NpcSpawnerNpc : Spawner<Npc>
                 && !npc.Ai.TryLoadFollowPath(npcSpawner))
             {
                 var hint = npcSpawner.FollowPath.StartsWith("AIPath_", StringComparison.OrdinalIgnoreCase)
-                    ? " (expected in level_design/zone/*/editor/npc.xml + client .g spawn)"
-                    : " (set AAEMU_LEGACY_DISK_PATH=1 only for old Data/Path names)";
+                    ? " (expected in level_design/zone/*/editor/npc.xml or Data/Path)"
+                    : " (expected in Data/Path)";
                 Logger.Warn("Failed to load follow path {0} for NPC {1} ({2}){3}",
                     npcSpawner.FollowPath, npc.TemplateId, npc.ObjId, hint);
             }

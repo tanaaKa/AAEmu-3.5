@@ -13,17 +13,9 @@ public static class PathFollowRules
     public static bool QuestFollowPathEnabled { get; } =
         Environment.GetEnvironmentVariable("AAEMU_ZONE_QUEST_FOLLOW_PATH") != "0";
 
-    /// <summary><c>AAEMU_LEGACY_DISK_PATH=1</c> enables <c>Data/Path/*.path</c>; <c>AIPath_*</c> always uses <c>npc.xml</c>.</summary>
+    /// <summary><c>AAEMU_LEGACY_DISK_PATH=1</c> loads all of <c>Data/Path/*.path</c> at the start and mirrors these routes into the simulation. A route that <c>npc.xml</c> lacks is always looked up there.</summary>
     public static bool LegacyDiskPathEnabled { get; } =
         Environment.GetEnvironmentVariable("AAEMU_LEGACY_DISK_PATH") == "1";
-
-    /// <summary>Whether <see cref="NpcAi"/> may load a route from disk instead of designer data.</summary>
-    public static bool AllowsLegacyDiskPath(string? pathName)
-    {
-        if (!LegacyDiskPathEnabled || string.IsNullOrWhiteSpace(pathName))
-            return false;
-        return !pathName.StartsWith("AIPath_", StringComparison.OrdinalIgnoreCase);
-    }
 
     /// <summary>Open-world <c>AIPath_*</c> uses <c>AiPathHandler</c> only; legacy names mirror into <see cref="AAEmu.Game.Models.Game.Units.Route.Simulation"/> for GM/quest.</summary>
     public static bool ShouldMirrorPathInSimulation(string? pathName)

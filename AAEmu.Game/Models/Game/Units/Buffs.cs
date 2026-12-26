@@ -37,7 +37,8 @@ public partial class Buffs : IBuffs
     private uint _nextIndex;
 
     private WeakReference _owner;
-    private readonly List<Buff> _effects;
+    // A change replaces the array, so that everybody can go over it without a lock or a copy of their own
+    private volatile Buff[] _effects = [];
     private readonly Dictionary<uint, BuffToleranceCounter> _toleranceCounters;
     private Bonus[] _conditionalUnitBonuses = [];
 
@@ -47,7 +48,6 @@ public partial class Buffs : IBuffs
     public Buffs()
     {
         _nextIndex = FirstBuffIndex; // [GEAR-SLOT-FIX] skip GearBonusesIndex
-        _effects = [];
         _toleranceCounters = [];
     }
 
@@ -55,7 +55,6 @@ public partial class Buffs : IBuffs
     {
         SetOwner(owner);
         _nextIndex = FirstBuffIndex; // [GEAR-SLOT-FIX] skip GearBonusesIndex
-        _effects = [];
         _toleranceCounters = [];
     }
 
@@ -70,14 +69,8 @@ public partial class Buffs : IBuffs
         if (candidateTags.Count == 0)
             return false;
 
-        Buff[] effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
         var data = BuffGameData.Instance;
-        foreach (var effect in effects)
+        foreach (var effect in _effects)
         {
             if (effect is not { InUse: true, Template: { } immunity } || effect.IsEnded())
                 continue;
@@ -137,14 +130,7 @@ public partial class Buffs : IBuffs
 
     public bool CheckDamageImmune(DamageType damageType)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
         {
             if (effect == null)
                 continue;
@@ -177,15 +163,8 @@ public partial class Buffs : IBuffs
 
     public List<Buff> GetEffectsByType(Type effectType)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
         var temp = new List<Buff>();
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
             if (effect.Template.GetType() == effectType)
                 temp.Add(effect);
         return temp;
@@ -193,14 +172,7 @@ public partial class Buffs : IBuffs
 
     public Buff GetEffectByIndex(uint index)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
             if (effect.Index == index)
                 return effect;
         return null;
@@ -208,14 +180,7 @@ public partial class Buffs : IBuffs
 
     public Buff GetEffectByTemplate(BuffTemplate template)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
             if (effect.Template == template)
                 return effect;
         return null;
@@ -226,13 +191,10 @@ public partial class Buffs : IBuffs
         if (id == 0)
             return false;
 
-        lock (_lock)
+        foreach (var buff in _effects)
         {
-            foreach (var buff in _effects)
-            {
-                if (!buff.IsEnded() && buff.Template.Id == id)
-                    return true;
-            }
+            if (!buff.IsEnded() && buff.Template.Id == id)
+                return true;
         }
 
         return false;
@@ -244,13 +206,10 @@ public partial class Buffs : IBuffs
         if (buffs == null)
             return false;
 
-        lock (_lock)
+        foreach (var buff in _effects)
         {
-            foreach (var buff in _effects)
-            {
-                if (!buff.IsEnded() && buffs.Contains(buff.Template.Id))
-                    return true;
-            }
+            if (!buff.IsEnded() && buffs.Contains(buff.Template.Id))
+                return true;
         }
 
         return false;
@@ -258,14 +217,7 @@ public partial class Buffs : IBuffs
 
     public Buff GetEffectFromBuffId(uint id)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
             if (effect != null && effect.Template.BuffId > 0 && effect.Template.BuffId == id)
                 return effect;
         return null;
@@ -273,14 +225,7 @@ public partial class Buffs : IBuffs
 
     public IEnumerable<Buff> GetBuffsRequiring(uint buffId)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        return effects.Where(b => b.Template.RequireBuffId == buffId);
+        return _effects.Where(b => b.Template.RequireBuffId == buffId);
     }
 
     public bool CheckBuffs(List<uint> ids)
@@ -288,18 +233,9 @@ public partial class Buffs : IBuffs
         if (ids is not { Count: not 0 })
             return false;
 
-        var buffIdsSet = new HashSet<uint>(ids);
-
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
+        foreach (var effect in _effects)
         {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects)
-        {
-            if (effect?.Template?.BuffId > 0 && buffIdsSet.Contains(effect.Template.BuffId))
+            if (effect?.Template?.BuffId > 0 && ids.Contains(effect.Template.BuffId))
                 return true;
         }
 
@@ -336,19 +272,11 @@ public partial class Buffs : IBuffs
         if (ids is not { Count: not 0 })
             return false;
 
-        var buffIdsSet = new HashSet<uint>(ids);
-
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects)
+        foreach (var effect in _effects)
         {
             if (effect?.Template?.BuffId is null or 0)
                 continue;
-            if (!buffIdsSet.Contains(effect.Template.BuffId))
+            if (!ids.Contains(effect.Template.BuffId))
                 continue;
 
             var tags = SkillManager.Instance.GetBuffTags(effect.Template.BuffId);
@@ -362,15 +290,8 @@ public partial class Buffs : IBuffs
     }
     public int GetBuffCountById(uint buffId)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
         var count = 0;
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
             if (effect.Template.BuffId == buffId)
                 count++;
         return count;
@@ -378,14 +299,7 @@ public partial class Buffs : IBuffs
 
     public void GetAllBuffs(List<Buff> goodBuffs, List<Buff> badBuffs, List<Buff> hiddenBuffs, bool includeAllPassives)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var buff in effects.ToList())
+        foreach (var buff in _effects)
         {
             switch (buff.Template.Kind)
             {
@@ -632,7 +546,7 @@ public partial class Buffs : IBuffs
                 if (!buff.PrepareRestoredSource())
                     return;
 
-                _effects.Add(buff);
+                _effects = [.. _effects, buff];
                 if (buff.FormPassiveSource is { } passiveSource)
                     (passiveSource.GrantedFormPassives ??= []).Add(buff);
                 buff.Triggers.SubscribeEvents();
@@ -862,8 +776,10 @@ public partial class Buffs : IBuffs
             ended = buff.IsEnded();
             if (ended)
             {
-                if (!_effects.Remove(buff))
+                if (!_effects.Contains(buff))
                     return;
+
+                _effects = Array.FindAll(_effects, effect => !ReferenceEquals(effect, buff));
 
                 endedFormPassives = DetachFormPassives(buff);
 
@@ -892,11 +808,7 @@ public partial class Buffs : IBuffs
 
     public void RemoveEffect(uint templateId, uint skillId)
     {
-        Buff[] effects;
-        lock (_lock)
-            effects = _effects.ToArray();
-
-        foreach (var buff in effects)
+        foreach (var buff in _effects)
         {
             var skill = buff.Skill;
             if (buff.Template.Id == templateId && skill?.Template?.Id == skillId)
@@ -906,11 +818,7 @@ public partial class Buffs : IBuffs
 
     public void RemoveEffect(uint templateId, Skill skill, bool honorTimeout = false)
     {
-        Buff[] effects;
-        lock (_lock)
-            effects = _effects.ToArray();
-
-        foreach (var buff in effects)
+        foreach (var buff in _effects)
         {
             if (buff.Template.Id == templateId)
                 buff.ExitSkillEffect(skill, honorTimeout);
@@ -985,17 +893,7 @@ public partial class Buffs : IBuffs
 
         var taggedBuffs = SkillManager.Instance.GetBuffsByTagId(buffTagId);
 
-        if (_effects == null)
-            return;
-
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var buff in effects.ToList())
+        foreach (var buff in _effects)
             if (buff != null)
             {
                 var buffTemplate = buff.Template;
@@ -1023,11 +921,7 @@ public partial class Buffs : IBuffs
         if (templates.Count == 0 || applications <= 0)
             return;
 
-        Buff[] effects;
-        lock (_lock)
-            effects = _effects.ToArray();
-
-        foreach (var effect in effects)
+        foreach (var effect in _effects)
         {
             if (!templates.Contains(effect.Template.Id))
                 continue;
@@ -1044,21 +938,11 @@ public partial class Buffs : IBuffs
         if (own == null)
             return;
 
-        if (_effects == null)
-            return;
-
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        Buff[] effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
         var buffIds = SkillManager.Instance.GetBuffsByTagId(buffTagId);
         if (buffIds == null)
             return;
 
-        foreach (var e in effects)
+        foreach (var e in _effects)
             if (e != null)
             {
                 if (!buffIds.Contains(e.Template.BuffId))
@@ -1078,25 +962,14 @@ public partial class Buffs : IBuffs
         if (GetOwner() == null)
             return;
 
-        Buff[] effects;
-        lock (_lock)
-            effects = _effects.ToArray();
-
-        foreach (var effect in effects)
+        foreach (var effect in _effects)
             if (effect != null && (predicate == null || predicate(effect)))
                 effect.Exit();
     }
 
     public void TriggerRemoveOn(BuffRemoveOn on, uint value = 0)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects.ToList())
+        foreach (var effect in _effects)
         {
             if (effect != null)
             {
@@ -1175,14 +1048,7 @@ public partial class Buffs : IBuffs
         if (own == null)
             return;
 
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var e in effects.ToList())
+        foreach (var e in _effects)
             if (e != null && e.Template.RemoveOnDeath)
                 e.Exit();
     }
@@ -1198,14 +1064,7 @@ public partial class Buffs : IBuffs
         if (own == null)
             return;
 
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var e in effects.ToList())
+        foreach (var e in _effects)
             if (e != null && e.Template.Stealth)
                 e.Exit();
     }
@@ -1340,7 +1199,7 @@ public partial class Buffs : IBuffs
     {
         lock (_lock)
         {
-            for (var index = _effects.Count - 1; index >= 0; index--)
+            for (var index = _effects.Length - 1; index >= 0; index--)
             {
                 var effect = _effects[index];
                 if (effect.InUse && !effect.IsEnded() && !effect.WorldEffectsDetached &&
@@ -1368,14 +1227,7 @@ public partial class Buffs : IBuffs
 
     public bool HasEffectsMatchingCondition(Func<Buff, bool> predicate)
     {
-        // Create a copy of the list of effects to avoid changing the list while iterating
-        IEnumerable<Buff> effects;
-        lock (_lock)
-        {
-            effects = _effects.ToArray();
-        }
-
-        foreach (var effect in effects)
+        foreach (var effect in _effects)
         {
             if (predicate(effect))
                 return true;
@@ -1471,7 +1323,7 @@ public partial class Buffs : IBuffs
             }
 
             if (rows.Count > 0)
-                Logger.Info($"Saved {rows.Count} active buff(s) for character {characterId}");
+                Logger.Debug($"Saved {rows.Count} active buff(s) for character {characterId}");
         }
         catch (Exception ex)
         {

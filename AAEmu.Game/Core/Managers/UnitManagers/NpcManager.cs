@@ -16,6 +16,8 @@ using AAEmu.Game.Models.Game.World;
 using AAEmu.Game.Models.StaticValues;
 using AAEmu.Game.Utils.DB;
 
+using Microsoft.Data.Sqlite;
+
 using NLog;
 
 namespace AAEmu.Game.Core.Managers.UnitManagers;
@@ -112,6 +114,14 @@ public class NpcManager(IObjectIdManager objectIdManager, IModelManager modelMan
     public MerchantGoods GetGoods(uint id)
     {
         return Goods.GetValueOrDefault(id);
+    }
+
+    /// <summary>
+    /// Whether an object with this list of goods sells the item
+    /// </summary>
+    public bool PackSells(uint packId, uint itemId)
+    {
+        return MerchantPackGoods.TryGetValue(packId, out var goods) && goods.Exists(entry => entry.ItemId == itemId);
     }
 
     /// <summary>
@@ -911,60 +921,77 @@ public class NpcManager(IObjectIdManager objectIdManager, IModelManager modelMan
                 }
             }
 
-            Logger.Info("Loading merchant packs...");
-
-            using (var command = connection.CreateCommand())
-            {
-                command.CommandText = "SELECT * FROM merchants";
-                command.Prepare();
-                using (var reader = new SQLiteWrapperReader(command.ExecuteReader()))
-                {
-                    while (reader.Read())
-                    {
-                        var template = new Merchants();
-                        template.NpcId = reader.GetUInt32("npc_id");
-                        template.ItemId = reader.GetUInt32("item_id");
-                        template.GradeId = reader.GetUInt32("grade_id");
-                        template.KindId = reader.GetUInt32("kind_id");
-
-                        if (MerchantGoods.ContainsKey(template.NpcId))
-                            MerchantGoods[template.NpcId].Add(template);
-                        else
-                            MerchantGoods.TryAdd(template.NpcId, [template]);
-                    }
-                }
-            }
-
-            using (var command = connection.CreateCommand())
-            {
-                command.CommandText = "SELECT * FROM merchant_packs";
-                command.Prepare();
-                using (var reader = new SQLiteWrapperReader(command.ExecuteReader()))
-                {
-                    while (reader.Read())
-                    {
-                        var id = reader.GetUInt32("pack_id");
-                        var template = new MerchantPacks(id);
-                        template.ItemId = reader.GetUInt32("item_id");
-                        template.GradeId = reader.GetUInt32("grade_id");
-                        template.KindId = reader.GetUInt32("kind_id");
-
-                        if (MerchantPackGoods.ContainsKey(id))
-                            MerchantPackGoods[id].Add(template);
-                        else
-                            MerchantPackGoods.TryAdd(id, [template]);
-                    }
-                }
-            }
-
-            Logger.Info($"Loaded {MerchantGoods.Count} merchants");
-            Logger.Info($"Loaded {MerchantPackGoods.Count} merchant packs");
+            LoadMerchants(connection);
             Logger.Info($"Loaded {Templates.Count} npc templates");
         }
 
         // NpcGameData.Instance.LoadMemberAndSpawnerTemplateIds();
 
         Loaded = true;
+    }
+
+    /// <summary>
+    /// Loads what the merchants sell
+    /// </summary>
+    internal void LoadMerchants(SqliteConnection connection)
+    {
+        Logger.Info("Loading merchant packs...");
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM merchants";
+            command.Prepare();
+            using (var reader = new SQLiteWrapperReader(command.ExecuteReader()))
+            {
+                while (reader.Read())
+                {
+                    var template = new Merchants();
+                    template.NpcId = reader.GetUInt32("npc_id");
+                    template.ItemId = reader.GetUInt32("item_id");
+                    template.GradeId = reader.GetUInt32("grade_id");
+                    template.KindId = reader.GetUInt32("kind_id");
+
+                    if (MerchantGoods.ContainsKey(template.NpcId))
+                        MerchantGoods[template.NpcId].Add(template);
+                    else
+                        MerchantGoods.TryAdd(template.NpcId, [template]);
+                }
+            }
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM merchant_packs";
+            command.Prepare();
+            using (var reader = new SQLiteWrapperReader(command.ExecuteReader()))
+            {
+                while (reader.Read())
+                {
+                    var id = reader.GetUInt32("pack_id");
+                    var template = new MerchantPacks(id);
+                    template.ItemId = reader.GetUInt32("item_id");
+                    template.GradeId = reader.GetUInt32("grade_id");
+                    template.KindId = reader.GetUInt32("kind_id");
+
+                    if (MerchantPackGoods.ContainsKey(id))
+                        MerchantPackGoods[id].Add(template);
+                    else
+                        MerchantPackGoods.TryAdd(id, [template]);
+                }
+            }
+        }
+
+        // A shop looks its goods up by the NPC behind the counter
+        foreach (var (npcId, sold) in MerchantGoods)
+        {
+            var goods = new MerchantGoods(npcId);
+            foreach (var entry in sold)
+                goods.AddItemToStock(entry.ItemId, (byte)entry.GradeId, (byte)entry.KindId);
+            Goods[npcId] = goods;
+        }
+
+        Logger.Info($"Loaded {MerchantGoods.Count} merchants");
+        Logger.Info($"Loaded {MerchantPackGoods.Count} merchant packs");
     }
 
     /// <summary>

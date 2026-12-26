@@ -24,6 +24,16 @@ public partial class Character
         }
     }
 
+    /// <summary>The health in percent a revive somebody cast would give back, 0 when nobody did</summary>
+    internal int OfferedReviveHealth
+    {
+        get
+        {
+            lock (_resurrectionLock)
+                return _resurrectionOffer?.Hp ?? 0;
+        }
+    }
+
     internal bool TryBeginResurrection(bool inPlace, out (int Hp, int Mp) recovery)
     {
         recovery = default;

@@ -9,13 +9,18 @@ using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Account;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Housing;
+
+using NLog;
 
 namespace AAEmu.Game.Core.Network.Connections;
 
 public class GameConnection
 {
+    private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
+
     private readonly ISession _session;
     private readonly Lock _sendLock = new();
     private readonly Queue<byte[]> _pendingSends = new();
@@ -48,6 +53,12 @@ public class GameConnection
     public Task LeaveTask { get; set; }
     public CancellationTokenSource CancelTokenSource { get; set; }
     public DateTime LastPing { get; set; }
+
+    private const int SentHistorySize = 64;
+    private readonly (Type Type, int Count)[] _sentHistory = new (Type, int)[SentHistorySize];
+    private int _sentHistoryNext;
+    private readonly Dictionary<Type, (int Count, DateTime Last)> _sentKinds = [];
+    private readonly Queue<(string Subject, DateTime At)> _sentUnitStates = new();
 
     public int IncrementReceiveChunkCount() => Interlocked.Increment(ref _receiveChunkCount);
 
@@ -114,6 +125,19 @@ public class GameConnection
         if (Volatile.Read(ref _sendFailed))
             return;
 
+        // A player bot has no client to read the packet, skip the work of encoding it
+        if (_session is BotSession botSession && botSession.Receive(packet))
+            return;
+
+        // Packets whose number in the 3.5 client isn't known yet share this one, which no client understands
+        if (packet.TypeId == SCOffsets.SCUnknownPacket)
+        {
+            Logger.Debug($"Not sending {packet.GetType().Name}, its number isn't known");
+            return;
+        }
+
+        RememberSent(packet);
+
         // Кодирование может брать игровые блокировки (Buffs и т.п.), которые другие потоки
         // удерживают во время SendPacket -> _sendLock. Поэтому тело кодируем до захвата _sendLock.
         // Кастомные пакеты (например, CompressedGamePackets) кодируются целиком своим Encode().
@@ -177,6 +201,77 @@ public class GameConnection
         }
     }
 
+    /// <summary>
+    /// Keeps the kinds of packets a client was sent last, a client that drops with a packet error got one of them
+    /// </summary>
+    private void RememberSent(GamePacket packet)
+    {
+        var type = packet.GetType();
+        lock (_sentHistory)
+        {
+            _sentKinds[type] = (_sentKinds.TryGetValue(type, out var kind) ? kind.Count + 1 : 1, DateTime.UtcNow);
+            if (packet is Core.Packets.G2C.SCUnitStatePacket unitState)
+            {
+                _sentUnitStates.Enqueue((unitState.Subject, DateTime.UtcNow));
+                if (_sentUnitStates.Count > 12)
+                    _sentUnitStates.Dequeue();
+            }
+            var last = (_sentHistoryNext + SentHistorySize - 1) % SentHistorySize;
+            if (_sentHistory[last].Type == type)
+            {
+                _sentHistory[last].Count++;
+                return;
+            }
+
+            _sentHistory[_sentHistoryNext] = (type, 1);
+            _sentHistoryNext = (_sentHistoryNext + 1) % SentHistorySize;
+        }
+    }
+
+    /// <summary>
+    /// The packets sent last, oldest first
+    /// </summary>
+    private string DescribeSent()
+    {
+        var names = new List<string>();
+        lock (_sentHistory)
+        {
+            for (var i = 0; i < SentHistorySize; i++)
+            {
+                var (type, count) = _sentHistory[(_sentHistoryNext + i) % SentHistorySize];
+                if (type != null)
+                    names.Add(count > 1 ? $"{type.Name} x{count}" : type.Name);
+            }
+        }
+
+        return string.Join(", ", names);
+    }
+
+    /// <summary>
+    /// The units whose state was sent last, oldest first
+    /// </summary>
+    private string DescribeSentUnitStates()
+    {
+        var now = DateTime.UtcNow;
+        lock (_sentHistory)
+            return string.Join(", ", _sentUnitStates.Select(sent => $"{sent.Subject} {(now - sent.At).TotalSeconds:0.0}s ago"));
+    }
+
+    /// <summary>
+    /// Every kind of packet sent in the last minutes, the rare ones first, with how long ago the last one went out
+    /// </summary>
+    private string DescribeSentKinds()
+    {
+        var now = DateTime.UtcNow;
+        lock (_sentHistory)
+        {
+            return string.Join(", ", _sentKinds
+                .Where(kind => now - kind.Value.Last < TimeSpan.FromMinutes(5))
+                .OrderBy(kind => kind.Value.Count)
+                .Select(kind => $"{kind.Key.Name} x{kind.Value.Count} ({(now - kind.Value.Last).TotalSeconds:0}s ago)"));
+        }
+    }
+
     internal Character CompleteUnitTeleport()
     {
         lock (_sendLock)
@@ -206,6 +301,13 @@ public class GameConnection
     {
         CloseStream(gameDisconnected: true);
         AccountManager.Instance.Remove(AccountId);
+
+        if (ActiveChar != null && _session is not BotSession)
+        {
+            Logger.Warn($"Client of {ActiveChar.Name} disconnected, packets sent last, oldest first: {DescribeSent()}");
+            Logger.Warn($"Client of {ActiveChar.Name} disconnected, kinds of packets sent in its last 5 minutes, rarest first: {DescribeSentKinds()}");
+            Logger.Warn($"Client of {ActiveChar.Name} disconnected, unit states sent last, oldest first: {DescribeSentUnitStates()}");
+        }
 
         if (ActiveChar != null)
         {

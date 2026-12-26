@@ -31,6 +31,7 @@ public class TestWorldManager : IWorldManager
     public WorldTemplate GetWorldTemplateByName(string worldName) => null;
     public WorldTemplate GetWorldTemplateByZoneKey(uint zoneKey) => null;
     public WorldInstance[] GetWorlds() => [];
+    public WorldTemplate[] GetAllWorldTemplates() => [];
     public WorldInstance GetWorld(uint worldInstanceId) => null;
     public List<uint> GetZoneKeysByWorldId(uint worldId) => [];
     public void BroadcastPacketToServer(GamePacket packet) { }

@@ -220,6 +220,9 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
                 target.SendPacket(new SCJoinedTeamPacket(activeTeam));
                 target.InParty = true;
                 target.SendPacket(new SCTeamPingPosPacket(activeTeam.PingState));
+                if (!activeTeam.IsParty)
+                    chatManager.GetRaidChat(activeTeam).JoinChannel(target);
+                chatManager.GetPartyChat(activeTeam, target).JoinChannel(target);
                 activeTeam.BroadcastPacket(new SCTeamMemberJoinedPacket(activeTeam.Id, newTeamMember, party), target.Id);
                 AchievementManager.Instance.ReportEnrollment(target,
                     activeTeam.IsParty ? CharRecordKind.EnrollParty : CharRecordKind.EnrollRaidGroup);

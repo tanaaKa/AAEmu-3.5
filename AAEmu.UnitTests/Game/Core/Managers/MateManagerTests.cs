@@ -27,7 +27,10 @@ public class MateManagerTests
         .GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly FieldInfo s_mateGameDataInstance = typeof(Singleton<MateGameData>)
         .GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
+    private static readonly FieldInfo s_taskManagerInstance = typeof(Singleton<TaskManager>)
+        .GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
     private object _previousWorldManager;
+    private object _previousTaskManager;
     private bool _previousDebugInfo;
 
     [Before(Test)]
@@ -35,6 +38,8 @@ public class MateManagerTests
     {
         _previousWorldManager = s_worldManagerInstance.GetValue(null);
         s_worldManagerInstance.SetValue(null, new WorldManager(null, null, null, null, null));
+        _previousTaskManager = s_taskManagerInstance.GetValue(null);
+        s_taskManagerInstance.SetValue(null, new TaskManager(Mock.Of<ITickManager>().Object));
         _previousDebugInfo = AppConfiguration.Instance.DebugInfo;
         AppConfiguration.Instance.DebugInfo = false;
     }
@@ -44,6 +49,18 @@ public class MateManagerTests
     {
         AppConfiguration.Instance.DebugInfo = _previousDebugInfo;
         s_worldManagerInstance.SetValue(null, _previousWorldManager);
+        s_taskManagerInstance.SetValue(null, _previousTaskManager);
+    }
+
+    [Test]
+    public async Task SpawnCalledMate_SentAwayMeanwhile_DoesNotAppear()
+    {
+        var manager = new MateManager(new WorldInstance(new WorldTemplate(), 1, true, 0));
+        var mate = new Mate { OwnerId = 5 };
+
+        manager.SpawnCalledMate(mate);
+
+        await Assert.That(mate.IsVisible).IsFalse();
     }
 
     [Test]
@@ -76,6 +93,7 @@ public class MateManagerTests
         try
         {
             manager.AddActiveMateAndSpawn(owner, mate, new SummonMate());
+            manager.SpawnCalledMate(mate);
             var distance = Vector3.Distance(owner.Transform.World.Position, mate.Transform.World.Position);
             await Assert.That(distance).IsGreaterThan(0f);
             await Assert.That(distance).IsLessThan(3f);
@@ -158,6 +176,7 @@ public class MateManagerTests
         {
             s_mateGameDataInstance.SetValue(null, mateData);
             manager.AddActiveMateAndSpawn(owner, mate, new SummonMate());
+            manager.SpawnCalledMate(mate);
 
             var mountRequest = new PacketStream().Write(mate.TlId)
                 .Write((byte)AttachPointKind.Passenger0).Write((byte)AttachUnitReason.MountMateLeft);

@@ -19,13 +19,13 @@ Aspire is optional. Manual and Docker workflows are still supported.
 1. Install an OCI-compliant container runtime:
    - Docker Desktop, or
    - Podman.
-1. Clone the `AAEmu` repository (recommended branch: `develop`).
+1. Clone the `AAEmu-3.5` repository.
 1. Download required files from
    [Dependencies and Downloads](Dependencies-and-Downloads):
-   - `compact.sqlite3`
-   - ArcheAge 1.2 client
+   - `compact.sqlite3` and `compact.server.table.sqlite3` for 3.5
+   - ArcheAge 3.5 client
    - AAEmu Launcher
-1. Place `compact.sqlite3` in `AAEmu.Game/Data`.
+1. Place both databases in `AAEmu.Game/Data`.
 1. Configure `game_pak` path in game configuration.
 
 ### Recommended way to set `game_pak`
@@ -43,7 +43,7 @@ wins over all other game config files.
 Expected behavior:
 
 1. Aspire starts the MySQL container.
-1. Aspire initializes `aaemu_login` and `aaemu_game` using idempotent SQL scripts.
+1. Aspire initializes `aaemu_login_35aac` and `aaemu_game_35aac` using idempotent SQL scripts.
 1. Login server and game server start after dependencies are ready.
 1. Aspire dashboard opens and shows service health/state.
 
@@ -78,7 +78,7 @@ In Aspire, monitor readiness from dashboard state and resource logs.
 - OCI runtime not running: start Docker Desktop or Podman first.
 - `compact.sqlite3` missing: place it in `AAEmu.Game/Data`.
 - Invalid `game_pak` path: set it in `Config.Local.json` and re-run.
-- Port conflict on `1237`, `1239`, or `1250`: free the port or adjust local setup.
+- Port conflict on `1337`, `1339`, or `1350`: free the port or adjust local setup.
 - Missing server list in client: verify login `GameServers` config values, not
   MySQL `game_servers`.
 

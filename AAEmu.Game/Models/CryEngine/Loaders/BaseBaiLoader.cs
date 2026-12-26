@@ -6,6 +6,7 @@ using AAEmu.Game.IO;
 using AAEmu.Game.Models.CryEngine.Entities;
 using AAEmu.Game.Models.CryEngine.Readers;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.Game.Models.Game.World.Navigation;
 
 namespace AAEmu.Game.Models.CryEngine.Loaders;
 
@@ -16,7 +17,11 @@ public class BaseBaiLoader(WorldTemplate parentWorldTemplate)
     public List<AreasMissionReader> AreasMissionReaders { get; } = [];
     public List<NetMissionReader> NetMissionReaders { get; } = [];
     public List<VertexMissionReader> VertexMissionReaders { get; } = [];
-    public List<NetMissionReader> HideMissionReaders { get; } = [];
+
+    /// <summary>
+    /// The square of the open world the files belong to, null for the files of a whole zone
+    /// </summary>
+    public (int X, int Y)? Square { get; internal set; }
 
     /// <summary>
     /// Loads .bai files data from a given zone or path folder
@@ -30,6 +35,12 @@ public class BaseBaiLoader(WorldTemplate parentWorldTemplate)
 
         if (!additiveLoad)
             ClearData();
+
+        if (zoneOrPathsFolder.Contains('_'))
+        {
+            var (_, squareX, squareY) = GetZoneAndOffsetsByName(zoneOrPathsFolder);
+            Square = ((int)squareX, (int)squareY);
+        }
 
         Logger.Debug($"LoadBaiFilesFromFolder {zoneOrPathsFolder}");
         try
@@ -154,38 +165,7 @@ public class BaseBaiLoader(WorldTemplate parentWorldTemplate)
                 }
             }
 
-            // HideMission*.bai
-            var hideFiles = GetFiles("hidemission*.bai", zoneOrPathsFolder);
-            foreach (var hideFile in hideFiles)
-            {
-                // Try to get zone key from folder name
-                var hideFolderName = Path.GetFileName(Path.GetDirectoryName(hideFile)) ?? "";
-
-                if (string.IsNullOrWhiteSpace(hideFolderName))
-                    continue;
-
-                //LabelLoading.Text = $"Hide: {fileIndex}/{hideFiles.Length}";
-                //LabelLoading.Refresh();
-
-                var (zoneKey, pathBlockX, pathBlockY) = GetZoneAndOffsetsByName(hideFolderName);
-                var targetOffset = GetTargetOffsetByZoneOrPath(zoneKey, pathBlockX, pathBlockY);
-
-                // Logger.Debug($"Hide File: {hideFile}");
-
-                using var fs = ClientFileManager.GetFileStream(hideFile);
-                var hide = new NetMissionReader(fs, zoneKey);
-                try
-                {
-                    hide.ReaderPointOffset = targetOffset;
-                    hide.ReadFile();
-                    HideMissionReaders.Add(hide);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Debug($"Hide File Exception: {ex}, in {hideFile}");
-                    // continue;
-                }
-            }
+            // HideMission*.bai holds places to take cover at, which nothing asks for
 
             //LabelLoading.Text = "Done Loading .bai";
         }
@@ -247,36 +227,51 @@ public class BaseBaiLoader(WorldTemplate parentWorldTemplate)
         AreasMissionReaders.Clear();
         NetMissionReaders.Clear();
         VertexMissionReaders.Clear();
-        HideMissionReaders.Clear();
+        _nav = null;
+        _nodes = null;
     }
 
-    public NodeDescriptor FindClosestNetMissionNode(Vector3 pos)
-    {
-        NodeDescriptor nearestNode = null;
-        var nearestDistance = float.MaxValue;
-        foreach (var netMissionReader in NetMissionReaders)
-        {
-            foreach (var (index, nodeDescriptor) in netMissionReader.NodeDescriptorList)
-            {
-                if (nearestNode == null)
-                {
-                    nearestNode = nodeDescriptor;
-                    nearestDistance = (nearestNode.Pos - pos).Length();
-                    continue;
-                }
-                var thisDistance = (pos - nodeDescriptor.Pos).Length();
-                if (thisDistance < nearestDistance)
-                {
-                    nearestNode = nodeDescriptor;
-                    nearestDistance = thisDistance;
-                }
+    private readonly Lock _navLock = new();
+    private NavBlock _nav;
+    private NodeDescriptor[] _nodes;
 
-                if (nearestDistance <= 0.0001f)
-                {
-                    return nearestNode;
-                }
+    /// <summary>
+    /// The nodes, corners and links of the files in a form made for searching
+    /// </summary>
+    public NavBlock Nav
+    {
+        get
+        {
+            if (Volatile.Read(ref _nav) is { } ready)
+                return ready;
+
+            lock (_navLock)
+            {
+                if (_nav == null)
+                    Volatile.Write(ref _nav, new NavBlock(this, Square, out _nodes));
+                return _nav;
             }
         }
-        return nearestNode;
+    }
+
+    /// <summary>
+    /// Keeps only the form made for searching. The nodes, corners and links as they were read take ten times the memory,
+    /// and apart from the emulator's own route search nothing asks for them.
+    /// </summary>
+    public void Compact()
+    {
+        _ = Nav;
+        _nodes = null;
+        NetMissionReaders.Clear();
+        VertexMissionReaders.Clear();
+    }
+
+    /// <summary>
+    /// The node nearest to a position, null after <see cref="Compact"/>
+    /// </summary>
+    public NodeDescriptor FindClosestNetMissionNode(Vector3 pos)
+    {
+        var node = Nav.NearestNode(pos);
+        return node < 0 ? null : _nodes?[node];
     }
 }

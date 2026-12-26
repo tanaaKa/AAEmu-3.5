@@ -264,7 +264,7 @@ public partial class Character : Unit, ICharacter
     /// <summary>
     /// List of ObjIds you have aggro on
     /// </summary>
-    public Dictionary<uint, BaseUnit> IsInAggroListOf { get; set; } = [];
+    public System.Collections.Concurrent.ConcurrentDictionary<uint, BaseUnit> IsInAggroListOf { get; set; } = [];
     /// <summary>
     /// List of PlayerId's that have assaulted this player (either directly or indirectly)
     /// </summary>
@@ -2227,16 +2227,24 @@ public partial class Character : Unit, ICharacter
             // run the task to turn off the transport after timeToDespawn minutes
             mySlave.CancelTokenSource = new CancellationTokenSource();
             var token = mySlave.CancelTokenSource.Token;
-            mySlave.LeaveTask = new Task(() => {
-                Thread.Sleep(TimeSpan.FromMilliseconds(timeToDespawn)); // 10 minutes
-                if (token.IsCancellationRequested)
-                    return;
-                ParentWorld.SlaveManager.RemoveAndDespawnAllActiveOwnedSlaves(this);
+            mySlave.LeaveTask = Task.Run(async () =>
+            {
+                await Task.Delay(timeToDespawn, token); // 10 minutes
+                HandleDeferredVehicleDespawn(mySlave,
+                    () => ParentWorld.SlaveManager.RemoveAndDespawnAllActiveOwnedSlaves(this));
             }, token);
-            mySlave.LeaveTask.Start();
         }
 
         return res;
+    }
+
+    internal void HandleDeferredVehicleDespawn(Slave slave, Action removeVehicle)
+    {
+        // A cinema schedules this removal as well. A player who is still here keeps the cargo, and with it the vehicle.
+        if (!IsOnline)
+            slave.DropCarriedTradePacks();
+
+        removeVehicle();
     }
 
     /// <summary>
@@ -2254,13 +2262,11 @@ public partial class Character : Unit, ICharacter
             // run the task to turn off the transport after timeToDespawn minutes
             slave.CancelTokenSource = new CancellationTokenSource();
             var token = slave.CancelTokenSource.Token;
-            slave.LeaveTask = new Task(() => {
-                Thread.Sleep(TimeSpan.FromMilliseconds(timeToDespawn));
-                if (token.IsCancellationRequested)
-                    return;
+            slave.LeaveTask = Task.Run(async () =>
+            {
+                await Task.Delay(timeToDespawn, token);
                 ParentWorld.SlaveManager.RemoveAndDespawnTestSlave(this, slave.ObjId);
             }, token);
-            slave.LeaveTask.Start();
         }
 
         return res;
