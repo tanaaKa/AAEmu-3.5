@@ -114,7 +114,7 @@ public class CSSelectCharacterPacket() : GamePacket(CSOffsets.CSSelectCharacterP
 
             Connection.ActiveChar.SendOption(1);
             Connection.ActiveChar.SendOption(2);
-            //Connection.ActiveChar.SendOption(5);
+            // The saved tracker list stays out because the client tracks every active quest at login without it
 
             Connection.ActiveChar.Buffs.AddBuff((uint)BuffConstants.LoggedOn, Connection.ActiveChar);
 

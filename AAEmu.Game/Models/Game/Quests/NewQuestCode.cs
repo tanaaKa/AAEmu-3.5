@@ -56,6 +56,8 @@ public partial class Quest
         }
 
         Step = stepStart.ThisStep;
+        // The client neither tracks a racial quest nor lets the player tick it when it starts without a valid status
+        Status = QuestStatus.Progress;
         // Send the first components, or the one that's used to start this ?
         ComponentId = stepStart.Components.Values.FirstOrDefault()?.Template.Id ?? 0;
         Owner.SendPacket(new SCQuestContextStartedPacket(this, ComponentId));

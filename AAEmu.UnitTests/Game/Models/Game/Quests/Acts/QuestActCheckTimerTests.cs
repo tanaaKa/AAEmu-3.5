@@ -135,7 +135,7 @@ public class QuestActCheckTimerTests
             Mock.Of<IWorldManager>().Object)
         { TemplateId = questId };
         quest.Step = QuestComponentKind.Start;
-        _owner.Quests.ActiveQuests.Add(questId, quest);
+        _owner.Quests.ActiveQuests[questId] = quest;
 
         var componentTemplate = new QuestComponentTemplate(null) { Id = actId + 100_000u, KindId = QuestComponentKind.Start };
         var actTemplate = new QuestActCheckTimer(componentTemplate) { ActId = actId, DetailId = actId, LimitTime = 90_000, ForceChangeComponent = true };

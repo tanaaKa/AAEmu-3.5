@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Concurrent;
 using System.Data;
 using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers;
@@ -21,12 +22,13 @@ public class CharacterQuests(Character owner)
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
     private readonly List<uint> _removed = [];
+    private readonly ConcurrentDictionary<uint, byte> _starting = new();
     private readonly Lock _completionLock = new();
 
     internal readonly record struct CompletionSaveState(ExpeditionMember Member, int ContributionPoint, (uint Id, byte[] Body)[] Quests);
 
     private Character Owner { get; set; } = owner;
-    public Dictionary<uint, Quest> ActiveQuests { get; } = [];
+    public ConcurrentDictionary<uint, Quest> ActiveQuests { get; } = new();
     private Dictionary<uint, CompletedQuest> CompletedQuests { get; } = [];
     public bool IsLoaded { get; private set; }
 
@@ -140,6 +142,22 @@ public class CharacterQuests(Character owner)
 
     private QuestStatusFailed TryAddQuest(uint questId, bool forcibly, QuestAcceptorType questAcceptorType, uint acceptorId)
     {
+        // Several kills at the same moment can start the same hidden quest from different threads
+        if (!_starting.TryAdd(questId, 0))
+            return QuestStatusFailed.AlreadyHave;
+
+        try
+        {
+            return StartNewQuest(questId, forcibly, questAcceptorType, acceptorId);
+        }
+        finally
+        {
+            _starting.TryRemove(questId, out _);
+        }
+    }
+
+    private QuestStatusFailed StartNewQuest(uint questId, bool forcibly, QuestAcceptorType questAcceptorType, uint acceptorId)
+    {
         if (ActiveQuests.ContainsKey(questId))
         {
             if (forcibly)
@@ -219,7 +237,7 @@ public class CharacterQuests(Character owner)
         }
 
         // Add it to the Active Quests
-        ActiveQuests.Add(quest.TemplateId, quest);
+        ActiveQuests[quest.TemplateId] = quest;
         quest.Owner.SendDebugMessage($"[Quest] {Owner.Name}, quest {questId} added.");
 
         // Execute the first Step
@@ -319,6 +337,15 @@ public class CharacterQuests(Character owner)
     }
 
     /// <summary>
+    /// Has the stored rows of this quest deleted at the next save
+    /// </summary>
+    private void MarkRemoved(uint questId)
+    {
+        lock (_removed)
+            _removed.Add(questId);
+    }
+
+    /// <summary>
     /// Removes a quest
     /// </summary>
     /// <param name="questId"></param>
@@ -332,8 +359,8 @@ public class CharacterQuests(Character owner)
         quest.Cleanup();
         quest.Drop(update);
         quest.FinalizeQuestActs();
-        ActiveQuests.Remove(questId);
-        _removed.Add(questId);
+        ActiveQuests.TryRemove(questId, out _);
+        MarkRemoved(questId);
 
         if (forcibly)
         {
@@ -547,7 +574,7 @@ public class CharacterQuests(Character owner)
     public void Send()
     {
         const int MaxEntriesPerPacket = 20;
-        var quests = ActiveQuests.Values.ToArray();
+        var quests = ActiveQuests.Values.OrderBy(quest => quest.Id).ToArray();
         if (quests.Length <= MaxEntriesPerPacket)
         {
             Owner.SendPacket(new SCQuestsPacket(quests));
@@ -665,11 +692,19 @@ public class CharacterQuests(Character owner)
                         continue;
                     }
 
+                    // Older versions could store a quest twice. The first row stays and the next save removes the other one.
+                    if (ActiveQuests.ContainsKey(templateId))
+                    {
+                        Logger.Warn($"Quest {templateId} was stored twice for {Owner.Name}, keeping one");
+                        MarkRemoved(templateId);
+                        continue;
+                    }
+
                     // Two characters can have the same quest id from older versions. The second one gets a new id and its old row goes away.
                     if (!QuestIdManager.Instance.Claim(questId, Owner.Id))
                     {
                         questId = QuestIdManager.Instance.Take(Owner.Id);
-                        _removed.Add(templateId);
+                        MarkRemoved(templateId);
                     }
 
                     var quest = new Quest(template, Owner)
@@ -680,8 +715,9 @@ public class CharacterQuests(Character owner)
                     };
                     var oldStatus = quest.Status;
                     quest.ReadData((byte[])reader.GetValue("data"));
-                    quest.Status = oldStatus;
-                    ActiveQuests.Add(quest.TemplateId, quest);
+                    // Older versions stored quests without a valid status and the client does not track those
+                    quest.Status = oldStatus == QuestStatus.Invalid ? QuestStatus.Progress : oldStatus;
+                    ActiveQuests[quest.TemplateId] = quest;
                     quest.QuestInitialized();
                     quest.RequestEvaluation();
                 }
@@ -697,21 +733,26 @@ public class CharacterQuests(Character owner)
     /// <param name="transaction"></param>
     internal void Save(MySqlConnection connection, MySqlTransaction transaction, CompletionSaveState completion)
     {
-        if (_removed.Count > 0)
+        uint[] removed;
+        lock (_removed)
+        {
+            removed = [.. _removed];
+            _removed.Clear();
+        }
+
+        if (removed.Length > 0)
         {
             using (var command = connection.CreateCommand())
             {
                 command.Connection = connection;
                 command.Transaction = transaction;
 
-                var ids = string.Join(",", _removed);
+                var ids = string.Join(",", removed);
                 command.CommandText = $"DELETE FROM quests WHERE owner = @owner AND template_id IN({ids})";
                 command.Parameters.AddWithValue("@owner", Owner.Id);
                 command.Prepare();
                 command.ExecuteNonQuery();
             }
-
-            _removed.Clear();
         }
 
         MySqlRows.WriteChanged(connection, transaction, "REPLACE INTO completed_quests(`id`,`data`,`owner`)",

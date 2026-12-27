@@ -4,9 +4,12 @@ using System.Runtime.CompilerServices;
 using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
+using AAEmu.Game.Core.Managers.UnitManagers;
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Connections;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Account;
 using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
@@ -76,5 +79,66 @@ public class CharacterQuestsTests
         await Assert.That(received.Count).IsEqualTo(1);
         await Assert.That(received[0]).IsTypeOf<SCQuestContextFailedPacket>();
         await Assert.That(Convert.ToHexString(received[0].Write(new PacketStream()).GetBytes())).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AddQuest_NewQuest_StartsWithAStatusTheClientTracks()
+    {
+        using var managers = new SingletonScope();
+        byte[] started = null;
+        var owner = OwnerOfQuestTen(managers, packet =>
+        {
+            // The server writes a packet while it is sent, later the quest has moved on
+            if (packet is SCQuestContextStartedPacket)
+                started = packet.Write(new PacketStream()).GetBytes();
+        });
+
+        var accepted = owner.Quests.AddQuest(10);
+
+        await Assert.That(accepted).IsTrue();
+        var templateAt = started.AsSpan().IndexOf(new byte[] { 10, 0, 0, 0 });
+        await Assert.That((QuestStatus)started[templateAt + 4]).IsEqualTo(QuestStatus.Progress);
+    }
+
+    [Test]
+    public async Task AddQuest_SameQuestIsStillStarting_StartsOnce()
+    {
+        using var managers = new SingletonScope();
+        CharacterMock owner = null;
+        var starts = 0;
+        var again = new List<bool>();
+        owner = OwnerOfQuestTen(managers, packet =>
+        {
+            if (packet is SCQuestContextStartedPacket && ++starts < 3)
+                again.Add(Task.Run(() => owner.Quests.AddQuest(10)).Result);
+        });
+
+        var accepted = owner.Quests.AddQuest(10);
+
+        await Assert.That(accepted).IsTrue();
+        await Assert.That(starts).IsEqualTo(1);
+        await Assert.That(again.Count).IsEqualTo(1);
+        await Assert.That(again[0]).IsFalse();
+        await Assert.That(owner.Quests.ActiveQuests.Count).IsEqualTo(1);
+    }
+
+    private static CharacterMock OwnerOfQuestTen(SingletonScope managers, Action<GamePacket> observer)
+    {
+        var template = new QuestTemplate { Id = 10 };
+        template.Components[20] = new QuestComponentTemplate(template) { Id = 20, KindId = QuestComponentKind.Start };
+        template.Components[21] = new QuestComponentTemplate(template) { Id = 21, KindId = QuestComponentKind.Progress };
+        var quests = managers.Install(new QuestManager(Mock.Of<ITaskManager>().Object, null));
+        SingletonScope.SetField(quests, "_questTemplates", new Dictionary<uint, QuestTemplate> { [10] = template });
+        var accounts = Mock.Of<IAccountManager>();
+        accounts.GetAccountDetails(Any()).Returns(new AccountDetails());
+        managers.Install(new CharacterManager(null, accounts.Object, null, null, null, null, null, null, null, null, null, null));
+        managers.Install(new TaskManager(null));
+        managers.Install(new SkillManager(null, null));
+        managers.Install(new WorldManager(null, null, null, null, null));
+
+        var owner = new CharacterMock { Id = 1, Name = "Ash" };
+        owner.Quests = new CharacterQuests(owner);
+        owner.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = observer });
+        return owner;
     }
 }
