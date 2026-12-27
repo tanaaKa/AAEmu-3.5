@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using AAEmu.Commons.Utils;
 using AAEmu.Game.GameData.Framework;
+using AAEmu.Game.Models.Game.AI.v2.Params;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Quests;
@@ -79,6 +80,22 @@ public class UnitRequirementsGameData : Singleton<UnitRequirementsGameData>, IGa
     public bool CanPassPlotCondition(PlotCondition condition, BaseUnit owner, BaseUnit target)
     {
         return condition != null && MeetsRequirements("PlotCondition", condition.Id, condition.OrUnitReqs, owner, target);
+    }
+
+    /// <summary>
+    /// Whether an NPC may react to a unit in this way. The requirements describe that unit, for example its level, faction, quests or buffs.
+    /// </summary>
+    /// <param name="aiEvent"></param>
+    /// <param name="seen">The unit that the NPC sees</param>
+    public bool CanTriggerAiEvent(AiEvent aiEvent, BaseUnit seen)
+    {
+        var id = (uint)aiEvent.Id;
+
+        // Only a hidden character makes a guard wonder about footsteps, the general check lets this kind always pass
+        if (GetAiEventRequirements(id).Exists(r => r.KindType == UnitReqsKindType.BuffTag && !seen.Buffs.CheckBuffTag(r.Value1)))
+            return false;
+
+        return MeetsRequirements("AiEvent", id, aiEvent.OrUnitReqs, seen, seen);
     }
 
     internal bool CanActivateHighAbility(uint id, bool orRequirements, Character owner)

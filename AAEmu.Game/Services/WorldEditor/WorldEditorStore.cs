@@ -317,7 +317,7 @@ public static class WorldEditorStore
             return null;
         }
 
-        spawnManager.AddNpcSpawner(new NpcSpawner { UnitId = unitId, Position = position });
+        spawnManager.AddNpcSpawner(new NpcSpawner { UnitId = unitId, Position = position }, isPlacement: true);
         var npcs = spawnManager.GetAllSpawners().Values.SelectMany(l => l)
             .Where(s => ReferenceEquals(s?.Position, position))
             .ToList();

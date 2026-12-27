@@ -1,5 +1,6 @@
 ﻿using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models.Game.AI.v2.Params;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Chat;
 using AAEmu.Game.Models.Game.DoodadObj;
@@ -85,11 +86,7 @@ public class TalkBehavior : BaseCombatBehavior
 
     private void SendGreeting(Character player)
     {
-        var npcTemplateId = (int)Ai.Owner.TemplateId;
-        var (eventType, weight) = DetermineEventType(player);
-        if (eventType == null) return;
-
-        var selected = AiGameData.Instance.GetEvent(npcTemplateId, eventType, weight);
+        var selected = DetermineEvent(player);
         if (selected == null) return;
 
         if (!AiGameData.Instance.TryGet(selected.Id, out var bubble))
@@ -114,15 +111,15 @@ public class TalkBehavior : BaseCombatBehavior
         if (selected.SkillId > 0)
             Ai.Owner.UseSkill((uint)selected.SkillId, player);
 
-        Logger.Debug($"NPC {Ai.Owner.TemplateId} sent {eventType}:{weight} #{bubble.Id} to {player.Name}:{player.Level}");
+        Logger.Debug($"NPC {Ai.Owner.TemplateId} sent {selected.EventName}:{selected.Weight} #{bubble.Id} to {player.Name}:{player.Level}");
     }
 
     /// <summary>
-    /// Determines the event type for a given player.
+    /// Determines what the NPC says to a given player.
     /// </summary>
     /// <param name="player"></param>
-    /// <returns></returns>
-    private (string EventName, float Weight) DetermineEventType(Character player)
+    /// <returns>Null when nothing it has to say is meant for this player</returns>
+    private AiEvent DetermineEvent(Character player)
     {
         var npcId = (int)Ai.Owner.TemplateId;
         int lvl   = player.Level;
@@ -130,17 +127,13 @@ public class TalkBehavior : BaseCombatBehavior
         // 1. Enemy check
         if (Ai.Owner.CanAttack(player) && !IsFriendly(player) && AiGameData.Instance.GetEvents(npcId, "OnEnemySeen").Count > 0)
         {
-            return ("OnEnemySeen", 500f);
+            return GetFittingEvents(npcId, "OnEnemySeen", player).Find(ev => ev.Weight >= 500f);
         }
 
-        // 2. All records for NPC
-        var records = new List<(string Name, float Weight)>();
+        // 2. All records for NPC that are meant for this player
+        var records = new List<AiEvent>();
         foreach (var name in new[] { "OnClientGreeting", "OnFriendNearSeen" })
-        {
-            var events = AiGameData.Instance.GetEvents(npcId, name);
-            foreach (var ev in events)
-                records.Add((name, ev.Weight));
-        }
+            records.AddRange(GetFittingEvents(npcId, name, player));
 
         // 3. Determine maximum allowed weight based on level
         var maxWeight = lvl switch
@@ -152,14 +145,19 @@ public class TalkBehavior : BaseCombatBehavior
         };
 
         // 4. Get the entry with the highest weight not exceeding maxWeight
-        var best = records
+        return records
             .Where(r => r.Weight <= maxWeight)
             .OrderByDescending(r => r.Weight) // pick the maximum allowed
             .FirstOrDefault();
+    }
 
-        return best != default
-            ? best
-            : (string.Empty, 0f);
+    /// <summary>
+    /// Leaves out what is only meant for others, many lines ask for a quest, a buff or a faction
+    /// </summary>
+    private static List<AiEvent> GetFittingEvents(int npcId, string eventName, Character player)
+    {
+        return AiGameData.Instance.GetEvents(npcId, eventName)
+            .FindAll(ev => UnitRequirementsGameData.Instance.CanTriggerAiEvent(ev, player));
     }
 
     private bool IsFriendly(Character player)

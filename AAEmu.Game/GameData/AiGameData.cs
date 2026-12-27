@@ -227,14 +227,6 @@ public class AiGameData : Singleton<AiGameData>, IGameDataLoader
         return [];
     }
 
-    public AiEvent GetEvent(int npcId, string eventName, float weight)
-    {
-        if (_aiEventsByNpc.TryGetValue(npcId, out var list))
-            return list.Find(e => e.EventName.Equals(eventName, StringComparison.OrdinalIgnoreCase) && e.Weight >= weight);
-
-        return null;
-    }
-
     public void PostLoad()
     {
         NpcManager.Instance.LoadAiParams();

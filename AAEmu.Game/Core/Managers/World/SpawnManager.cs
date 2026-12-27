@@ -50,6 +50,7 @@ public class SpawnManager(WorldInstance parentWorld)
 
     private Dictionary<uint, List<NpcSpawner>> NpcSpawners { get; } = []; // (idx, List<NpcSpawner>)
     private NpcSpawnerMap _npcSpawnerMap; // Null when a spawner came or went since it was made
+    private readonly Dictionary<uint, List<NpcSpawner>> _spawnersOfNpc = []; // <npc template id, the entries of NpcSpawners for it>
     private Dictionary<uint, List<NpcSpawner>> NpcEventSpawners { get; } = []; // (idx, List<NpcSpawner>)
     private Dictionary<uint, DoodadSpawner> DoodadSpawners { get; } = [];
     private Dictionary<uint, TransferSpawner> TransferSpawners { get; } = [];
@@ -71,10 +72,9 @@ public class SpawnManager(WorldInstance parentWorld)
     /// <summary>True when <c>npc_spawners.g</c> already registered a placement at XY (json is fallback).</summary>
     public bool HasNpcSpawnerNear(uint unitId, float worldX, float worldY, float tolerance = 2f)
     {
-        foreach (var spawner in NpcSpawners.Values.SelectMany(s => s))
+        // Asked for every entry of the spawn files, going through all spawners each time took longer than the rest of the loading
+        foreach (var spawner in _spawnersOfNpc.GetValueOrDefault(unitId, []))
         {
-            if (spawner.UnitId != unitId)
-                continue;
             if (MathF.Abs(spawner.Position.X - worldX) < tolerance && MathF.Abs(spawner.Position.Y - worldY) < tolerance)
                 return true;
         }
@@ -100,6 +100,7 @@ public class SpawnManager(WorldInstance parentWorld)
                         && MathF.Abs(spawner.Position.Y - worldY) < tolerance)
                     {
                         list.RemoveAt(i);
+                        _spawnersOfNpc.GetValueOrDefault(unitId)?.Remove(spawner);
                         removed = true;
                     }
                 }
@@ -108,17 +109,39 @@ public class SpawnManager(WorldInstance parentWorld)
                     NpcSpawners.Remove(key);
             }
 
+            if (removed)
+                _npcSpawnerMap = null;
             return removed;
         }
+    }
+
+    private int CountNpcSpawnersByPlacementSource(bool designerFromClientG) =>
+        NpcSpawners.Values.SelectMany(list => list).Count(s => s.HasDesignerPlacementFrame == designerFromClientG);
+
+    /// <summary>
+    /// Puts spawners on the list that players wake up
+    /// </summary>
+    private void RegisterNpcSpawners(uint key, List<NpcSpawner> spawners)
+    {
+        if (!NpcSpawners.TryAdd(key, spawners))
+            return;
+
+        foreach (var spawner in spawners)
+        {
+            if (!_spawnersOfNpc.TryGetValue(spawner.UnitId, out var ofNpc))
+                _spawnersOfNpc[spawner.UnitId] = ofNpc = [];
+            ofNpc.Add(spawner);
+        }
+
+        _npcSpawnerMap = null;
     }
 
     /// <summary>
     /// Adds an NPC spawner to the manager.
     /// </summary>
-    private int CountNpcSpawnersByPlacementSource(bool designerFromClientG) =>
-        NpcSpawners.Values.SelectMany(list => list).Count(s => s.HasDesignerPlacementFrame == designerFromClientG);
-
-    public void AddNpcSpawner(NpcSpawner npcSpawner)
+    /// <param name="npcSpawner"></param>
+    /// <param name="isPlacement">True for a fixed place in the world that spawns whenever a player is near, false for a NPC that a GM calls once</param>
+    public void AddNpcSpawner(NpcSpawner npcSpawner, bool isPlacement = false)
     {
         lock (NpcSpawners)
         {
@@ -126,7 +149,8 @@ public class SpawnManager(WorldInstance parentWorld)
             // requested position. Pre-authored world spawner templates can carry long
             // spawn delays and are cloned separately below, so do not route manual
             // spawns through those templates.
-            if (npcSpawner.Id == 0 && npcSpawner.Template == null)
+            // The places in the spawn files have no id either, they come with isPlacement.
+            if (!isPlacement && npcSpawner.Id == 0 && npcSpawner.Template == null)
             {
                 var id = s_fakeSpawnerId++;
                 var template = Helpers.Clone(NpcGameData.Instance.GetNpcSpawnerTemplate(1));
@@ -159,8 +183,8 @@ public class SpawnManager(WorldInstance parentWorld)
                 npcSpawner.Template = template;
                 npcSpawner.InitializeSpawnableNpcs(template);
 
+                // Not added to the spawners of this NPC, every place that is added later would make one NPC more with each of them
                 NpcGameData.Instance.AddNpcSpawnerNpc(tmpNpc);
-                NpcGameData.Instance.AddMemberAndSpawnerTemplateIds(tmpNpc);
                 NpcGameData.Instance.AddNpcSpawner(template);
                 // GM/ad-hoc spawns are one-shot objects: Spawn.cs calls SpawnAll() directly.
                 // Do not register them in the ticked spawner list, otherwise the spawner's
@@ -175,10 +199,7 @@ public class SpawnManager(WorldInstance parentWorld)
             // check for manually entered NpcSpawnerId
             if (npcSpawner.NpcSpawnerIds.Count == 0)
             {
-                var isAdHocGmSpawn = npcSpawner.Id == 0 && npcSpawner.Template == null;
-                var gameDataNpcSpawnerIds = isAdHocGmSpawn
-                    ? null
-                    : NpcGameData.Instance.GetSpawnerIds(npcSpawner.UnitId);
+                var gameDataNpcSpawnerIds = NpcGameData.Instance.GetSpawnerIds(npcSpawner.UnitId);
                 var spawners = new List<NpcSpawner>();
                 if (gameDataNpcSpawnerIds == null || gameDataNpcSpawnerIds.Count == 0)
                 {
@@ -231,8 +252,7 @@ public class SpawnManager(WorldInstance parentWorld)
                     }
                 }
 
-                NpcSpawners.TryAdd(_nextId, spawners);
-                _npcSpawnerMap = null;
+                RegisterNpcSpawners(_nextId, spawners);
             }
             else if (npcSpawner is { Template: not null, SpawnableNpcs.Count: > 0 })
             {
@@ -240,7 +260,7 @@ public class SpawnManager(WorldInstance parentWorld)
                 npcSpawner.ParentWorld = World;
                 if (npcSpawner.SpawnerId == 0 && npcSpawner.NpcSpawnerIds.Count > 0)
                     npcSpawner.SpawnerId = npcSpawner.NpcSpawnerIds[0];
-                NpcSpawners.TryAdd(_nextId++, [npcSpawner]);
+                RegisterNpcSpawners(_nextId++, [npcSpawner]);
             }
             else
             {
@@ -388,6 +408,7 @@ public class SpawnManager(WorldInstance parentWorld)
         {
             NpcSpawners.Clear();
             NpcEventSpawners.Clear();
+            _spawnersOfNpc.Clear();
             _npcSpawnerMap = null;
         }
         DoodadSpawners.Clear();
@@ -536,7 +557,7 @@ public class SpawnManager(WorldInstance parentWorld)
                     npcSpawnerFromFile.Position.Yaw = npcSpawnerFromFile.Position.Yaw.DegToRad();
                     npcSpawnerFromFile.Position.Pitch = npcSpawnerFromFile.Position.Pitch.DegToRad();
                     npcSpawnerFromFile.Position.Roll = npcSpawnerFromFile.Position.Roll.DegToRad();
-                    AddNpcSpawner(npcSpawnerFromFile);
+                    AddNpcSpawner(npcSpawnerFromFile, isPlacement: true);
                 }
             }
             else
@@ -1369,6 +1390,15 @@ public class SpawnManager(WorldInstance parentWorld)
         return GetSpawnerMap().Near(playerCells);
     }
 
+    /// <summary>
+    /// Has to be called after spawners got another place, players near the new place would not wake them up otherwise
+    /// </summary>
+    public void OnNpcSpawnersMoved()
+    {
+        lock (NpcSpawners)
+            _npcSpawnerMap = null;
+    }
+
     private NpcSpawnerMap GetSpawnerMap()
     {
         lock (NpcSpawners)
@@ -1580,6 +1610,7 @@ public class SpawnManager(WorldInstance parentWorld)
         lock (NpcSpawners)
         {
             NpcSpawners.Clear();
+            _spawnersOfNpc.Clear();
             _npcSpawnerMap = null;
         }
 

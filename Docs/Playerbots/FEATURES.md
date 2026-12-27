@@ -2,7 +2,7 @@
 
 What the player bots can do on the ArcheAge 3.5 server. They came over from the 1.2 server on 2026-12-26.
 
-**Nothing in this list has been tried on a running 3.5 server yet.** The marks are from the 1.2 server. Items marked **verified** were tried in game there. Items marked **untested** build and pass their unit tests but were not tried in game there either. The dungeons, boss hunts, rifts, wagons, sport fishing, ships and battles were also played through by bots in a test program that runs the real server code and maps without a client or a database, with the data of 1.2.
+**The marks in this list are from the 1.2 server.** On 3.5 only the basics were tried so far, 14 bots that quest, hunt and level up on the real game data. Items marked **verified** were tried in game there. Items marked **untested** build and pass their unit tests but were not tried in game there either. The dungeons, boss hunts, rifts, wagons, sport fishing, ships and battles were also played through by bots in a test program that runs the real server code and maps without a client or a database, with the data of 1.2.
 
 On the files of a 3.5 client the routes, the ground heights and the dungeon maps were checked, and the public farms and housing areas are found.
 
@@ -12,7 +12,7 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
 - **Pets.** A pet that dies disappears at once and is worn out for 5 minutes. A bot makes it well again with a recovery potion or waits.
 - **Coming back after a death.** The game lets a character wait longer after each death, up to 4 minutes, and forgets it after 5 minutes without dying. Bots wait like players.
 - **Races.** Dwarves and Warborn are created as well when the server allows them.
-- **Things looked up by number.** Skills, items, NPCs and dungeons that the bots know by their id were taken over from 1.2. They were not compared with the 3.5 database, which was not at hand. A bot skips what it does not find.
+- **Things looked up by number.** Skills, items, NPCs and dungeons that the bots know by their id were taken over from 1.2. They mean the same in the 3.5 database. Of the 122 skill names in the fight tables 113 exist there, against 112 on 1.2. A bot skips what it does not find.
 
 ## Foundation (verified)
 

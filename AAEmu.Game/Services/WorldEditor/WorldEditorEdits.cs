@@ -64,6 +64,7 @@ public static class WorldEditorEdits
                 p.Yaw = yawRad;
                 p.ZoneId = WorldManager.Instance.GetZoneId(WorldManager.Instance.MainWorld.Template, p.X, p.Y);
             }
+            WorldManager.Instance.MainWorld.SpawnManager.OnNpcSpawnersMoved();
             foreach (var spawner in spawners)
                 MoveLiveNpcs(spawner, delta, yawRad);
 
