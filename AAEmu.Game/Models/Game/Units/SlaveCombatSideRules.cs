@@ -18,7 +18,9 @@ public static class SlaveCombatSideRules
         uint ownFactionId,
         IReadOnlyDictionary<AttachPointKind, Character>? attachedCharacters)
     {
-        if (hasSummoner || ownerObjId != 0 || ownFactionId != (uint)FactionsEnum.Friendly || attachedCharacters == null)
+        // The cannons of the dwarves in Aubre Cradle belong to Andelph
+        if (hasSummoner || ownerObjId != 0 || attachedCharacters == null ||
+            ownFactionId is not ((uint)FactionsEnum.Friendly or (uint)FactionsEnum.Andelph))
             return null;
 
         return attachedCharacters.TryGetValue(AttachPointKind.Driver, out var driver) ? driver : null;

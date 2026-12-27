@@ -9,6 +9,7 @@ public enum FactionsEnum : uint
 
     Nuian = 101,
     Elf = 103,
+    Andelph = 104,
     Harani = 109,
     Firran = 113,
 

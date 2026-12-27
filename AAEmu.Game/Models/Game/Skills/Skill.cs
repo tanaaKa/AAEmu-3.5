@@ -433,6 +433,9 @@ public class Skill
         return distance > maxRange && target is not Doodad && target is not Slave ? SkillResult.TooFarRange : null;
     }
 
+    internal static bool SeatsCaster(SkillTemplate template) =>
+        template.Effects.Any(effect => effect.Template is SpecialEffect { SpecialEffectTypeId: SpecialType.AttachTo });
+
     private BaseUnit GetInitialTarget(BaseUnit caster, SkillCaster skillCaster, SkillCastTarget targetCaster)
     {
         if (caster is not Unit)
@@ -1215,7 +1218,8 @@ public class Skill
                     break;
                 case SkillEffectApplicationMethod.SourceOnce:
                     // TODO: HACKFIX for owner's mark
-                    if (casterCaster.Type == SkillCasterType.Mount && targetSelf is Units.Mate || targetSelf is Slave)
+                    // A skill that seats the player on the vehicle means the player
+                    if (casterCaster.Type == SkillCasterType.Mount && targetSelf is Units.Mate || targetSelf is Slave && !SeatsCaster(Template))
                         effectedTargets = possibleTargets;
                     else
                         effectedTargets.Add(caster);//idk

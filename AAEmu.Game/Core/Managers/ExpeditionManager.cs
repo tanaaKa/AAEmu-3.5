@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Collections.Concurrent;
+using System.Numerics;
 using System.Text.RegularExpressions;
 
 using AAEmu.Commons.Utils;
@@ -25,6 +26,9 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
     private Regex _nameRegex;
 
     private Dictionary<FactionsEnum, Expedition> _expeditions;
+
+    // The last open invitation of each invited character
+    private readonly ConcurrentDictionary<uint, FactionsEnum> _invitations = new();
 
     public IEnumerable<Expedition> Expeditions { get => _expeditions.Values; }
 
@@ -294,7 +298,6 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         );
 
         chatManager.GetGuildChat(expedition).JoinChannel(owner);
-        SendExpeditionInfo(owner);
         AchievementManager.Instance.ReportEnrollment(owner, CharRecordKind.EnrollGuild);
         // owner.Save(); // Moved to SaveMananger
 
@@ -313,10 +316,14 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             invited.BroadcastPacket(
                 new SCUnitExpeditionChangedPacket(invited.ObjId, invited.Id, "", invited.Name, 0, (uint)expedition.Id, false),
                 true);
-            SendExpeditionInfo(invited);
-            expedition.OnCharacterLogin(invited);
+            chatManager.GetGuildChat(expedition).JoinChannel(invited);
             // invited.Save(); // Moved to SaveMananger
         }
+
+        // Everyone gets the list once all founders are on it
+        foreach (var m in validMembers)
+            SendExpeditionInfo(m.Character);
+
         Save(expedition);
     }
 
@@ -325,13 +332,27 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         var inviter = connection.ActiveChar;
 
         var inviterMember = inviter.Expedition?.GetMember(inviter);
-        if (inviterMember == null || !inviter.Expedition.GetPolicyByRole(inviterMember.Role).Invite)
+        if (inviterMember == null || inviter.Expedition.GetPolicyByRole(inviterMember.Role) is not { Invite: true })
             return;
 
         var invited = worldManager.GetCharacter(invitedName);
-        if (invited == null) return;
-        if (invited.Expedition != null) return;
+        if (invited == null)
+        {
+            inviter.SendErrorMessage(ErrorMessageType.TeamInviteeOffline);
+            return;
+        }
+        if (invited.Expedition != null)
+        {
+            inviter.SendErrorMessage(ErrorMessageType.ExpeditionOtherExpedition);
+            return;
+        }
+        if (invited.Faction?.MotherId != inviter.Faction?.MotherId)
+        {
+            inviter.SendErrorMessage(ErrorMessageType.ExpeditionBadFaction);
+            return;
+        }
 
+        _invitations[invited.Id] = inviter.Expedition.Id;
         invited.SendPacket(
             new SCExpeditionInvitationPacket(inviter.Id, inviter.Name, (uint)inviter.Expedition.Id,
                 inviter.Expedition.Name)
@@ -341,10 +362,13 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
     public void ReplyInvite(GameConnection connection, FactionsEnum id1, uint id2, bool reply)
     {
         var invited = connection.ActiveChar;
-        if (!reply)
+        if (!_invitations.TryRemove(invited.Id, out var invitedTo) || !reply || invitedTo != id1 || invited.Expedition != null)
             return;
 
-        var expedition = _expeditions[id1];
+        var expedition = GetExpedition(id1);
+        if (expedition is not { isDisbanded: false })
+            return;
+
         var newMember = GetMemberFromCharacter(expedition, invited, false);
 
         invited.Expedition = expedition;
@@ -524,7 +548,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
 
     public static void SendExpeditionInfo(Character character)
     {
-        var members = character.Expedition.Members;
+        var members = character.Expedition.Members.ToList();
         var id = character.Expedition.Id;
 
         character.SendPacket(new SCExpeditionRolePolicyListPacket(character.Expedition.Policies));
@@ -534,6 +558,8 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             var block = members.Skip(i).Take(20).ToList();
             character.SendPacket(new SCExpeditionMemberListPacket((uint)id, block));
         }
+
+        character.SendPacket(new SCExpeditionMemberListEndPacket((uint)members.Count, (uint)id));
     }
 
     public static void Save(Expedition expedition)

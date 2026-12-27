@@ -31,6 +31,16 @@ public class SlaveCombatSideRulesTests
     }
 
     [Test]
+    public async Task AndelphCannon_FightsAsItsDriver()
+    {
+        var gunner = new CharacterMock { ObjId = 2135 };
+        var cannon = new Slave { ObjId = 984, Faction = new SystemFaction { Id = FactionsEnum.Andelph } };
+        cannon.AttachedCharacters[AttachPointKind.Driver] = gunner;
+
+        await Assert.That(cannon.CombatSide).IsSameReferenceAs(gunner);
+    }
+
+    [Test]
     public async Task OwnedOrSummonedOrHostileSlave_KeepsItsOwnSide()
     {
         var gunner = new CharacterMock { ObjId = 2135 };

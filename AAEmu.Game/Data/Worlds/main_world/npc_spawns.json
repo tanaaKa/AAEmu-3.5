@@ -169894,6 +169894,7 @@
     "Id": 0,
     "UnitId": 2301,
     "Title": "Frenzied Iron Golem",
+    "FollowPath": "cradle_iron_golems",
     "Position": {
       "X": 7687.02,
       "Y": 12197.2412,
@@ -169907,10 +169908,11 @@
     "Id": 0,
     "UnitId": 2301,
     "Title": "Frenzied Iron Golem",
+    "FollowPath": "cradle_iron_golems",
     "Position": {
-      "X": 7686.96973,
-      "Y": 12196.7559,
-      "Z": 623.662,
+      "X": 7696.0,
+      "Y": 12226.0,
+      "Z": 624.0,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -169920,10 +169922,11 @@
     "Id": 0,
     "UnitId": 2301,
     "Title": "Frenzied Iron Golem",
+    "FollowPath": "cradle_iron_golems",
     "Position": {
-      "X": 7686.89,
-      "Y": 12197.0576,
-      "Z": 623.66,
+      "X": 7698.0,
+      "Y": 12239.0,
+      "Z": 623.0,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -169933,10 +169936,11 @@
     "Id": 0,
     "UnitId": 2301,
     "Title": "Frenzied Iron Golem",
+    "FollowPath": "cradle_iron_golems",
     "Position": {
-      "X": 7687.01,
-      "Y": 12196.9287,
-      "Z": 623.663,
+      "X": 7705.0,
+      "Y": 12247.0,
+      "Z": 623.0,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -169946,10 +169950,11 @@
     "Id": 0,
     "UnitId": 2301,
     "Title": "Frenzied Iron Golem",
+    "FollowPath": "cradle_iron_golems",
     "Position": {
-      "X": 7687.27,
-      "Y": 12197.0713,
-      "Z": 623.661,
+      "X": 7720.0,
+      "Y": 12243.0,
+      "Z": 623.0,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0

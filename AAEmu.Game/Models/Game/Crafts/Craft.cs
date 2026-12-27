@@ -1,5 +1,6 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Models.Game.Items.Templates;
+using AAEmu.Game.Models.Game.Skills;
 
 namespace AAEmu.Game.Models.Game.Crafts;
 
@@ -48,6 +49,12 @@ public class Craft
 
     public List<CraftProduct> CraftProducts { get; set; } = [];
     public List<CraftMaterial> CraftMaterials { get; set; } = [];
+
+    /// <summary>
+    /// Money the recipe takes, the client data lists it as the material <see cref="ItemConstants.Coins"/>
+    /// </summary>
+    public int MoneyCost { get; set; }
+
     public bool IsPack { get; set; }
 
     public bool ResultsInBackpack

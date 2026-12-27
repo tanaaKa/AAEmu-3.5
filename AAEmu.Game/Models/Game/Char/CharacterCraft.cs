@@ -41,11 +41,10 @@ public class CharacterCraft(Character owner)
         }
 
         // Check if we have enough materials
-        var hasMaterials = craft.CraftMaterials.Count == 0 || craft.CraftMaterials.All(craftMaterial => Owner.Inventory.GetItemsCount(craftMaterial.ItemId) >= craftMaterial.Amount);
-        if (!hasMaterials)
+        if (MissingFor(craft) is { } missing)
         {
             // TODO not verified
-            Owner.SendErrorMessage(ErrorMessageType.CraftCantActAnyMore, ErrorMessageType.NotEnoughRequiredItem, 0, false);
+            Owner.SendErrorMessage(ErrorMessageType.CraftCantActAnyMore, missing, 0, false);
             CancelCraft();
             return;
         }
@@ -128,6 +127,18 @@ public class CharacterCraft(Character owner)
         skill.Use(Owner, caster, target, null, false, out _);
     }
 
+    /// <summary>
+    /// Why the recipe can't be made with what is in the bag and the purse, null when it can
+    /// </summary>
+    internal ErrorMessageType? MissingFor(Craft craft)
+    {
+        // Only the bag counts because the materials are taken from there
+        if (craft.CraftMaterials.Any(material => Owner.Inventory.GetItemsCount(SlotType.Inventory, material.ItemId) < material.Amount))
+            return ErrorMessageType.NotEnoughRequiredItem;
+
+        return Owner.Money < craft.MoneyCost ? ErrorMessageType.NotEnoughMoney : null;
+    }
+
     public void EndCraft()
     {
         Count--;
@@ -135,6 +146,14 @@ public class CharacterCraft(Character owner)
 
         if (CurrentCraft == null)
         {
+            CancelCraft();
+            return;
+        }
+
+        // Materials and money can be gone since the cast began
+        if (MissingFor(CurrentCraft) is { } missing)
+        {
+            Owner.SendErrorMessage(ErrorMessageType.CraftCantActAnyMore, missing, 0, false);
             CancelCraft();
             return;
         }
@@ -307,6 +326,9 @@ public class CharacterCraft(Character owner)
         {
             Owner.Inventory.Bag.ConsumeItem(ItemTaskType.CraftActSaved, material.ItemId, material.Amount, null);
         }
+
+        if (CurrentCraft.MoneyCost > 0)
+            Owner.ChangeMoney(SlotType.Inventory, SlotType.None, CurrentCraft.MoneyCost, ItemTaskType.CraftActSaved);
 
         //Owner.Quests.OnCraft(_craft); // TODO added for quest Id=6024
         // инициируем событие

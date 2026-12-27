@@ -1,5 +1,6 @@
 ﻿using AAEmu.Commons.Utils;
 using AAEmu.Game.Models.Game.Crafts;
+using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Utils.DB;
 using NLog;
 
@@ -143,7 +144,11 @@ public class CraftManager : Singleton<CraftManager>, ICraftManager
                             UpperGrade = reader.GetBoolean("upper_grade")
                         };
 
-                        _crafts[craftId].CraftMaterials.Add(template);
+                        // Money is in the purse and never an item in the bag
+                        if (template.ItemId == (uint)ItemConstants.Coins)
+                            _crafts[craftId].MoneyCost += template.Amount;
+                        else
+                            _crafts[craftId].CraftMaterials.Add(template);
                     }
                 }
             }

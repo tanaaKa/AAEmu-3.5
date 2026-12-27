@@ -322,7 +322,10 @@ public class BotCrafter(Bot bot)
                               && have.GetValueOrDefault(template.Id) < Config.ConsumableStock);
             }
 
-            long materialValue = 0;
+            if (character.Money < craft.MoneyCost)
+                continue;
+
+            long materialValue = craft.MoneyCost;
             var needed = false;
             var inputs = new List<(int Need, int Have, long UnitValue)>();
             foreach (var material in craft.CraftMaterials)
@@ -343,6 +346,8 @@ public class BotCrafter(Bot bot)
 
             var score = BotCraftRules.Score(ownUse, vocation == favourite, productValue - materialValue);
             var batches = BotCraftRules.Batches(inputs.Select(input => (input.Need, input.Have)), Config.CraftMaxBatch);
+            if (craft.MoneyCost > 0)
+                batches = (int)Math.Min(batches, character.Money / craft.MoneyCost);
             if (batches > 0)
             {
                 if (score <= makeScore)

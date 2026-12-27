@@ -1,4 +1,5 @@
 ﻿using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.Units;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
@@ -20,11 +21,9 @@ public class Detach : SpecialEffectAction
     {
         if (caster is Character) { Logger.Debug("Special effects: Detach value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
 
-        if (caster is Character chara)
-        {
-            //maybe we should check what were attached to?
-            //MateManager.Instance.UnMountMate(chara, skill.TlId, ap, DetachUnitReason.UnmountMate);
-        }
+        // Only the time limit on the Andelph Cannon uses this effect
+        if (target is Character rider && rider.ParentWorld?.SlaveManager.GetIsMounted(rider.ObjId, out _) is { } slave)
+            rider.ParentWorld.SlaveManager.UnbindSlave(rider, slave.TlId, AttachUnitReason.SlaveBinding);
     }
 }
 

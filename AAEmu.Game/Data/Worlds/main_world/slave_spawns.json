@@ -43,5 +43,41 @@
             "Z": 154.5,
             "Yaw": 157.5
         }
+     },
+     {
+        "UnitId": 609, // Andelph Cannon
+        "Position": {
+            "X": 7716.0,
+            "Y": 12277.2,
+            "Z": 635.3,
+            "Yaw": 180.0
+        }
+     },
+     {
+        "UnitId": 609, // Andelph Cannon
+        "Position": {
+            "X": 7723.2,
+            "Y": 12277.3,
+            "Z": 634.1,
+            "Yaw": 180.0
+        }
+     },
+     {
+        "UnitId": 609, // Andelph Cannon
+        "Position": {
+            "X": 7730.5,
+            "Y": 12276.2,
+            "Z": 634.1,
+            "Yaw": 180.0
+        }
+     },
+     {
+        "UnitId": 609, // Andelph Cannon
+        "Position": {
+            "X": 7747.2,
+            "Y": 12259.7,
+            "Z": 635.8,
+            "Yaw": 90.0
+        }
      }
 ]

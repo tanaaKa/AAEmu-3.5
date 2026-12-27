@@ -2,9 +2,15 @@ using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Expeditions;
+using AAEmu.Game.Models.Game.Faction;
+using AAEmu.Game.Models.StaticValues;
 
 namespace AAEmu.UnitTests.Game.Core.Managers;
 
@@ -57,6 +63,78 @@ public class ExpeditionManagerTests
         await Assert.That(before.Quests[0].Body[5]).IsEqualTo((byte)0);
         await Assert.That(after.ContributionPoint).IsEqualTo(10);
         await Assert.That(after.Quests[0].Body[5]).IsEqualTo((byte)0x40);
+    }
+
+    [Test]
+    [Arguments(1, 1)]
+    [Arguments(20, 1)]
+    [Arguments(21, 2)]
+    public async Task SendExpeditionInfo_ClosesTheMemberListWithItsTotal(int members, int lists)
+    {
+        var (character, received) = MakeMember(1, FactionsEnum.NuiaAlliance);
+        character.Expedition = MakeExpedition(character, 255);
+        for (var i = 1; i < members; i++)
+            character.Expedition.AddMember(new ExpeditionMember { CharacterId = 100u + (uint)i, Name = "Member", Memo = "" });
+
+        ExpeditionManager.SendExpeditionInfo(character);
+
+        await Assert.That(received[0]).IsTypeOf<SCExpeditionRolePolicyListPacket>();
+        await Assert.That(received.Count(packet => packet is SCExpeditionMemberListPacket)).IsEqualTo(lists);
+        await Assert.That(received[^1]).IsTypeOf<SCExpeditionMemberListEndPacket>();
+        await Assert.That(received[^1].TypeId).IsEqualTo((ushort)0x2BD);
+        await Assert.That(Convert.ToHexString(received[^1].Write(new PacketStream()).GetBytes())).IsEqualTo($"{members:X2}000000D2040000");
+    }
+
+    [Test]
+    [Arguments((byte)255, FactionsEnum.NuiaAlliance, false, true, null)]
+    [Arguments((byte)0, FactionsEnum.NuiaAlliance, false, false, null)]
+    [Arguments((byte)255, FactionsEnum.HaranyaAlliance, false, false, ErrorMessageType.ExpeditionBadFaction)]
+    [Arguments((byte)255, FactionsEnum.NuiaAlliance, true, false, ErrorMessageType.ExpeditionOtherExpedition)]
+    public async Task Invite_SendsTheInvitationOrTellsWhyNot(byte role, FactionsEnum faction, bool hasGuild, bool arrives, ErrorMessageType? error)
+    {
+        var (inviter, answers) = MakeMember(1, FactionsEnum.NuiaAlliance);
+        inviter.Expedition = MakeExpedition(inviter, role);
+        var (invited, received) = MakeMember(2, faction);
+        invited.Expedition = hasGuild ? new Expedition() : null;
+        var world = Mock.Of<IWorldManager>();
+        world.GetCharacter("Name2").Returns(invited);
+        var manager = new ExpeditionManager(null, null, world.Object, null);
+
+        manager.Invite(inviter.Connection, "Name2");
+
+        await Assert.That(received.Count(packet => packet is SCExpeditionInvitationPacket)).IsEqualTo(arrives ? 1 : 0);
+        await Assert.That(answers.Count(packet => packet is SCErrorMsgPacket)).IsEqualTo(error == null ? 0 : 1);
+        if (error != null)
+            await Assert.That(BitConverter.ToInt16(answers.Single().Write(new PacketStream()).GetBytes())).IsEqualTo((short)error);
+    }
+
+    [Test]
+    public async Task ReplyInvite_WithoutAnInvitation_ChangesNothing()
+    {
+        var (character, received) = MakeMember(1, FactionsEnum.NuiaAlliance);
+        var manager = new ExpeditionManager(null, null, null, null);
+
+        manager.ReplyInvite(character.Connection, (FactionsEnum)1234, 2, true);
+
+        await Assert.That(character.Expedition).IsNull();
+        await Assert.That(received.Count).IsEqualTo(0);
+    }
+
+    private static (Character Character, List<GamePacket> Received) MakeMember(uint id, FactionsEnum alliance)
+    {
+        var received = new List<GamePacket>();
+        var character = new Character(null) { Id = id, Name = $"Name{id}", Faction = new SystemFaction { MotherId = alliance } };
+        character.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = received.Add }) { ActiveChar = character };
+        return (character, received);
+    }
+
+    private static Expedition MakeExpedition(Character character, byte role)
+    {
+        var expedition = new Expedition { Id = (FactionsEnum)1234, Name = "Guild" };
+        expedition.AddMember(new ExpeditionMember { CharacterId = character.Id, Name = character.Name, Memo = "", Role = role });
+        expedition.Policies.Add(new ExpeditionRolePolicy { Role = 0, Name = "Apprentice" });
+        expedition.Policies.Add(new ExpeditionRolePolicy { Role = 255, Name = "General", Invite = true });
+        return expedition;
     }
 
     [Test]

@@ -254,7 +254,7 @@ public class BotPackMaker(Bot bot)
 
         var cost = BotPackMakerRules.MaterialCost(Config.PackCost, materials.Select(material => (material.Amount, material.Have, material.Value)));
         _cost = BotPackRunner.PackCharge(character.Money, cost, Config.PackCostRequired);
-        if (_cost < 0)
+        if (_cost < 0 || character.Money < _cost + _craft.MoneyCost)
             return false;
 
         foreach (var (itemId, amount, have, _) in materials)
