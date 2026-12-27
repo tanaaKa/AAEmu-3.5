@@ -21542,45 +21542,6 @@
   },
   {
     "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 11144.8438,
-      "Y": 12027.4824,
-      "Z": 145.751,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 11144.8438,
-      "Y": 12027.4824,
-      "Z": 145.751,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 11144.8438,
-      "Y": 12027.4824,
-      "Z": 145.751,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
     "UnitId": 16672,
     "Title": "Cursed Handmaid",
     "Position": {
@@ -73574,45 +73535,6 @@
   },
   {
     "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 20923.35,
-      "Y": 13174.58,
-      "Z": 116.245,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 20923.35,
-      "Y": 13174.58,
-      "Z": 116.245,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 20923.35,
-      "Y": 13174.58,
-      "Z": 116.245,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
     "UnitId": 16809,
     "Title": "Hatis",
     "Position": {
@@ -93061,45 +92983,6 @@
   },
   {
     "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 16751.61,
-      "Y": 8999.973,
-      "Z": 120.306,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 16751.61,
-      "Y": 8999.973,
-      "Z": 120.306,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 16751.61,
-      "Y": 8999.973,
-      "Z": 120.306,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
     "UnitId": 16672,
     "Title": "Cursed Handmaid",
     "Position": {
@@ -108356,45 +108239,6 @@
       "X": 14836.7871,
       "Y": 14418.4,
       "Z": 115.984,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 15366.72,
-      "Y": 13861.1357,
-      "Z": 158.923,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 15366.72,
-      "Y": 13861.1357,
-      "Z": 158.923,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 15366.72,
-      "Y": 13861.1357,
-      "Z": 158.923,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -130547,84 +130391,6 @@
       "X": 12610.3,
       "Y": 15469.83,
       "Z": 158.528,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 13878,
-    "Title": "257476 DO NOT TRANSLATE",
-    "Position": {
-      "X": 12543.65,
-      "Y": 16094.98,
-      "Z": 260.019,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14010,
-    "Title": "258261 DO NOT TRANSLATE",
-    "Position": {
-      "X": 12553.52,
-      "Y": 16083.47,
-      "Z": 259.988,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14033,
-    "Title": "258313 DO NOT TRANSLATE",
-    "Position": {
-      "X": 12543.65,
-      "Y": 16094.98,
-      "Z": 260.019,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14033,
-    "Title": "258313 DO NOT TRANSLATE",
-    "Position": {
-      "X": 12543.65,
-      "Y": 16094.98,
-      "Z": 260.019,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14033,
-    "Title": "258313 DO NOT TRANSLATE",
-    "Position": {
-      "X": 12543.65,
-      "Y": 16094.98,
-      "Z": 260.019,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14033,
-    "Title": "258313 DO NOT TRANSLATE",
-    "Position": {
-      "X": 12543.65,
-      "Y": 16094.98,
-      "Z": 260.019,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -168839,45 +168605,6 @@
   },
   {
     "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 13510.59,
-      "Y": 10591.82,
-      "Z": 217.003,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 13510.59,
-      "Y": 10591.82,
-      "Z": 217.003,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 13510.59,
-      "Y": 10591.82,
-      "Z": 217.003,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
     "UnitId": 16594,
     "Title": "Astrologist Grick",
     "Position": {
@@ -202320,45 +202047,6 @@
       "X": 19360.0723,
       "Y": 8444.96,
       "Z": 222.429,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19331.8223,
-      "Y": 8494.61,
-      "Z": 222.503,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19331.8223,
-      "Y": 8494.61,
-      "Z": 222.503,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19331.8223,
-      "Y": 8494.61,
-      "Z": 222.503,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -253658,84 +253346,6 @@
       "X": 21750.8379,
       "Y": 8140.476,
       "Z": 404.078,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14010,
-    "Title": "258261 DO NOT TRANSLATE",
-    "Position": {
-      "X": 21820.3379,
-      "Y": 7916.616,
-      "Z": 383.381,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14034,
-    "Title": "258355 DO NOT TRANSLATE",
-    "Position": {
-      "X": 21814.87,
-      "Y": 7926.858,
-      "Z": 383.0,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14035,
-    "Title": "258356 DO NOT TRANSLATE",
-    "Position": {
-      "X": 21814.87,
-      "Y": 7926.858,
-      "Z": 383.0,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14035,
-    "Title": "258356 DO NOT TRANSLATE",
-    "Position": {
-      "X": 21814.87,
-      "Y": 7926.858,
-      "Z": 383.0,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14035,
-    "Title": "258356 DO NOT TRANSLATE",
-    "Position": {
-      "X": 21814.87,
-      "Y": 7926.858,
-      "Z": 383.0,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 14035,
-    "Title": "258356 DO NOT TRANSLATE",
-    "Position": {
-      "X": 21814.87,
-      "Y": 7926.858,
-      "Z": 383.0,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -356014,84 +355624,6 @@
   },
   {
     "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19641.8789,
-      "Y": 26963.53,
-      "Z": 132.459,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19289.3574,
-      "Y": 27201.31,
-      "Z": 133.803,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19641.8789,
-      "Y": 26963.53,
-      "Z": 132.459,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19289.3574,
-      "Y": 27201.31,
-      "Z": 133.803,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19641.8789,
-      "Y": 26963.53,
-      "Z": 132.459,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 19289.3574,
-      "Y": 27201.31,
-      "Z": 133.803,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
     "UnitId": 16681,
     "Title": "Daru Courier",
     "Position": {
@@ -364353,45 +363885,6 @@
       "X": 15178.65,
       "Y": 23028.06,
       "Z": 106.296,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16564,
-    "Title": "455716 DO NOT TRANSLATE",
-    "Position": {
-      "X": 15039.13,
-      "Y": 23008.58,
-      "Z": 106.843,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16565,
-    "Title": "455717 DO NOT TRANSLATE",
-    "Position": {
-      "X": 15039.13,
-      "Y": 23008.58,
-      "Z": 106.843,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 0.0
-    }
-  },
-  {
-    "Id": 0,
-    "UnitId": 16566,
-    "Title": "455718 DO NOT TRANSLATE",
-    "Position": {
-      "X": 15039.13,
-      "Y": 23008.58,
-      "Z": 106.843,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0

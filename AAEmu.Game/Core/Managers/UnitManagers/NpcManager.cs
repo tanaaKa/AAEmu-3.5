@@ -125,6 +125,17 @@ public class NpcManager(IObjectIdManager objectIdManager, IModelManager modelMan
     }
 
     /// <summary>
+    /// Name sent for an NPC, empty when the client's own name is fine.
+    /// The hero ghosts of quests 7485 and 7500 to 7502 have no English name in the client.
+    /// </summary>
+    internal static string GetSentName(uint templateId)
+    {
+        return templateId is >= 15718 and <= 15766 and not (15723 or 15729 or 15736 or 15748 or 15757)
+            ? "Ghost of a First Hero"
+            : "";
+    }
+
+    /// <summary>
     /// Creates a new NPC
     /// </summary>
     /// <param name="parentWorld">World Instance to add this NPC to</param>
@@ -145,6 +156,7 @@ public class NpcManager(IObjectIdManager objectIdManager, IModelManager modelMan
             ObjId = objectId > 0 ? objectId : objectIdManager.GetNextId(),
             TemplateId = templateId, // duplicate Id
             Id = templateId,
+            Name = GetSentName(templateId),
             Template = template,
             ModelId = template.ModelId,
             CanFly = modelManager.IsFlyOrSwim(template.ModelId),

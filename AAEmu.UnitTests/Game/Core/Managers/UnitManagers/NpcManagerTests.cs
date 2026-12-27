@@ -28,6 +28,16 @@ public class NpcManagerTests
     }
 
     [Test]
+    [Arguments(15718u, "Ghost of a First Hero")]
+    [Arguments(15766u, "Ghost of a First Hero")]
+    [Arguments(15723u, "")]
+    [Arguments(15767u, "")]
+    public async Task GetSentName_OnlyHeroGhostsWithoutAName_GetOne(uint templateId, string expected)
+    {
+        await Assert.That(NpcManager.GetSentName(templateId)).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task LoadMerchants_GoodsOfANpc_AreInItsShop()
     {
         using var connection = new SqliteConnection("Data Source=:memory:");
