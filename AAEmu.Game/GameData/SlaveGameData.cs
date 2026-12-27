@@ -32,8 +32,7 @@ public class SlaveGameData : Singleton<SlaveGameData>, IGameDataLoader
     private readonly Dictionary<uint, List<SlaveMountSkills>> _slaveMountSkills = [];
     private readonly Dictionary<uint, uint> _repairableSlaves = []; // SlaveId, RepairEffectId
     private readonly Dictionary<uint, SlaveCollisionDamageDesc> _slaveCollisionDamages = [];
-    private IReadOnlyDictionary<UnitAttribute, (int Min, int Max)> _shipDriveAttributeLimits =
-        new Dictionary<UnitAttribute, (int Min, int Max)>();
+    private Dictionary<UnitAttribute, (int Min, int Max)> _shipDriveAttributeLimits = [];
     public float ShipMassReductionPerSecond { get; private set; } = DefaultShipMassReductionPerSecond;
 
     internal double ClampShipDriveAttribute(UnitAttribute attribute, double value)

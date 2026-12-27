@@ -36,7 +36,8 @@ public class ArenaRatingRulesTests
     [Test]
     public async Task DefaultRating_IsTheAuthoredConstant()
     {
-        await Assert.That(ArenaRatingRules.DefaultRating).IsEqualTo(4000);
+        var defaultRating = ArenaRatingRules.DefaultRating;
+        await Assert.That(defaultRating).IsEqualTo(4000);
     }
 
     [Test]

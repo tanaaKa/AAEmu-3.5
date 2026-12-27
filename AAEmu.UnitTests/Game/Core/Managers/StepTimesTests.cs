@@ -38,7 +38,7 @@ public class StepTimesTests
 
         var minute = times.LastMinute();
 
-        await Assert.That(minute).HasCount().EqualTo(1);
+        await Assert.That(minute).Count().IsEqualTo(1);
         await Assert.That(minute["fight"]).IsEqualTo((12d, 10d, 2));
     }
 }

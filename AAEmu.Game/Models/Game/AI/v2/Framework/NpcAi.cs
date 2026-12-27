@@ -548,7 +548,7 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
     public bool LoadDesignerPathPoints(string worldName, uint zoneKey, float zoneOriginWorldX, float zoneOriginWorldY,
         string pathName, Vector3 spawnLocal, int pointNo, bool addToQueueOnly)
     {
-        IReadOnlyCollection<uint>? searchZones = Owner?.ParentWorld?.Template?.XmlWorldZones is { } zones
+        IReadOnlyCollection<uint> searchZones = Owner?.ParentWorld?.Template?.XmlWorldZones is { } zones
             ? [.. zones.Keys]
             : null;
         if (!AiPathsManager.Instance.TryLoadDesignerPathPoints(worldName, zoneKey, pathName, spawnLocal, pointNo,

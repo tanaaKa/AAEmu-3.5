@@ -5,7 +5,7 @@ namespace AAEmu.Game.Models.Game.Skills;
 
 public partial class Buff
 {
-    private Unit _trackedRestoredCaster;
+    private Character _trackedRestoredCaster;
 
     internal PersistedBuffSourceKind RestoredSourceKind { get; set; }
     internal uint RestoredCasterId { get; set; }

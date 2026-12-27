@@ -36,7 +36,7 @@ public class CARequestAuthPacketHandlerTests
         const string Username = "testuser";
         var packet = CreatePacket(Username);
         var flow = CreateFlow(Username);
-        _authFlowFactory.Create(Username, IPAddress.Loopback).Returns(flow);
+        _authFlowFactory.Create(Username).Returns(flow);
 
         // Act
         await _handler.Execute(packet, _session.Object, CancellationToken.None);
@@ -54,8 +54,7 @@ public class CARequestAuthPacketHandlerTests
             Mock.Of<IPcCertService>().Object,
             Mock.Of<IArsService>().Object,
             Options.Create(new KoreaAuthOptions()),
-            username,
-            IPAddress.Loopback);
+            username);
     }
 
     private static CARequestAuthPacket CreatePacket(string username)

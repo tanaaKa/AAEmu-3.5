@@ -13,7 +13,7 @@ public class StaticCollisionQueryTests
 {
     private sealed class MemoryFiles(Dictionary<string, byte[]> files) : IGeometryFileSource
     {
-        public byte[]? TryReadBytes(string path) => files.GetValueOrDefault(path);
+        public byte[] TryReadBytes(string path) => files.GetValueOrDefault(path);
     }
 
     /// <summary>A zone with one asset placed twice: a 2 m box at (100, 100) and one at (104, 100).</summary>

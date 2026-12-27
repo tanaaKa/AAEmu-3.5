@@ -127,7 +127,7 @@ public class AiPathsManager : Singleton<AiPathsManager>, IAiPathsManager
 
     public bool TryLoadDesignerPathPoints(string worldName, uint zoneKey, string pathName, Vector3 spawnLocal, int pointNo,
         out List<AiPathPoint> points, out float speed, out bool loops, out uint resolvedZoneKey,
-        IReadOnlyCollection<uint>? searchZones = null)
+        IReadOnlyCollection<uint> searchZones = null)
     {
         points = [];
         speed = 1f;
@@ -170,7 +170,7 @@ public class AiPathsManager : Singleton<AiPathsManager>, IAiPathsManager
         return points.Count > 0;
     }
 
-    private ZoneDesignerPath? FindPathInZones(string worldName, string pathName, IReadOnlyCollection<uint> zoneKeys,
+    private ZoneDesignerPath FindPathInZones(string worldName, string pathName, IReadOnlyCollection<uint> zoneKeys,
         ref uint resolvedZone, ref ZoneAiPathIndex index)
     {
         foreach (var zk in zoneKeys)

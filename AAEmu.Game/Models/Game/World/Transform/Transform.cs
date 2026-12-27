@@ -43,6 +43,9 @@ public class Transform : IDisposable
     /// </summary>
     public List<Transform> Children { get => _children; }
 
+    /// <summary>Asks anew every time, another thread can attach or detach this Transform at any moment</summary>
+    private bool HasParent => _parentTransform != null;
+
     internal void CopyChildrenTo(List<Transform> destination)
     {
         lock (_children)
@@ -410,11 +413,11 @@ public class Transform : IDisposable
     /// <returns></returns>
     private PositionAndRotation GetWorldPosition()
     {
-        if (_parentTransform == null)
+        if (!HasParent)
         {
             // Still without a parent after reading it means it was a world position
             var own = _localPosRot;
-            if (_parentTransform == null)
+            if (!HasParent)
                 return own;
         }
 

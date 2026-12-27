@@ -102,7 +102,7 @@ public partial class WorldInstance(WorldTemplate template, uint channelId, bool 
     /// <summary>
     /// ArcheageZones-style <c>npc_spawners.g</c> population (queue at load, no player-radius spawn).
     /// </summary>
-    public ZoneNpcSpawnOrchestrator? ZoneNpcSpawn { get; set; }
+    public ZoneNpcSpawnOrchestrator ZoneNpcSpawn { get; set; }
     /// <summary>
     /// Manager that handles vehicle spawns for this instance
     /// </summary>

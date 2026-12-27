@@ -47,7 +47,7 @@ public sealed class ZoneAiPathIndex
 
     public int Count => _paths.Count;
 
-    public ZoneDesignerPath? Get(string name) => _paths.GetValueOrDefault(name);
+    public ZoneDesignerPath Get(string name) => _paths.GetValueOrDefault(name);
 
     public static string EditorNpcXmlPath(string worldName, uint zoneKey) =>
         Path.Combine(FileManager.AppPath, "Data", "Worlds", worldName, "level_design", "zone",
@@ -74,7 +74,7 @@ public sealed class ZoneAiPathIndex
         return !string.IsNullOrWhiteSpace(text);
     }
 
-    public static ZoneAiPathIndex Load(string worldName, uint zoneKey, IReadOnlySet<string>? wanted = null)
+    public static ZoneAiPathIndex Load(string worldName, uint zoneKey, IReadOnlySet<string> wanted = null)
     {
         if (!TryReadXml(worldName, zoneKey, out var xml, out var source))
             return Empty;
@@ -94,7 +94,7 @@ public sealed class ZoneAiPathIndex
         }
     }
 
-    public static ZoneAiPathIndex Parse(System.IO.Stream xml, IReadOnlySet<string>? wanted = null)
+    public static ZoneAiPathIndex Parse(System.IO.Stream xml, IReadOnlySet<string> wanted = null)
     {
         var list = new List<ZoneDesignerPath>();
         using var reader = XmlReader.Create(xml, new XmlReaderSettings
@@ -129,7 +129,7 @@ public sealed class ZoneAiPathIndex
         return new ZoneAiPathIndex(list);
     }
 
-    private static Vector3 ParseVec(string? s)
+    private static Vector3 ParseVec(string s)
     {
         var parts = (s ?? "").Split(',');
         float F(int i) => i < parts.Length && float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0f;

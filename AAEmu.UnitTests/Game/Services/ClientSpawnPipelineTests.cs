@@ -13,7 +13,6 @@ public class ClientSpawnPipelineTests
     {
         if (!ClientNpcSpawnerLoader.Enabled)
         {
-            await Assert.That(true).IsTrue();
             return;
         }
 

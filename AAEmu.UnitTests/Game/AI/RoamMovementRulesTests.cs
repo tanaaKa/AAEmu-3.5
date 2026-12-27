@@ -22,14 +22,17 @@ public sealed class RoamMovementRulesTests
     [Test]
     public async Task RoamTargetAttempts_MatchesZones()
     {
-        await Assert.That(RoamMovementRules.RoamTargetAttempts).IsEqualTo(4);
+        var roamTargetAttempts = RoamMovementRules.RoamTargetAttempts;
+        await Assert.That(roamTargetAttempts).IsEqualTo(4);
     }
 
     [Test]
     public async Task RoamArrivalThresholds_AreBelowPatrolLegAccuracy()
     {
-        await Assert.That(RoamMovementRules.RoamWaypointArrivalMetres).IsLessThan(PathFollowRules.PatrolWaypointArrivalMetres);
-        await Assert.That(RoamMovementRules.RoamGoalArrivalMetres).IsLessThanOrEqualTo(PathFollowRules.PatrolWaypointArrivalMetres);
+        var roamWaypointArrivalMetres = RoamMovementRules.RoamWaypointArrivalMetres;
+        await Assert.That(roamWaypointArrivalMetres).IsLessThan(PathFollowRules.PatrolWaypointArrivalMetres);
+        var roamGoalArrivalMetres = RoamMovementRules.RoamGoalArrivalMetres;
+        await Assert.That(roamGoalArrivalMetres).IsLessThanOrEqualTo(PathFollowRules.PatrolWaypointArrivalMetres);
     }
 
     [Test]

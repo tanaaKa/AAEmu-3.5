@@ -90,7 +90,7 @@ public class NpcGroundResolverTests
 
     private sealed class WaitingFiles(Dictionary<string, byte[]> files, ManualResetEventSlim gate) : IGeometryFileSource
     {
-        public byte[]? TryReadBytes(string path) { gate.Wait(TimeSpan.FromSeconds(10)); return files.GetValueOrDefault(path); }
+        public byte[] TryReadBytes(string path) { gate.Wait(TimeSpan.FromSeconds(10)); return files.GetValueOrDefault(path); }
     }
     [Test]
     public async Task BrushOrTerrain_WhenTerrainIsFarBelow_UsesNearbyNavigationFloor()
@@ -199,7 +199,7 @@ public class NpcGroundResolverTests
     }
     private sealed class MemoryFiles(Dictionary<string, byte[]> files) : IGeometryFileSource
     {
-        public byte[]? TryReadBytes(string path) => files.GetValueOrDefault(path);
+        public byte[] TryReadBytes(string path) => files.GetValueOrDefault(path);
     }
 
     private const string CellObjectDat = "game/worlds/main_world/cells/000_000/client/object.dat";

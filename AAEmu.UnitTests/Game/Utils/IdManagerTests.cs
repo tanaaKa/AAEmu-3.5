@@ -5,7 +5,7 @@ namespace AAEmu.UnitTests.Game.Utils;
 
 public class IdManagerTests
 {
-    private class FilledIdManager(params uint[] used) : IdManager("Test", 1, 1000, new[,] { { "", "" } }, [])
+    private sealed class FilledIdManager(params uint[] used) : IdManager("Test", 1, 1000, new[,] { { "", "" } }, [])
     {
         protected override uint[] ExtractUsedObjectIdTable() => used;
 

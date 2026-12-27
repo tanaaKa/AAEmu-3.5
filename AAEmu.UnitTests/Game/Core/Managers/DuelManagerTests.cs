@@ -156,8 +156,8 @@ public class DuelManagerTests
                 check.Execute();
                 if (!defeated)
                 {
-                    await Assert.That(winner.Events.Count).IsZero();
-                    await Assert.That(loser.Events.Count).IsZero();
+                    await Assert.That(winner.Seen.Count).IsZero();
+                    await Assert.That(loser.Seen.Count).IsZero();
                     await Assert.That(winner.IsInDuel).IsTrue();
                     await Assert.That(loser.IsInDuel).IsTrue();
                     return;
@@ -174,8 +174,8 @@ public class DuelManagerTests
             {
                 var won = $"buff:3879:{winner.Id}:{winner.ObjId},state:{winner.ObjId}";
                 var lost = $"buff:3880:{loser.Id}:{loser.ObjId},state:{loser.ObjId}";
-                await Assert.That(string.Join(',', winner.Events)).IsEqualTo($"{won},{result},{lost}");
-                await Assert.That(string.Join(',', loser.Events)).IsEqualTo($"{won},{lost},{result}");
+                await Assert.That(string.Join(',', winner.Seen)).IsEqualTo($"{won},{result},{lost}");
+                await Assert.That(string.Join(',', loser.Seen)).IsEqualTo($"{won},{lost},{result}");
                 await Assert.That(winner.Buffs.CheckBuff(3879)).IsTrue();
                 await Assert.That(loser.Buffs.CheckBuff(3880)).IsTrue();
                 await Assert.That(tasks.GetQueueCount()).IsEqualTo(2);
@@ -183,8 +183,8 @@ public class DuelManagerTests
             else
             {
                 var ordinary = $"state:{challenger.ObjId},state:{challenged.ObjId},{result}";
-                await Assert.That(string.Join(',', winner.Events)).IsEqualTo(ordinary);
-                await Assert.That(string.Join(',', loser.Events)).IsEqualTo(ordinary);
+                await Assert.That(string.Join(',', winner.Seen)).IsEqualTo(ordinary);
+                await Assert.That(string.Join(',', loser.Seen)).IsEqualTo(ordinary);
                 await Assert.That(tasks.GetQueueCount()).IsZero();
             }
             await Assert.That(duels.IsEmpty).IsTrue();
@@ -221,7 +221,7 @@ public class DuelManagerTests
     private sealed class DuelParticipant() : Character(null)
     {
         internal DuelParticipant Opponent { get; set; }
-        internal List<string> Events { get; } = [];
+        internal List<string> Seen { get; } = [];
 
         public override void BroadcastPacket(GamePacket packet, bool self)
         {
@@ -237,16 +237,16 @@ public class DuelManagerTests
             switch (BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(2)))
             {
                 case 0x193:
-                    Events.Add($"state:{stream.ReadBc()}");
+                    Seen.Add($"state:{stream.ReadBc()}");
                     break;
                 case 0x22A:
-                    Events.Add($"result:{stream.ReadUInt32()}:{stream.ReadUInt32()}:{payload[^1]}");
+                    Seen.Add($"result:{stream.ReadUInt32()}:{stream.ReadUInt32()}:{payload[^1]}");
                     break;
                 case 0x1EE:
                     stream.Pos = 19;
                     var buff = stream.ReadUInt32();
                     stream.Pos = 8;
-                    Events.Add($"buff:{buff}:{stream.ReadUInt32()}:{stream.ReadBc()}");
+                    Seen.Add($"buff:{buff}:{stream.ReadUInt32()}:{stream.ReadBc()}");
                     break;
             }
         }

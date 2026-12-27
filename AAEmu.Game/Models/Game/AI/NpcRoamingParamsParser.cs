@@ -9,7 +9,7 @@ public static partial class NpcRoamingParamsParser
     [GeneratedRegex(@"(?m)^\s*(roamingMinDist|roamingMaxDist)\s*=\s*([-+]?\d+(?:\.\d+)?)", RegexOptions.Compiled)]
     private static partial Regex RoamingDistanceRegex();
 
-    public static (float? Min, float? Max) Parse(string? lua)
+    public static (float? Min, float? Max) Parse(string lua)
     {
         if (string.IsNullOrWhiteSpace(lua))
             return (null, null);

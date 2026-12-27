@@ -17,7 +17,7 @@ public sealed class WorldManagerNavHeightTests
         }
 
         var height = provider.Invoke();
-        var unusable = height is not > 0 or float.NaN;
+        var unusable = height is not > 0;
         await Assert.That(unusable).IsTrue();
     }
 }

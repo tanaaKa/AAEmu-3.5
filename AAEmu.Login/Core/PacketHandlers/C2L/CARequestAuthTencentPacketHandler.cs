@@ -13,7 +13,7 @@ public class CARequestAuthTencentPacketHandler(IKoreaAuthFlowFactory authFlowFac
     public Task Execute(CARequestAuthTencentPacket packet, ILoginSession session,
         CancellationToken cancellationToken)
     {
-        var flow = authFlowFactory.Create(packet.Account!, session.Connection.Ip);
+        var flow = authFlowFactory.Create(packet.Account!);
         return session.AuthenticateAsync(flow, cancellationToken);
     }
 }

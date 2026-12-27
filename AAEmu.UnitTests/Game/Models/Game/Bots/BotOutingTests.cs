@@ -31,8 +31,8 @@ public class BotOutingTests
     /// <summary>A task that remembers for whom it was made</summary>
     private sealed class FakeTask(Bot leader, int size) : BotOutingTask(leader, size)
     {
-        public Bot Leader => leader;
-        public int Size => size;
+        public Bot Leader => Bot;
+        public int Size { get; } = size;
         public override string Status => "testing";
 
         public override bool Update(Character character, DateTime now) => false;
@@ -130,7 +130,7 @@ public class BotOutingTests
         await Assert.That(outing.IsGo(s_start)).IsNull();
         outing.Arrived(bots[0]);
         outing.Arrived(bots[2]);
-        await Assert.That(outing.IsGo(s_start)).IsEqualTo(true);
+        await Assert.That(outing.IsGo(s_start)).IsTrue();
 
         var (others, task) = outing.Start(s_start);
         await Assert.That(outing.Stage).IsEqualTo(BotOutingStage.Underway);
@@ -148,7 +148,7 @@ public class BotOutingTests
         outing.Arrived(bots[1]);
         outing.Arrived(bots[2]);
 
-        await Assert.That(outing.IsGo(s_start.AddMinutes(11))).IsEqualTo(true);
+        await Assert.That(outing.IsGo(s_start.AddMinutes(11))).IsTrue();
         await Assert.That(outing.Leader).IsNotSameReferenceAs(bots[0]);
 
         var (others, _) = outing.Start(s_start);
@@ -163,7 +163,7 @@ public class BotOutingTests
         var outing = Outing(bots, 2);
         outing.Arrived(bots[0]);
 
-        await Assert.That(outing.IsGo(s_start.AddMinutes(11))).IsEqualTo(false);
+        await Assert.That(outing.IsGo(s_start.AddMinutes(11))).IsFalse();
         await Assert.That(outing.Stage).IsEqualTo(BotOutingStage.Over);
         await Assert.That(outing.Result).IsEqualTo("not enough came");
     }

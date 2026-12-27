@@ -212,7 +212,7 @@ public sealed class NavPlanner : INavPlanner
     /// Which waypoints stand on a structure's grid (<see cref="NavPath.OnStructure"/>): the structure waypoints the
     /// route passes through, and the start and the goal when they were found on one. Null when none does.
     /// </summary>
-    private static IReadOnlyList<bool> OnStructure(IReadOnlyList<Vector3> waypoints, IReadOnlySet<Vector3> anchors,
+    private static bool[] OnStructure(List<Vector3> waypoints, IReadOnlySet<Vector3> anchors,
         bool startOnStructure, bool goalOnStructure)
     {
         var flags = new bool[waypoints.Count];

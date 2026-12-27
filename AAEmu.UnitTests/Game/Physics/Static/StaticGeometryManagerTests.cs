@@ -87,9 +87,9 @@ public class StaticGeometryManagerTests
         await Assert.That(manager.CachedZones).IsEqualTo(1);
     }
 
-    private sealed class MemoryFiles(Dictionary<string, byte[]> files, ManualResetEventSlim? gate = null) : IGeometryFileSource
+    private sealed class MemoryFiles(Dictionary<string, byte[]> files, ManualResetEventSlim gate = null) : IGeometryFileSource
     {
-        public byte[]? TryReadBytes(string path)
+        public byte[] TryReadBytes(string path)
         {
             // Замок держит чтение, пока тест не отпустит сборку зоны.
             gate?.Wait(TimeSpan.FromSeconds(10));
@@ -500,21 +500,21 @@ public class StaticGeometryManagerTests
 
         public int Reads => Volatile.Read(ref _reads);
 
-        public byte[]? TryReadBytes(string path)
+        public byte[] TryReadBytes(string path)
         {
             Interlocked.Increment(ref _reads);
             throw new IOException("Synthetic geometry read failure.");
         }
     }
 
-    private sealed class BlockingFiles(ManualResetEventSlim gate, ManualResetEventSlim entered, string? blockedPathPart = null) : IGeometryFileSource
+    private sealed class BlockingFiles(ManualResetEventSlim gate, ManualResetEventSlim entered, string blockedPathPart = null) : IGeometryFileSource
     {
         private int _readers;
         private int _maximumReaders;
 
         public int MaximumReaders => Volatile.Read(ref _maximumReaders);
 
-        public byte[]? TryReadBytes(string path)
+        public byte[] TryReadBytes(string path)
         {
             if (blockedPathPart != null && !path.Contains(blockedPathPart, StringComparison.Ordinal))
                 return null;

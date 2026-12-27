@@ -70,7 +70,6 @@ public class BotErrands(Bot bot)
     private const int MusicChatPercent = 30;
 
     private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(20);
-    private static readonly object s_emoteLock = new();
     private static List<uint> s_emotes;
 
     private static int s_started;
@@ -580,13 +579,9 @@ public class BotErrands(Bot bot)
             ? chosen.ToList()
             : ExpressTextManager.Instance.GetAnimatedExpressIds();
 
-        lock (s_emoteLock)
-        {
-            if (s_emotes != null)
-                return s_emotes;
-
-            s_emotes = found;
-        }
+        // Several bots can get here at once, the first list stays
+        if (Interlocked.CompareExchange(ref s_emotes, found, null) is { } known)
+            return known;
 
         Logger.Info($"Bot town idling: {found.Count} emotes to choose from"
                     + (Config.TownIdleEmoteIds is { Count: > 0 } ? " (from Bots.TownIdleEmoteIds)" : " (every emote with an animation)"));

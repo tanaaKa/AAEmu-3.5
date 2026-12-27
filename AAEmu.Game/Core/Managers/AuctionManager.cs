@@ -743,10 +743,10 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
             return;
         }
 
-        player?.Inventory.AuctionAttachments.AddOrMoveExistingItem(ItemTaskType.Auction, item);
+        player.Inventory.AuctionAttachments.AddOrMoveExistingItem(ItemTaskType.Auction, item);
 
         AddAuctionLot(lot);
-        player?.SendPacket(new SCAuctionPostedPacket(lot));
+        player.SendPacket(new SCAuctionPostedPacket(lot));
     }
 
     private class LanguageDetector

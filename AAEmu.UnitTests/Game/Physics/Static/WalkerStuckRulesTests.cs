@@ -8,7 +8,9 @@ public sealed class WalkerStuckRulesTests
     [Test]
     public async Task StuckTiming_MatchesZoneNative_Traces()
     {
-        await Assert.That(WalkerCollision.StuckEndMs).IsEqualTo(1_200);
-        await Assert.That(WalkerCollision.StuckSpeed).IsEqualTo(0.15f);
+        var stuckEndMs = WalkerCollision.StuckEndMs;
+        await Assert.That(stuckEndMs).IsEqualTo(1_200);
+        var stuckSpeed = WalkerCollision.StuckSpeed;
+        await Assert.That(stuckSpeed).IsEqualTo(0.15f);
     }
 }

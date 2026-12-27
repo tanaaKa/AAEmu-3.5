@@ -116,7 +116,7 @@ public class StreamProtocolHandler : BaseProtocolHandler
                         }
                         else
                         {
-                            var packet = (StreamPacket)Activator.CreateInstance(classType);
+                            var packet = (StreamPacket)Activator.CreateInstance(classType)!;
                             packet.Connection = connection;
                             packet.Decode(frame);
                         }

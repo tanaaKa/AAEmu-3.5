@@ -216,8 +216,8 @@ public class GameProtocolHandler : BaseProtocolHandler
                         }
                         else
                         {
-                            var packet = (GamePacket)Activator.CreateInstance(classType);
-                            packet!.Level = level;
+                            var packet = (GamePacket)Activator.CreateInstance(classType)!;
+                            packet.Level = level;
                             packet.Connection = connection;
                             packet.Decode(stream2);
                         }

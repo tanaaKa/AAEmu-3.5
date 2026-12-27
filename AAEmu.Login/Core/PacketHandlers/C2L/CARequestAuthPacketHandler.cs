@@ -13,7 +13,7 @@ public class CARequestAuthPacketHandler(IKoreaAuthFlowFactory authFlowFactory)
     public async Task Execute(CARequestAuthPacket packet, ILoginSession session,
         CancellationToken cancellationToken)
     {
-        var flow = authFlowFactory.Create(packet.Account!, session.Connection.Ip);
+        var flow = authFlowFactory.Create(packet.Account!);
         await session.AuthenticateAsync(flow, cancellationToken);
     }
 }

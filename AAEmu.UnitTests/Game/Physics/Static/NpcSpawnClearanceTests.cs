@@ -7,6 +7,7 @@ public sealed class NpcSpawnClearanceTests
     [Test]
     public async Task ClearanceMetres_MatchesZonesTerrainFloor()
     {
-        await Assert.That(NpcGroundResolver.ClearanceMetres).IsEqualTo(0.4f);
+        var clearanceMetres = NpcGroundResolver.ClearanceMetres;
+        await Assert.That(clearanceMetres).IsEqualTo(0.4f);
     }
 }

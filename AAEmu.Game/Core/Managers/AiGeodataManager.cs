@@ -18,7 +18,7 @@ namespace AAEmu.Game.Core.Managers;
 public class AiGeoDataManager(WorldTemplate worldTemplate)
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
-    private NavMeshGround? _triangleNav;
+    private NavMeshGround _triangleNav;
     private NavMeshGround TriangleNav => _triangleNav ??= new NavMeshGround(worldTemplate);
 
     public List<LinkDescriptor> GetAvailablePoints(NodeDescriptor point)

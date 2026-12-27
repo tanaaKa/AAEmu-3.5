@@ -18,7 +18,7 @@ public static class PathFollowRules
         Environment.GetEnvironmentVariable("AAEMU_LEGACY_DISK_PATH") == "1";
 
     /// <summary>Open-world <c>AIPath_*</c> uses <c>AiPathHandler</c> only; legacy names mirror into <see cref="AAEmu.Game.Models.Game.Units.Route.Simulation"/> for GM/quest.</summary>
-    public static bool ShouldMirrorPathInSimulation(string? pathName)
+    public static bool ShouldMirrorPathInSimulation(string pathName)
     {
         if (string.IsNullOrWhiteSpace(pathName))
             return false;

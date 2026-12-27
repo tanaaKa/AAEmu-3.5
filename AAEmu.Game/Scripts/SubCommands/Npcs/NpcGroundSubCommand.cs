@@ -43,6 +43,7 @@ public class NpcGroundSubCommand : SubCommandBase
 
         if (npc != null)
         {
+            var spawnerId = npc.Spawner?.SpawnerId;
             var aiState = "no Ai";
             var pathState = "path=n/a";
             if (npc.Ai is { } ai)
@@ -79,16 +80,9 @@ public class NpcGroundSubCommand : SubCommandBase
                 not null => "pipeline=npc_spawns.json",
                 _ => "pipeline=unknown"
             };
-            var runtimeSpawn = npc.Spawner switch
-            {
-                { ZonePopulationManaged: true } => "runtime=ZoneNpcSpawnOrchestrator",
-                not null when ZoneNpcSpawnRules.AuthoritativeFromClientG
-                    && npc.Spawner.HasDesignerPlacementFrame => "runtime=legacy-radius",
-                not null => "runtime=legacy-radius",
-                _ => "runtime=unknown"
-            };
+            var runtimeSpawn = DescribeRuntimeSpawn(npc.Spawner);
             SendMessage(messageOutput,
-                $"NPC objId={npc.ObjId} template={npc.TemplateId} zone={zoneId} spawnerId={npc.Spawner?.SpawnerId} {spawnData} {pipeline} {runtimeSpawn} {aiState} {pathState} Z={referenceZ:F3} worldStream={npc.WorldStreamPosition?.Z.ToString("F3") ?? "none"} unseenFloor={npc.UnseenFloorZ?.ToString("F3") ?? "none"} walkerClip={npc.AppliesWalkerCollision()} blocked={npc.LastWalkerStepBlocked} step={npc.LastWalkerStepMeters:F3}m stuck={npc.IsWalkerStuck()} chase={npc.Ai?.CombatApproachMoving == true} patrol={npc.IsInPatrol} returnRouted={npc.ReturningOnPlannedRoute}");
+                $"NPC objId={npc.ObjId} template={npc.TemplateId} zone={zoneId} spawnerId={spawnerId} {spawnData} {pipeline} {runtimeSpawn} {aiState} {pathState} Z={referenceZ:F3} worldStream={npc.WorldStreamPosition?.Z.ToString("F3") ?? "none"} unseenFloor={npc.UnseenFloorZ?.ToString("F3") ?? "none"} walkerClip={npc.AppliesWalkerCollision()} blocked={npc.LastWalkerStepBlocked} step={npc.LastWalkerStepMeters:F3}m stuck={npc.IsWalkerStuck()} chase={npc.Ai?.CombatApproachMoving == true} patrol={npc.IsInPatrol} returnRouted={npc.ReturningOnPlannedRoute}");
         }
 
         var world = WorldManager.Instance;
@@ -102,7 +96,7 @@ public class NpcGroundSubCommand : SubCommandBase
             return;
         }
 
-        Func<float?>? navHeight = null;
+        Func<float?> navHeight = null;
         if (npc?.ParentWorld?.Template?.GeoData is { } geo)
         {
             navHeight = () =>
@@ -148,5 +142,15 @@ public class NpcGroundSubCommand : SubCommandBase
             : layered;
         SendMessage(messageOutput,
             $"navNear={navNearText}, triGround={triGroundText}, meshWalkable={walkableText}, structureFloor={structureText}, layered={layered:F3}, referenceHeight={referenceHeight:F3}, staticZoneReady={zoneReady}");
+    }
+
+    private static string DescribeRuntimeSpawn(NpcSpawner spawner)
+    {
+        return spawner switch
+        {
+            null => "runtime=unknown",
+            { ZonePopulationManaged: true } => "runtime=ZoneNpcSpawnOrchestrator",
+            _ => "runtime=legacy-radius"
+        };
     }
 }

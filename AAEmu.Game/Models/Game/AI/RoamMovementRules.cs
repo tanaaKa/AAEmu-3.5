@@ -78,7 +78,7 @@ public static class RoamMovementRules
     }
 
     /// <summary>Отсекает roam-цели вне проходимого треугольника (Zones mesh probe).</summary>
-    public static bool IsMeshWalkable(WorldTemplate? template, float x, float y)
+    public static bool IsMeshWalkable(WorldTemplate template, float x, float y)
     {
         if (!NavMeshGround.IsEnabled || template == null)
             return true;

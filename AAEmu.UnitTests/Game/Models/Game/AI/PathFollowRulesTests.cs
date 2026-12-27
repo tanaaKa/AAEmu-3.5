@@ -31,7 +31,8 @@ public class PathFollowRulesTests
     [Test]
     public async Task PatrolWaypointArrival_TighterThanSimulationCheckpointAdvance()
     {
-        await Assert.That(PathFollowRules.PatrolWaypointArrivalMetres).IsLessThan(PathFollowRules.FollowPathEndAccuracy);
+        var patrolWaypointArrivalMetres = PathFollowRules.PatrolWaypointArrivalMetres;
+        await Assert.That(patrolWaypointArrivalMetres).IsLessThan(PathFollowRules.FollowPathEndAccuracy);
     }
 
     [Test]

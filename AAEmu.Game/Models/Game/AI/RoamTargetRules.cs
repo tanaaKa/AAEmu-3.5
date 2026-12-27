@@ -32,7 +32,7 @@ public static class RoamTargetRules
     public static (float Min, float Max) ResolveRange(NpcAi ai) =>
         ResolveRange(ai.Owner?.Template);
 
-    public static (float Min, float Max) ResolveRange(NpcTemplate? template)
+    public static (float Min, float Max) ResolveRange(NpcTemplate template)
     {
         if (template is { NpcAiParamId: > 0 })
         {

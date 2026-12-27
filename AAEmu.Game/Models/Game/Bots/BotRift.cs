@@ -149,7 +149,7 @@ public sealed class BotRiftFight(Bot bot, TowerDefSite site, BotHuntPlace goal, 
                 {
                     Result = "lost";
                     Interlocked.Increment(ref s_lost);
-                    Logger.Info($"Bot {bot.Name} gives {site.Title} up in wave {_rift.WaveIndex + 1}");
+                    Logger.Info($"Bot {Bot.Name} gives {site.Title} up in wave {_rift.WaveIndex + 1}");
                 }
 
                 if (Result == null)
@@ -210,11 +210,11 @@ public sealed class BotRiftFight(Bot bot, TowerDefSite site, BotHuntPlace goal, 
         _isReady = IsPartyReady(character, now, default);
         if (!_isReady)
         {
-            bot.Mover.Stop();
+            Bot.Mover.Stop();
             return;
         }
 
-        if (!bot.Mover.IsIdle)
+        if (!Bot.Mover.IsIdle)
             return;
 
         // Towards the nearest monster, or to where the next ones come down
@@ -222,9 +222,9 @@ public sealed class BotRiftFight(Bot bot, TowerDefSite site, BotHuntPlace goal, 
         var next = _rift.Monsters.Where(npc => !npc.IsDead && BotDungeonRules.Flat(npc.Transform.World.Position, goal.Place) <= PlaceRange)
             .Select(npc => npc.Transform.World.Position).OrderBy(position => (position - place).LengthSquared()).Cast<Vector3?>().FirstOrDefault();
         if (next.HasValue)
-            bot.Mover.Goto(next.Value);
+            Bot.Mover.Goto(next.Value);
         else if (BotDungeonRules.Flat(place, goal.Place) > ThereRange)
-            bot.Mover.Goto(goal.Place);
+            Bot.Mover.Goto(goal.Place);
     }
 }
 

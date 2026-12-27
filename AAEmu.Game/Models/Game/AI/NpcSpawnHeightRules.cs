@@ -56,6 +56,6 @@ public static class NpcSpawnHeightRules
         return NpcGroundResolver.GroundRestOffsetMetres + 1f;
     }
 
-    private static Func<float?>? BuildNavHeight(WorldTemplate template, float x, float y, float reference) =>
+    private static Func<float?> BuildNavHeight(WorldTemplate template, float x, float y, float reference) =>
         WorldManager.NavHeightForSpawn(template, x, y, reference);
 }

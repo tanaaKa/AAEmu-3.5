@@ -14,7 +14,7 @@ public class CollisionAssetCacheTests
 {
     private sealed class MemoryFiles(Dictionary<string, byte[]> files) : IGeometryFileSource
     {
-        public byte[]? TryReadBytes(string path) => files.GetValueOrDefault(path);
+        public byte[] TryReadBytes(string path) => files.GetValueOrDefault(path);
     }
 
     [Test]

@@ -220,7 +220,7 @@ public class PhysicsMigrationTests
         Value = mass
     });
 
-    private static IDisposable AttachCharacter(Character character, Transform parent, bool sticky = false)
+    private static CharacterAttachment AttachCharacter(Character character, Transform parent, bool sticky = false)
     {
         SetCharacterParent(character, parent, sticky);
         return new CharacterAttachment(character, sticky);

@@ -16,7 +16,7 @@ public sealed class TowerDefEvent(TowerDefSite site, DateTime startedAt)
     private DateTime _waveAt = startedAt;
 
     public TowerDefSite Site => site;
-    public DateTime StartedAt => startedAt;
+    public DateTime StartedAt { get; } = startedAt;
 
     /// <summary>The npcs that show the portal</summary>
     public List<Npc> Centres { get; } = [];
@@ -57,7 +57,7 @@ public sealed class TowerDefEvent(TowerDefSite site, DateTime startedAt)
         {
             if (IsOver)
                 return false;
-            if ((now - startedAt).TotalSeconds >= site.MaxSeconds)
+            if ((now - StartedAt).TotalSeconds >= site.MaxSeconds)
             {
                 IsOver = true;
                 return true;

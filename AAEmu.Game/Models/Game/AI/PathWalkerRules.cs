@@ -104,7 +104,7 @@ public static class PathWalkerRules
     }
 
     /// <summary>Designer json row is dropped when <paramref name="clientZonesWithSpawnerFile"/> contains the path zone key.</summary>
-    public static bool JsonPatrolSupersededByClient(string? followPath, IReadOnlyCollection<uint> clientZonesWithSpawnerFile,
+    public static bool JsonPatrolSupersededByClient(string followPath, IReadOnlyCollection<uint> clientZonesWithSpawnerFile,
         bool clientSpawnEnabled)
     {
         if (!clientSpawnEnabled || string.IsNullOrWhiteSpace(followPath))

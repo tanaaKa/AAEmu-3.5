@@ -14,7 +14,8 @@ public class FamilyRulesTests
     [Test]
     public async Task HasRoom_EightMembers_IsFalse()
     {
-        await Assert.That(Family.MaxMembers).IsEqualTo(8);
+        var maxMembers = Family.MaxMembers;
+        await Assert.That(maxMembers).IsEqualTo(8);
         await Assert.That(FamilyRules.HasRoom(Family.MaxMembers)).IsFalse();
         await Assert.That(FamilyRules.HasRoom(Family.MaxMembers + 1)).IsFalse();
     }

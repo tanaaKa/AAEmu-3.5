@@ -869,8 +869,9 @@ public partial class Buffs : IBuffs
             foreach (var buff in _effects)
             {
                 if (buff is not { Passive: false, AuraSource: null, IsCrowdGrant: false, WorldEffectsDetached: false,
-                        Template: { Kind: BuffKind.Good, System: false, Exempt: false } template } ||
-                    template is { AuraRadius: > 0, AuraSlaveBuffId: > 0 } || !buff.TryBeginDispel())
+                        Template: { Kind: BuffKind.Good, System: false, Exempt: false } template })
+                    continue;
+                if ((template.AuraRadius > 0 && template.AuraSlaveBuffId > 0) || !buff.TryBeginDispel())
                     continue;
 
                 consumed = buff;

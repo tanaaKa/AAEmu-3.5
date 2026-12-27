@@ -92,7 +92,7 @@ public sealed class BotBossHunt(Bot bot, BotBoss boss, int partySize) : BotOutin
                     IsSuccess = true;
                     boss.AbsentUntil = now + boss.Respawn;
                     Interlocked.Increment(ref s_killed);
-                    Logger.Info($"Bot {bot.Name} and {bot.Party.Members(character).Count} others killed {boss.Name}, {_deaths} deaths of the leader");
+                    Logger.Info($"Bot {Bot.Name} and {Bot.Party.Members(character).Count} others killed {boss.Name}, {_deaths} deaths of the leader");
                     StopTravel();
                     Go(Phase.Looting, now);
                     return true;
@@ -157,7 +157,7 @@ public sealed class BotBossHunt(Bot bot, BotBoss boss, int partySize) : BotOutin
         _isReady = IsPartyReady(character, now, default);
         if (!_isReady)
         {
-            bot.Mover.Stop();
+            Bot.Mover.Stop();
             return;
         }
 
@@ -170,15 +170,15 @@ public sealed class BotBossHunt(Bot bot, BotBoss boss, int partySize) : BotOutin
         if (_npc is { IsDead: false } target && target.ObjId != 0)
         {
             _thereAt = default;
-            if (bot.Mover.IsIdle)
-                bot.Mover.Goto(target.Transform.World.Position);
+            if (Bot.Mover.IsIdle)
+                Bot.Mover.Goto(target.Transform.World.Position);
             return;
         }
 
         if (BotDungeonRules.Flat(place, boss.Place) > ThereRange)
         {
-            if (bot.Mover.IsIdle)
-                bot.Mover.Goto(boss.Place);
+            if (Bot.Mover.IsIdle)
+                Bot.Mover.Goto(boss.Place);
             return;
         }
 

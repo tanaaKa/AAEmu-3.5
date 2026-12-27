@@ -53,7 +53,7 @@ public static class AiUtils
                     continue;
             }
 
-            List<Vector3>? path = null;
+            List<Vector3> path = null;
             if (RoamMovementRules.Enabled && ai.Owner.ParentWorld is { } world
                 && (geo != null || NavMeshGround.IsEnabled))
             {

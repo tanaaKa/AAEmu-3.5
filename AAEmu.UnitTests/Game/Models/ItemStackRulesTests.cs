@@ -5,7 +5,7 @@ namespace AAEmu.UnitTests.Game.Models;
 
 public class ItemStackRulesTests
 {
-    private static Item MakeItem(uint templateId = 1, byte grade = 0, int count = 1)
+    private static ItemMock MakeItem(uint templateId = 1, byte grade = 0, int count = 1)
     {
         var item = new ItemMock(1, count);
         item.TemplateId = templateId;

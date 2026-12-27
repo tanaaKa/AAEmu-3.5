@@ -53,6 +53,9 @@ public abstract class BotOutingTask(Bot bot, int partySize)
     private DateTime _nextTrip;
     private DateTime _waitSince;
 
+    /// <summary>The bot that leads the party</summary>
+    protected Bot Bot { get; } = bot;
+
     /// <summary>What the leader is doing, in a few words</summary>
     public abstract string Status { get; }
 
@@ -116,7 +119,7 @@ public abstract class BotOutingTask(Bot bot, int partySize)
     protected bool IsPartyReady(Character character, DateTime now, DateTime joinBy)
     {
         var place = character.Transform.World.Position;
-        var members = bot.Party.Members(character).FindAll(BotManager.IsBot);
+        var members = Bot.Party.Members(character).FindAll(BotManager.IsBot);
         var isReady = IsRested(character) && members.TrueForAll(member => !member.IsDead && IsRested(member)
             && BotDungeonRules.IsNear(member.Transform.World.Position, place, PartyRange, FloorHeight));
         if (members.Count < partySize - 1 && now < joinBy)

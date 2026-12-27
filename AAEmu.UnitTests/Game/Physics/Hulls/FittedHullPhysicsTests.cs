@@ -479,7 +479,7 @@ public class FittedHullPhysicsTests
 
     private static FittedHullPhysics NewPhysics() => new(_ => null);
 
-    private static FittedHullPhysics Seeded(ZoneCollision? zone = null, float speed = 3f)
+    private static FittedHullPhysics Seeded(ZoneCollision zone = null, float speed = 3f)
     {
         var physics = new FittedHullPhysics(_ => zone);
         Add(physics, 7, 1000f, 1000f, speed, 0f);

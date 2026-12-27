@@ -14,7 +14,7 @@ public static class RoamLeashRules
     public static float LeashLimitMetres(NpcAi ai) =>
         RoamTargetRules.ResolveRange(ai).Max + ReturnHomeBeyondMetres;
 
-    public static float LeashLimitMetres(Npc? npc) =>
+    public static float LeashLimitMetres(Npc npc) =>
         npc?.Ai is { } ai ? LeashLimitMetres(ai) : RoamTargetRules.DefaultRoamingMaxDist + ReturnHomeBeyondMetres;
 
     public static bool IsBeyondLeash(NpcAi ai)

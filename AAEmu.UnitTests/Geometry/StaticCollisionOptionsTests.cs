@@ -6,7 +6,7 @@ public class StaticCollisionOptionsTests
 {
     private static StaticCollisionOptions From(params (string Name, string Value)[] variables)
     {
-        var map = variables.ToDictionary(v => v.Name, v => (string?)v.Value, StringComparer.Ordinal);
+        var map = variables.ToDictionary(v => v.Name, v => v.Value, StringComparer.Ordinal);
         return StaticCollisionOptions.FromEnvironment(name => map.GetValueOrDefault(name));
     }
 

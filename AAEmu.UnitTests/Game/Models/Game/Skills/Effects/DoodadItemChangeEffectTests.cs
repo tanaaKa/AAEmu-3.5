@@ -24,6 +24,7 @@ using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
 using AAEmu.UnitTests.Utils;
+using AAEmu.UnitTests.Utils.Mocks;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Skills.Effects;
 
@@ -218,7 +219,7 @@ public class DoodadItemChangeEffectTests
         _player, new SkillCasterUnit(_player.ObjId), _doodad, new SkillCastDoodadTarget { ObjId = _doodad.ObjId },
         null, new EffectSource(new Skill(template)), null, DateTime.UtcNow);
 
-    private Item Give(uint id, uint template, int count)
+    private ItemMock Give(uint id, uint template, int count)
     {
         var item = InventoryTestUtils.MockItem(id, template);
         item.Count = count;

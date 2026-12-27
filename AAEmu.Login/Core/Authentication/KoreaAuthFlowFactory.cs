@@ -1,4 +1,3 @@
-using System.Net;
 using AAEmu.Login.Core.Controllers;
 using AAEmu.Login.Core.Services.TwoFactor;
 using Microsoft.Extensions.Options;
@@ -16,7 +15,7 @@ public class KoreaAuthFlowFactory(
     IArsService arsService,
     IOptions<KoreaAuthOptions> options) : IKoreaAuthFlowFactory
 {
-    public KoreaAuthFlow Create(string username, IPAddress clientIp) =>
+    public KoreaAuthFlow Create(string username) =>
         new(
             loginController,
             twoFactorService,
@@ -24,6 +23,5 @@ public class KoreaAuthFlowFactory(
             pcCertService,
             arsService,
             options,
-            username,
-            clientIp);
+            username);
 }

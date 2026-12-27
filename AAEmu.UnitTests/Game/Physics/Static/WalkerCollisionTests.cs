@@ -101,7 +101,8 @@ public class WalkerCollisionTests
         await Assert.That(WalkerCollision.Radius(0.1f)).IsEqualTo(WalkerCollision.MinRadiusMetres);
         await Assert.That(WalkerCollision.Radius(0.45f)).IsEqualTo(0.45f);
         await Assert.That(WalkerCollision.Radius(2.5f)).IsEqualTo(WalkerCollision.MaxRadiusMetres);
-        await Assert.That(WalkerCollision.KneeMetres).IsGreaterThan(NpcGroundResolver.StepUpMetres);
+        var kneeMetres = WalkerCollision.KneeMetres;
+        await Assert.That(kneeMetres).IsGreaterThan(NpcGroundResolver.StepUpMetres);
     }
 
     [Test]

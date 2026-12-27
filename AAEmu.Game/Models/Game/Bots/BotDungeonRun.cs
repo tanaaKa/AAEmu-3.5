@@ -150,25 +150,25 @@ public sealed class BotDungeonRun(Bot bot, BotDungeonPlace dungeon, int partySiz
                     _phaseAt = now;
                 if (now - _phaseAt < TimeSpan.FromSeconds(6))
                     return true;
-                bot.Dungeon.Open(character, dungeon.ZoneId, now);
+                Bot.Dungeon.Open(character, dungeon.ZoneId, now);
                 Go(Phase.Opening, now);
                 return true;
 
             case Phase.Opening:
-                if (bot.Dungeon.IsInside)
+                if (Bot.Dungeon.IsInside)
                 {
                     Interlocked.Increment(ref s_runs);
                     Go(Phase.Inside, now);
                     return true;
                 }
 
-                if (bot.Dungeon.IsOpening)
+                if (Bot.Dungeon.IsOpening)
                     return true;
                 Result ??= "could not get in";
                 return false;
 
             case Phase.Inside:
-                if (!bot.Dungeon.IsInside)
+                if (!Bot.Dungeon.IsInside)
                 {
                     Result ??= "was thrown out";
                     return false;
@@ -187,16 +187,16 @@ public sealed class BotDungeonRun(Bot bot, BotDungeonPlace dungeon, int partySiz
                         Interlocked.Increment(ref s_cleared);
                 }
 
-                Logger.Info($"Bot {bot.Name} is done with {dungeon.Name}, {Result}, {Progress}, {_skipped} out of reach, {_deaths} deaths");
-                bot.Mover.Stop();
+                Logger.Info($"Bot {Bot.Name} is done with {dungeon.Name}, {Result}, {Progress}, {_skipped} out of reach, {_deaths} deaths");
+                Bot.Mover.Stop();
                 Go(Phase.Looting, now);
                 return true;
 
             case Phase.Looting:
-                if (now - _phaseAt < TimeSpan.FromSeconds(12) && bot.Dungeon.IsInside)
+                if (now - _phaseAt < TimeSpan.FromSeconds(12) && Bot.Dungeon.IsInside)
                     return true;
-                if (bot.Dungeon.IsInside)
-                    bot.Dungeon.Leave(character);
+                if (Bot.Dungeon.IsInside)
+                    Bot.Dungeon.Leave(character);
                 Go(Phase.Leaving, now);
                 return true;
 
@@ -233,7 +233,7 @@ public sealed class BotDungeonRun(Bot bot, BotDungeonPlace dungeon, int partySiz
         _isReady = IsPartyReady(character, now, _phaseAt + s_waitLimit);
         if (!_isReady)
         {
-            bot.Mover.Stop();
+            Bot.Mover.Stop();
             _movedAt = now;
             return true;
         }
@@ -374,8 +374,8 @@ public sealed class BotDungeonRun(Bot bot, BotDungeonPlace dungeon, int partySiz
             return;
         }
 
-        if (bot.Mover.IsIdle)
-            bot.Mover.Goto(_camp.Place);
+        if (Bot.Mover.IsIdle)
+            Bot.Mover.Goto(_camp.Place);
     }
 
     /// <summary>
@@ -386,16 +386,16 @@ public sealed class BotDungeonRun(Bot bot, BotDungeonPlace dungeon, int partySiz
         var place = character.Transform.World.Position;
         if (!BotDungeonRules.IsNear(place, _edge, 3f, FloorHeight) && !IsStuck(place, now))
         {
-            if (bot.Mover.IsIdle)
-                bot.Mover.Goto(_edge);
+            if (Bot.Mover.IsIdle)
+                Bot.Mover.Goto(_edge);
             return;
         }
 
         var other = _jumpTo.GetValueOrDefault();
         _jumpTo = null;
         _movedAt = now;
-        bot.Mover.Stop();
-        BotManager.Instance.Teleport(bot, other.X, other.Y, other.Z);
+        Bot.Mover.Stop();
+        BotManager.Instance.Teleport(Bot, other.X, other.Y, other.Z);
         Interlocked.Increment(ref s_gaps);
     }
 

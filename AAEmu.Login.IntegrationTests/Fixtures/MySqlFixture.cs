@@ -14,8 +14,7 @@ public class MySqlFixture : IAsyncLifetime
     {
         try
         {
-            _container = new MySqlBuilder()
-                .WithImage("mysql:8.0")
+            _container = new MySqlBuilder("mysql:8.0")
                 .WithDatabase("aaemu_login")
                 .WithUsername("test")
                 .WithPassword("test")
@@ -23,7 +22,7 @@ public class MySqlFixture : IAsyncLifetime
 
             await _container.StartAsync();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             // Docker is not available, tests will be skipped via Skip attribute
             return;

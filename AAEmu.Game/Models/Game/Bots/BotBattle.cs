@@ -524,6 +524,6 @@ public sealed class BotWarRaid(Bot bot, BotBattleSide side, int partySize) : Bot
         var place = character.Transform.World.Position;
         var next = side.NextPlace(place);
         if (BotDungeonRules.Flat(place, next) > ThereRange)
-            bot.Mover.Goto(next);
+            Bot.Mover.Goto(next);
     }
 }

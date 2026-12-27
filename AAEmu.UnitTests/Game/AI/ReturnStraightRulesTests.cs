@@ -7,6 +7,7 @@ public sealed class ReturnStraightRulesTests
     [Test]
     public async Task BlinkMaxClimb_MatchesZonesAreaRules()
     {
-        await Assert.That(ReturnStraightRules.BlinkMaxClimbDegrees).IsEqualTo(45f);
+        var blinkMaxClimbDegrees = ReturnStraightRules.BlinkMaxClimbDegrees;
+        await Assert.That(blinkMaxClimbDegrees).IsEqualTo(45f);
     }
 }

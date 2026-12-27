@@ -7,14 +7,17 @@ public sealed class CombatChaseRulesTests
     [Test]
     public async Task ChaseReplanTiming_MatchesZones()
     {
-        await Assert.That(CombatChaseRules.ChaseReplanMs).IsEqualTo(500);
-        await Assert.That(CombatChaseRules.ChaseReplanMetres).IsEqualTo(1.5f);
+        var chaseReplanMs = CombatChaseRules.ChaseReplanMs;
+        await Assert.That(chaseReplanMs).IsEqualTo(500);
+        var chaseReplanMetres = CombatChaseRules.ChaseReplanMetres;
+        await Assert.That(chaseReplanMetres).IsEqualTo(1.5f);
     }
 
     [Test]
     public async Task ChaseWaypointArrival_AlignsWithReturnRoute()
     {
-        await Assert.That(CombatChaseRules.ChaseWaypointArrivalMetres)
+        var chaseWaypointArrivalMetres = CombatChaseRules.ChaseWaypointArrivalMetres;
+        await Assert.That(chaseWaypointArrivalMetres)
             .IsEqualTo(ReturnMovementRules.ReturnWaypointArrivalMetres);
     }
 }

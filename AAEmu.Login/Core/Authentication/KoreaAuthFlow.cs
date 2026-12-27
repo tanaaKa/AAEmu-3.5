@@ -32,8 +32,7 @@ public class KoreaAuthFlow(
     IPcCertService pcCertService,
     IArsService arsService,
     IOptions<KoreaAuthOptions> options,
-    string username,
-    IPAddress clientIp)
+    string username)
     : IChallengeAuthFlow, IChallenge2AuthFlow, IOtpAuthFlow, ICertAuthFlow, IArsAuthFlow
 {
     private enum State

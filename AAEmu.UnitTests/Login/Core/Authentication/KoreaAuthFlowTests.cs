@@ -42,8 +42,7 @@ public class KoreaAuthFlowTests
             _pcCertService.Object,
             _arsService.Object,
             opts,
-            username,
-            IPAddress.Loopback);
+            username);
     }
 
     /// <summary>

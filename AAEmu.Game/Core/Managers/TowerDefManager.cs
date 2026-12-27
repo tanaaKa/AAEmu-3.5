@@ -42,7 +42,7 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
 
     private readonly object _lock = new();
     private readonly List<TowerDefEvent> _running = [];
-    private IReadOnlyList<TowerDefSite> _sites = [];
+    private List<TowerDefSite> _sites = [];
     private volatile bool _isReady;
     private float _lastHour;
 

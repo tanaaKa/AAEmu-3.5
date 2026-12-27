@@ -980,7 +980,7 @@ public class WorldManager(
     }
 
     /// <summary>Nav height for spawn settling when <see cref="NavMeshGround"/> or geodata is on.</summary>
-    internal static Func<float?>? NavHeightForSpawn(WorldTemplate template, float x, float y, float referenceZ)
+    internal static Func<float?> NavHeightForSpawn(WorldTemplate template, float x, float y, float referenceZ)
     {
         if (NavMeshGround.IsEnabled)
         {

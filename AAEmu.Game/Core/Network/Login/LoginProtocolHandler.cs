@@ -17,7 +17,7 @@ public class LoginProtocolHandler : BaseProtocolHandler
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
     private readonly ConcurrentDictionary<uint, Type> _packets = new();
-    private LoadTask _loadTask;
+    private LoadTask? _loadTask;
 
     public override void OnConnect(ISession session)
     {
@@ -83,7 +83,7 @@ public class LoginProtocolHandler : BaseProtocolHandler
                     }
                     else
                     {
-                        var packet = (LoginPacket)Activator.CreateInstance(classType);
+                        var packet = (LoginPacket)Activator.CreateInstance(classType)!;
                         packet.Connection = connection;
                         packet.Decode(frame);
                     }

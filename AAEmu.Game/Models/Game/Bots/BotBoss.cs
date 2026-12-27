@@ -98,7 +98,7 @@ public static class BotBosses
     /// <summary>Two of the same kind this close together are one place, in meters</summary>
     private const float SamePlace = 60f;
 
-    private static IReadOnlyList<BotBoss> s_bosses = [];
+    private static List<BotBoss> s_bosses = [];
 
     /// <summary>
     /// Every boss that stands on open ground in a zone of the game that players get to

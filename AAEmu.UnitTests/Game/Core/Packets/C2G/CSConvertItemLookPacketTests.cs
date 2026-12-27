@@ -246,7 +246,7 @@ public class CSConvertItemLookPacketTests
         var encryption = new EncryptionManager();
         Install(encryption);
         encryption.Load();
-        _owner.Connection = _connection = new GameConnection(new CapturingSession(() =>
+        var connection = new GameConnection(new CapturingSession(() =>
         {
             if (notified)
                 return;
@@ -255,8 +255,9 @@ public class CSConvertItemLookPacketTests
             committedAtFirstSend = target.ImageItemTemplateId == donor.TemplateId && !_bag.Items.Contains(donor) &&
                                   ItemManager.Instance.GetItemByItemId(donor.Id) == null && powder.Count == 1;
         })) { ActiveChar = _owner };
+        _owner.Connection = connection;
 
-        ReadConvert(target.Id, donor.Id);
+        ReadConvert(target.Id, donor.Id, connection: connection);
 
         await Assert.That(notified).IsTrue();
         await Assert.That(committedAtFirstSend).IsTrue();
@@ -416,13 +417,13 @@ public class CSConvertItemLookPacketTests
         _templates[item.TemplateId] = item.Template;
     }
 
-    private PacketStream ReadConvert(ulong target, ulong donor, uint npcId = 0)
+    private PacketStream ReadConvert(ulong target, ulong donor, uint npcId = 0, GameConnection connection = null)
     {
         // Native CS 0x0DB, two little-endian uint64 values and one three-byte object id.
         var wire = new PacketStream().Write(target).Write(donor)
             .Write((byte)npcId).Write((byte)(npcId >> 8)).Write((byte)(npcId >> 16));
         wire.Rollback();
-        new CSConvertItemLookPacket { Connection = _connection }.Read(wire);
+        new CSConvertItemLookPacket { Connection = connection ?? _connection }.Read(wire);
         return wire;
     }
 
