@@ -107,6 +107,39 @@ public class CharacterQuests(Character owner)
     /// <returns></returns>
     public bool AddQuest(uint questId, bool forcibly = false, QuestAcceptorType questAcceptorType = QuestAcceptorType.Unknown, uint acceptorId = 0)
     {
+        return TryAddQuest(questId, forcibly, questAcceptorType, acceptorId) == QuestStatusFailed.Succssed;
+    }
+
+    /// <summary>
+    /// Starts a quest that the player asked for in the quest window and tells the client when it is refused
+    /// </summary>
+    /// <param name="questId"></param>
+    /// <param name="npcObjId">ObjectId of the NPC, or 0</param>
+    /// <param name="doodadObjId">ObjectId of the Doodad, or 0</param>
+    /// <param name="sphereId">Id of the Sphere, or 0</param>
+    /// <returns></returns>
+    public bool AcceptRequestedQuest(uint questId, uint npcObjId, uint doodadObjId, uint sphereId)
+    {
+        QuestStatusFailed result;
+        if (npcObjId > 0)
+            result = TryAddQuestFromNpc(questId, npcObjId);
+        else if (doodadObjId > 0)
+            result = TryAddQuestFromDoodad(questId, doodadObjId);
+        else if (sphereId > 0)
+            result = TryAddQuest(questId, false, QuestAcceptorType.Sphere, sphereId);
+        else
+            result = TryAddQuest(questId, false, QuestAcceptorType.Unknown, 0);
+
+        if (result == QuestStatusFailed.Succssed)
+            return true;
+
+        Logger.Warn($"Quest {questId} refused for {Owner.Name}, {result}");
+        Owner.SendPacket(new SCQuestContextFailedPacket(questId, result));
+        return false;
+    }
+
+    private QuestStatusFailed TryAddQuest(uint questId, bool forcibly, QuestAcceptorType questAcceptorType, uint acceptorId)
+    {
         if (ActiveQuests.ContainsKey(questId))
         {
             if (forcibly)
@@ -117,7 +150,7 @@ public class CharacterQuests(Character owner)
             else
             {
                 Logger.Info($"Duplicate quest {questId}, not added!");
-                return false;
+                return QuestStatusFailed.AlreadyHave;
             }
         }
 
@@ -125,11 +158,11 @@ public class CharacterQuests(Character owner)
         if (template == null)
         {
             Logger.Error($"Failed to start new Quest {questId}, invalid Id");
-            return false;
+            return QuestStatusFailed.InvalidQuest;
         }
 
         if (!forcibly && !CanAcceptSupplyItems(template))
-            return false;
+            return QuestStatusFailed.BackpackOccupied;
 
         // Check if start step components are active
         var startComponentTemplate = template.GetComponents(QuestComponentKind.Start);
@@ -139,7 +172,7 @@ public class CharacterQuests(Character owner)
             {
                 Logger.Trace($"User {Owner.Name} ({Owner.Id}) does not meet requirements to start new Quest {questId}, ComponentId {questComponentTemplate.Id}");
                 if (!forcibly)
-                    return false;
+                    return QuestStatusFailed.UnitRequirementCheck;
             }
         }
 
@@ -153,8 +186,7 @@ public class CharacterQuests(Character owner)
             else if (template.Repeatable == false)
             {
                 Logger.Warn($"Quest {questId} already completed for {Owner.Name}, not added!");
-                Owner.SendErrorMessage(ErrorMessageType.QuestDailyLimit);
-                return false;
+                return QuestStatusFailed.AlreadyCompleted;
             }
         }
 
@@ -183,7 +215,7 @@ public class CharacterQuests(Character owner)
         {
             // It is not one of the active quests yet, so only its id has to be given back
             QuestIdManager.Instance.Release((uint)quest.Id);
-            return false;
+            return QuestStatusFailed.InvalidQuestStatus;
         }
 
         // Add it to the Active Quests
@@ -194,7 +226,7 @@ public class CharacterQuests(Character owner)
         _ = quest.RunCurrentStep(); // We don't need the return value here
 
         quest.QuestInitialized();
-        return true;
+        return QuestStatusFailed.Succssed;
     }
 
     /// <summary>
@@ -205,14 +237,19 @@ public class CharacterQuests(Character owner)
     /// <returns></returns>
     public bool AddQuestFromNpc(uint questId, uint npcObjId)
     {
+        return TryAddQuestFromNpc(questId, npcObjId) == QuestStatusFailed.Succssed;
+    }
+
+    private QuestStatusFailed TryAddQuestFromNpc(uint questId, uint npcObjId)
+    {
         var npc = Owner.ParentWorld.GetNpc(npcObjId);
         if (npc == null)
         {
             Logger.Warn($"[Quest] for player: {Owner.Name}, quest: {questId} failed to start: npc object {npcObjId} not found.");
-            return false;
+            return QuestStatusFailed.InvalidNpcOrQuest;
         }
         Owner.CurrentTarget = npc;
-        return AddQuest(questId, false, QuestAcceptorType.Npc, npc.TemplateId);
+        return TryAddQuest(questId, false, QuestAcceptorType.Npc, npc.TemplateId);
     }
 
     /// <summary>
@@ -223,13 +260,18 @@ public class CharacterQuests(Character owner)
     /// <returns></returns>
     public bool AddQuestFromDoodad(uint questId, uint doodadObjId)
     {
+        return TryAddQuestFromDoodad(questId, doodadObjId) == QuestStatusFailed.Succssed;
+    }
+
+    private QuestStatusFailed TryAddQuestFromDoodad(uint questId, uint doodadObjId)
+    {
         var doodad = Owner.ParentWorld.GetDoodad(doodadObjId);
         if (doodad == null)
         {
             Logger.Warn($"[Quest] for player: {Owner.Name}, quest: {questId} failed to start: doodad object {doodadObjId} not found.");
-            return false;
+            return QuestStatusFailed.InvalidDoodad;
         }
-        return AddQuest(questId, false, QuestAcceptorType.Doodad, doodad.TemplateId);
+        return TryAddQuest(questId, false, QuestAcceptorType.Doodad, doodad.TemplateId);
     }
 
     /// <summary>

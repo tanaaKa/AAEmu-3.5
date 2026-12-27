@@ -1,10 +1,13 @@
 ﻿using System.Collections.Concurrent;
 using System.Numerics;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.Game.Models.StaticValues;
 using AAEmu.Game.Utils;
 
 using NLog;
@@ -20,6 +23,9 @@ public static class BotQuestCatalog
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
+    /// <summary>Side of the areas the world is divided into to look up monsters, in meters</summary>
+    private const float PreyCellSize = 500f;
+
     private static readonly object s_buildLock = new();
     private static readonly ConcurrentDictionary<uint, HashSet<uint>> s_groups = new();
     private static readonly HashSet<uint> s_none = [];
@@ -27,6 +33,7 @@ public static class BotQuestCatalog
     private static volatile Dictionary<uint, List<Vector3>> s_objects;
     private static volatile Dictionary<uint, HashSet<uint>> s_droppers;
     private static volatile Dictionary<uint, List<QuestTemplate>> s_givers;
+    private static volatile Dictionary<(int, int), HashSet<int>> s_preyLevels;
     private static volatile HashSet<uint> s_supported;
     private static volatile HashSet<uint> s_eventOnly;
 
@@ -77,6 +84,58 @@ public static class BotQuestCatalog
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// Whether monsters of a level range stand around a place, within about half a kilometer to one kilometer.
+    /// Some story places have no monsters and no way out.
+    /// </summary>
+    public static bool HasPreyAround(WorldInstance world, Vector3 place, int minLevel, int maxLevel)
+    {
+        EnsureBuilt(world);
+        var (x, y) = PreyCell(place);
+        for (var i = x - 1; i <= x + 1; i++)
+        {
+            for (var j = y - 1; j <= y + 1; j++)
+            {
+                if (s_preyLevels.TryGetValue((i, j), out var levels) && levels.Any(level => level >= minLevel && level <= maxLevel))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static (int X, int Y) PreyCell(Vector3 place)
+    {
+        return ((int)MathF.Floor(place.X / PreyCellSize), (int)MathF.Floor(place.Y / PreyCellSize));
+    }
+
+    /// <summary>
+    /// The levels of the monsters that both alliances can hunt, by area
+    /// </summary>
+    private static Dictionary<(int, int), HashSet<int>> BuildPreyLevels(Dictionary<uint, List<Vector3>> spawns)
+    {
+        var result = new Dictionary<(int, int), HashSet<int>>();
+        var alliances = new[] { FactionsEnum.NuiaAlliance, FactionsEnum.HaranyaAlliance }
+            .Select(id => FactionManager.Instance.GetFaction(id)).Where(faction => faction != null).ToList();
+        foreach (var (templateId, positions) in spawns)
+        {
+            var template = NpcManager.Instance.GetTemplate(templateId);
+            if (template == null || template.NoExp || FactionManager.Instance.GetFaction(template.FactionId) is not { } faction
+                || alliances.Exists(alliance => alliance.GetRelationState(faction) != RelationState.Hostile))
+                continue;
+
+            foreach (var position in positions)
+            {
+                var cell = PreyCell(position);
+                if (!result.TryGetValue(cell, out var levels))
+                    result[cell] = levels = [];
+                levels.Add(template.Level);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -222,6 +281,7 @@ public static class BotQuestCatalog
             s_spawns = BuildSpawns(world);
             s_objects = BuildObjects(world);
             s_droppers = BuildDroppers(s_spawns);
+            s_preyLevels = BuildPreyLevels(s_spawns);
 
             var givers = new Dictionary<uint, List<QuestTemplate>>();
             var supported = new HashSet<uint>();

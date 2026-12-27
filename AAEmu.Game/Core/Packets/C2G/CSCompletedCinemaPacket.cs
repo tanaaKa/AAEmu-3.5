@@ -10,7 +10,7 @@ public class CSCompletedCinemaPacket() : GamePacket(CSOffsets.CSCompletedCinemaP
     public override void Read(PacketStream stream)
     {
         // Empty struct
-        Logger.Warn("CompletedCinema");
+        Logger.Debug("CompletedCinema");
 
         WorldManager.ResendVisibleObjectsToCharacter(Connection.ActiveChar);
         Connection.ActiveChar.Events.OnCinemaEnded(Connection.ActiveChar, new OnCinemaEndedArgs { CinemaId = Connection.ActiveChar.CurrentlyPlayingCinemaId });

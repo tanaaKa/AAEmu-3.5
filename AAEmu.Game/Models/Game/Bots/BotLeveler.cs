@@ -67,6 +67,9 @@ public static class BotLeveler
     /// <summary>Players choose their third skill tree at this level</summary>
     public const int ThirdTreeLevel = 10;
 
+    /// <summary>Monsters this many levels below a bot still count for a place to hunt at</summary>
+    private const int PreyLevelsBelow = 10;
+
     /// <summary>A new bot stands at least this far from the quest NPC it is put next to, in meters</summary>
     private const float MinPlaceDistance = 1.5f;
 
@@ -408,7 +411,8 @@ public static class BotLeveler
     }
 
     /// <summary>
-    /// Every friendly NPC that has a quest the character is high enough for, with the highest such quest
+    /// Every friendly NPC that has a quest the character is high enough for, with the highest such quest.
+    /// Those without a monster to hunt around them are left out.
     /// </summary>
     private static List<BotSpawnCandidate> Candidates(Character character, WorldInstance world, int level)
     {
@@ -439,7 +443,9 @@ public static class BotLeveler
                 candidates.Add(new BotSpawnCandidate(npcId, questLevel, spawn.X, spawn.Y, spawn.Z));
         }
 
-        return candidates;
+        var withPrey = candidates.Where(candidate => BotQuestCatalog.HasPreyAround(world, new Vector3(candidate.X, candidate.Y, candidate.Z),
+            level - PreyLevelsBelow, level + Config.GrindMaxLevelAbove)).ToList();
+        return withPrey.Count > 0 ? withPrey : candidates;
     }
 
     /// <summary>

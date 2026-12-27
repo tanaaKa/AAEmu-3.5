@@ -464,10 +464,9 @@ public class DamageEffect : EffectTemplate
             trg.ReduceCurrentMp(caster, value);
             manaDamage = Math.Max(0, previousMana - trg.Mp);
         }
-        else
-        {
-            trg.ReduceCurrentHp(caster, value, damageType: DamageType);
-        }
+
+        // The mark adds a loss of mana to the damage. Hits of several times the maximum health carry it as well.
+        trg.ReduceCurrentHp(caster, value, damageType: DamageType);
         ((Unit)caster).SummarizeDamage += value;
 
         // Damage over time goes on after its caster died and must not bring the caster back to life
@@ -549,7 +548,7 @@ public class DamageEffect : EffectTemplate
         if (!ReferenceEquals(caster, trg))
             trg.CombatBuffs.TriggerCombatBuffs(caster, trg, hitType, false, source.Skill);
         var packet = new SCUnitDamagedPacket(castObj, casterObj, caster.ObjId, target.ObjId,
-            ManaDamage ? 0 : value, ManaDamage ? 0 : absorbed)
+            value, absorbed)
         {
             _manaBurn = manaDamage,
             HoldableId = (byte)(holdable?.HoldableTemplate?.Id ?? 0),

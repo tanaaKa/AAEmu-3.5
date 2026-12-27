@@ -369648,5 +369648,226 @@
       "Pitch": 0.0,
       "Yaw": 0.0
     }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10383,
+    "Title": "Friessen",
+    "Position": {
+      "X": 23841.8203,
+      "Y": 11390.7002,
+      "Z": 365.566,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10384,
+    "Title": "Marssen",
+    "Position": {
+      "X": 24069.0098,
+      "Y": 11489.9805,
+      "Z": 348.551,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10385,
+    "Title": "Helmeier",
+    "Position": {
+      "X": 23902.1992,
+      "Y": 11981.6299,
+      "Z": 252.85,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15581,
+    "Title": "Eldris",
+    "Position": {
+      "X": 26858.2207,
+      "Y": 9039.0605,
+      "Z": 773.398,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17818,
+    "Title": "Brendel",
+    "Position": {
+      "X": 19758.6406,
+      "Y": 29158.7695,
+      "Z": 253.561,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17821,
+    "Title": "Livek",
+    "Position": {
+      "X": 19089.0195,
+      "Y": 29493.6406,
+      "Z": 287.884,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17971,
+    "Title": "Cordeliane",
+    "Position": {
+      "X": 14245.1299,
+      "Y": 13983.3477,
+      "Z": 104.526,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17972,
+    "Title": "Ethas",
+    "Position": {
+      "X": 15480.8604,
+      "Y": 11407.8701,
+      "Z": 109.122,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17973,
+    "Title": "Rafea",
+    "Position": {
+      "X": 13107.8105,
+      "Y": 10531.2002,
+      "Z": 119.11,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17974,
+    "Title": "Gylan",
+    "Position": {
+      "X": 20537.2598,
+      "Y": 13201.3604,
+      "Z": 110.389,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17975,
+    "Title": "Teyson",
+    "Position": {
+      "X": 21074.8809,
+      "Y": 10699.1699,
+      "Z": 104.984,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17976,
+    "Title": "Bassar",
+    "Position": {
+      "X": 16663.9707,
+      "Y": 9069.7314,
+      "Z": 104.563,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17983,
+    "Title": "Mercenary Grills",
+    "Position": {
+      "X": 13813.3799,
+      "Y": 15946.2998,
+      "Z": 224.189,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17989,
+    "Title": "Mora Frandel",
+    "Position": {
+      "X": 10477.75,
+      "Y": 12826.2197,
+      "Z": 173.595,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 18000,
+    "Title": "Monolith Ghost",
+    "Position": {
+      "X": 15197.5381,
+      "Y": 14772.8203,
+      "Z": 164.874,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 18029,
+    "Title": "Sharlock",
+    "Position": {
+      "X": 11491,
+      "Y": 11631.3105,
+      "Z": 112.559,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 18030,
+    "Title": "Wolson",
+    "Position": {
+      "X": 11493.1396,
+      "Y": 11633.2598,
+      "Z": 112.521,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
   }
 ]

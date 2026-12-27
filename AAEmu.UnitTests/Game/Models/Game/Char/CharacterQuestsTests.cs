@@ -1,8 +1,13 @@
 ﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 
+using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
+using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Containers;
@@ -49,5 +54,27 @@ public class CharacterQuestsTests
             .Invoke(new CharacterQuests(owner), [quest])!;
 
         await Assert.That(accepts).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(10u, "0A0000001B")] // Already completed
+    [Arguments(11u, "0B00000002")] // The server does not know this quest
+    public async Task AcceptRequestedQuest_Refused_TellsTheClient(uint questId, string expected)
+    {
+        using var managers = new SingletonScope();
+        var quests = managers.Install(new QuestManager(null, null));
+        SingletonScope.SetField(quests, "_questTemplates", new Dictionary<uint, QuestTemplate> { [10] = new() { Id = 10 } });
+        var received = new List<GamePacket>();
+        var owner = new CharacterMock { Id = 1, Name = "Ash" };
+        owner.Quests = new CharacterQuests(owner);
+        owner.Quests.SetCompletedQuestFlag(10, true);
+        owner.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = received.Add });
+
+        var accepted = owner.Quests.AcceptRequestedQuest(questId, 0, 0, 0);
+
+        await Assert.That(accepted).IsFalse();
+        await Assert.That(received.Count).IsEqualTo(1);
+        await Assert.That(received[0]).IsTypeOf<SCQuestContextFailedPacket>();
+        await Assert.That(Convert.ToHexString(received[0].Write(new PacketStream()).GetBytes())).IsEqualTo(expected);
     }
 }

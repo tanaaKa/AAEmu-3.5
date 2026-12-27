@@ -1,11 +1,14 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.C2G;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Crafts;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
+using AAEmu.Game.Models.Game.Skills.Static;
+using AAEmu.Game.Models.Game.Units.Static;
 using NLog;
 
 namespace AAEmu.Game.Models.Game.Bots;
@@ -117,6 +120,9 @@ public class BotPackMaker(Bot bot)
     public static bool CanMake(Character character, uint packTemplateId)
     {
         return Recipes().TryGetValue(packTemplateId, out var craft)
+               && UnitRequirementsGameData.Instance.GetSkillRequirements(craft.SkillId)
+                   .Where(requirement => requirement.KindType == UnitReqsKindType.Level)
+                   .All(requirement => requirement.Validate(character, character).ResultKey == SkillResultKeys.ok)
                && BotCrafter.NearestBench(BotCrafter.Benches(character.ParentWorld), craft.ReqDoodadId, character.Transform.World.Position,
                    Config.PackBenchMaxDistance) != null;
     }

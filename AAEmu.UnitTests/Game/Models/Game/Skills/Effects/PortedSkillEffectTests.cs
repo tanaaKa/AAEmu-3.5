@@ -391,7 +391,7 @@ public class PortedSkillEffectTests
     }
 
     [Test]
-    public async Task DamageEffect_WithManaDamageLeavesHealthUntouched()
+    public async Task DamageEffect_WithManaDamageTakesHealthAndMana()
     {
         var caster = new IsolatedUnit { ObjId = 1 };
         var target = new IsolatedUnit { ObjId = 2, Hp = 500, Mp = 100 };
@@ -407,7 +407,7 @@ public class PortedSkillEffectTests
 
         Apply(effect, caster, target);
 
-        await Assert.That(target.Hp).IsEqualTo(500);
+        await Assert.That(target.Hp).IsEqualTo(475);
         await Assert.That(target.Mp).IsEqualTo(75);
     }
 

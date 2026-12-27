@@ -4,7 +4,7 @@ using AAEmu.Game.Core.Network.Game;
 namespace AAEmu.Game.Core.Packets.C2G;
 
 public class CSRequestPermissionToPlayCinemaForDirectingMode()
-    : GamePacket(CSOffsets.CSRequestPermissionToPlayCinemaForDirectingMode, 1)
+    : GamePacket(CSOffsets.CSRequestPermissionToPlayCinemaForDirectingMode, 5)
 {
     public override void Read(PacketStream stream)
     {
@@ -12,6 +12,6 @@ public class CSRequestPermissionToPlayCinemaForDirectingMode()
         var npcObjId = stream.ReadBc();
         var doodadObjId = stream.ReadBc();
 
-        Logger.Warn("CSRequestPermissionToPlayCinemaForDirectingMode");
+        Logger.Debug("CSRequestPermissionToPlayCinemaForDirectingMode");
     }
 }

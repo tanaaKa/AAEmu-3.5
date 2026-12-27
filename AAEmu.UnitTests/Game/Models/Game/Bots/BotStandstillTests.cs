@@ -63,15 +63,45 @@ public class BotStalemateTests
     }
 
     [Test]
+    [Arguments(100, 900, 60, false)]
+    [Arguments(100, 1100, 60, true)]
+    [Arguments(0, 500, 60, true)]
+    [Arguments(-50, 500, 60, false)]
+    [Arguments(8000, 10_135_230, 60, true)]
+    public async Task IsHopeless_PaceOfTheFight_TellsWhetherItTakesTooLong(int lost, int left, int seconds, bool expected)
+    {
+        await Assert.That(BotStalemate.IsHopeless(lost, left, TimeSpan.FromSeconds(seconds))).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(false, true)]
+    [Arguments(true, false)]
+    public async Task GivesUp_BossThatHardlyGetsWeaker_OnlyAPartyThatCameForItGoesOn(bool isPatient, bool expected)
+    {
+        var stalemate = new BotStalemate(new Bot("Tester", 10, 1_900_000_000));
+        var npc = new Npc { ObjId = 1, Transform = null, Hp = 10_000_000 };
+        var now = new DateTime(2026, 1, 1);
+        var gaveUp = false;
+
+        for (var second = 0; second <= 65; second++)
+        {
+            npc.Hp -= 150;
+            gaveUp |= stalemate.GivesUp(npc, now.AddSeconds(second), isPatient);
+        }
+
+        await Assert.That(gaveUp).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task GivesUp_EnemyThatGetsWeaker_GoesOn()
     {
         var stalemate = new BotStalemate(new Bot("Tester", 10, 1_900_000_000));
         var npc = new Npc { ObjId = 1, Transform = null, Hp = 1000 };
         var now = new DateTime(2026, 1, 1);
 
-        for (var step = 0; step < 20; step++)
+        for (var step = 0; step < 11; step++)
         {
-            npc.Hp -= 10;
+            npc.Hp -= 90;
             await Assert.That(stalemate.GivesUp(npc, now.AddSeconds(step * 50))).IsFalse();
         }
     }

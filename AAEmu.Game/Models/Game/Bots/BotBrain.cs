@@ -704,7 +704,7 @@ public class BotBrain(Bot bot)
 
             Step("target check");
             if (_target != null && (!IsValidTarget(character, _target) || BotDeaths.SendHomeIfStray(_target)
-                                    || _stalemate.GivesUp(_target, now) || !_pvp.MayKeep(character, _target) || _outing.Side?.MayKeep(character, _target) == false
+                                    || _stalemate.GivesUp(_target, now, _outing.IsBusy || isInside) || !_pvp.MayKeep(character, _target) || _outing.Side?.MayKeep(character, _target) == false
                                     || (!bot.Arena.InGame && !bot.Orders.MayFight(character))))
             {
                 // A target that died was most likely killed by the bot, its loot is picked up a moment later

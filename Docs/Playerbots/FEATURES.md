@@ -36,6 +36,8 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
 - Auto attack, skill use, rest at low health, revive after death (verified).
 - Skill rotations per skill tree: heals when hurt, buffs, attacks in a set order (untested).
 - **Builds** (`RoleBuilds`): the three skill trees of a bot fit together and make a tank, a healer or a damage dealer. About one new bot in five is a tank and one in five a healer. Bots from before get matching second and third trees at login, their first tree stays. A tank carries a sword and a shield (untested in game).
+- Classes and rotations follow the AA Classic wiki (wiki.aa-classic.com), 21 classes in all. `SkillChains` lets bots follow a skill with one that profits from its effect, `GroundSkills` has them aim area skills at a place, `Leaps` allows skills that move the bot. All three are on by default (tested offline).
+- New bots only start near quest givers that have monsters of a fitting level around them. Trade packs whose craft asks for a higher level are bought instead of made.
 - Skill points go into the skills of the role first, then the basics of the other trees and passives. Skills a bot never casts are not learned. Points spent on something else are taken back (untested in game).
 - Bots with ranged skills fight from a distance (`StandBack`) and come closer when they cannot cast from there. Long buffs are only cast when they are missing (untested in game).
 - Learn new skills as they level (verified).
@@ -182,7 +184,7 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - Take a revive on the spot only when somebody cast it, and not again and again at one place. The free revive the game offers below level 10 leaves one percent of health, so bots go to the revive point instead.
 - Get off a mount or wagon the world has lost and walk on. `/bot info travel` counts these as "lost by the world".
 - Give a quest up when using its objects does not help, after 3 refused or 15 useless uses.
-- Give up on an enemy whose health has not reached a new low for `GiveUpFightSeconds` and leave it alone for ten minutes. Bots do not fight training dummies, monsters far above or below them, or monsters that have despawned. A player who leads a bot can still have it hit a dummy.
+- Give up on an enemy whose health has not reached a new low for `GiveUpFightSeconds`, or that would take longer than ten minutes to kill at the current pace, and leave it alone for ten minutes. Bots do not fight training dummies, monsters far above or below them, or monsters that have despawned. A player who leads a bot can still have it hit a dummy.
 - A bot that achieves nothing and does not leave its surroundings for `StandstillMinutes` drops what it is doing and travels to a place of its level. If it gets nowhere again, it is put at another one. The log names what it was doing, `/bot info travel` counts both cases.
 - A mob fighting next to a dead bot more than `StrayMobDistance` meters from where it belongs is sent home (`SendStrayMobsHome`).
 - Ranged bots can step back from a melee enemy (`Kite`, off by default).

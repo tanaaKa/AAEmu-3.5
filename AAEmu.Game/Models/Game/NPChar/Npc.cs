@@ -554,7 +554,7 @@ public partial class Npc : Unit
                 ["int"] = Int,
                 ["spi"] = Spi,
                 ["fai"] = Fai,
-                ["ab_level"] = 0,
+                ["ab_level"] = Level,
                 ["npc_template"] =
                 FormulaManager.Instance.GetUnitVariable(formula.Id, UnitFormulaVariableType.NpcTemplate, (byte)Template.NpcTemplateId),
                 ["npc_kind"] =

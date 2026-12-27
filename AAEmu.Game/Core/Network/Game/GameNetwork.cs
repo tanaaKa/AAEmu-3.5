@@ -237,7 +237,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSUnbondDoodadPacket, 5, typeof(CSUnbondDoodadPacket));
         RegisterPacket(CSOffsets.CSCompletedCinemaPacket, 5, typeof(CSCompletedCinemaPacket));
         RegisterPacket(CSOffsets.CSStartedCinemaPacket, 5, typeof(CSStartedCinemaPacket));
-        RegisterPacket(CSOffsets.CSRequestPermissionToPlayCinemaForDirectingMode, 1, typeof(CSRequestPermissionToPlayCinemaForDirectingMode));
+        RegisterPacket(CSOffsets.CSRequestPermissionToPlayCinemaForDirectingMode, 5, typeof(CSRequestPermissionToPlayCinemaForDirectingMode));
         //0xd1 CSEditorRemoveGimmickPacket
         //0xd2 CSEditorAddGimmickPacket
         //0xd3 CSInteractGimmickPacket

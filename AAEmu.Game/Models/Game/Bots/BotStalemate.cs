@@ -21,15 +21,20 @@ public class BotStalemate(Bot bot)
     /// <summary>Slopes and stairs stay below this difference in height, in meters</summary>
     private const float MaxHeight = 15f;
 
+    /// <summary>A fight that would last longer than this at its pace is not worth it</summary>
+    private static readonly TimeSpan s_longestFight = TimeSpan.FromMinutes(10);
+
     private static int s_gaveUp;
 
     private readonly List<(Unit Enemy, DateTime Until)> _avoided = [];
     private Unit _enemy;
     private int _lowestHp;
     private DateTime _lastProgress;
+    private int _paceHp;
+    private DateTime _paceSince;
 
     /// <summary>For /bot info</summary>
-    public static string Diagnostics => $"{s_gaveUp} enemies given up because they did not get weaker";
+    public static string Diagnostics => $"{s_gaveUp} enemies given up because they did not get weaker or only very slowly";
 
     /// <summary>
     /// Whether an enemy stands so far above or below that no path of that length leads to it.
@@ -68,17 +73,40 @@ public class BotStalemate(Bot bot)
     }
 
     /// <summary>
+    /// Whether a fight takes too long at the pace it goes
+    /// </summary>
+    /// <param name="lost">Health the enemy lost in the time</param>
+    /// <param name="left">Health the enemy has left</param>
+    /// <param name="time">The time it was watched for</param>
+    public static bool IsHopeless(int lost, int left, TimeSpan time)
+    {
+        return lost >= 0 && left * time.TotalSeconds > lost * s_longestFight.TotalSeconds;
+    }
+
+    /// <summary>
     /// Watches the enemy the bot fights
     /// </summary>
+    /// <param name="isPatient">True for a party that came for a boss, its fights may last long</param>
     /// <returns>True when the bot gives up on it</returns>
-    public bool GivesUp(Unit enemy, DateTime now)
+    public bool GivesUp(Unit enemy, DateTime now, bool isPatient = false)
     {
         if (!ReferenceEquals(_enemy, enemy))
         {
             _enemy = enemy;
             _lowestHp = enemy.Hp;
             _lastProgress = now;
+            _paceHp = enemy.Hp;
+            _paceSince = now;
             return false;
+        }
+
+        if (Config.GiveUpFightSeconds > 0 && now - _paceSince >= TimeSpan.FromSeconds(Config.GiveUpFightSeconds))
+        {
+            var isHopeless = IsHopeless(_paceHp - enemy.Hp, enemy.Hp, now - _paceSince);
+            _paceHp = enemy.Hp;
+            _paceSince = now;
+            if (isHopeless && !isPatient && !IsOrdered(enemy))
+                return Leave(enemy, now, "it would take too long");
         }
 
         // Only a new low counts, the health of an enemy that heals as fast as it is hurt changes all the time
@@ -92,10 +120,15 @@ public class BotStalemate(Bot bot)
         if (Config.GiveUpFightSeconds <= 0 || now - _lastProgress < TimeSpan.FromSeconds(Config.GiveUpFightSeconds) || IsOrdered(enemy))
             return false;
 
+        return Leave(enemy, now, "it does not get weaker");
+    }
+
+    private bool Leave(Unit enemy, DateTime now, string reason)
+    {
         _enemy = null;
         _avoided.Add((enemy, now + s_avoidFor));
         Interlocked.Increment(ref s_gaveUp);
-        Logger.Debug($"Bot {bot.Name} gives up on {(enemy as Npc)?.TemplateId.ToString() ?? enemy.Name}, it does not get weaker");
+        Logger.Debug($"Bot {bot.Name} gives up on {(enemy as Npc)?.TemplateId.ToString() ?? enemy.Name}, {reason}");
         return true;
     }
 

@@ -9,7 +9,7 @@ public class CSStartedCinemaPacket() : GamePacket(CSOffsets.CSStartedCinemaPacke
     public override void Read(PacketStream stream)
     {
         // Empty struct
-        Logger.Warn("StartedCinema");
+        Logger.Debug("StartedCinema");
         Connection.ActiveChar.Events.OnCinemaStarted(Connection.ActiveChar, new OnCinemaStartedArgs { CinemaId = Connection.ActiveChar.CurrentlyPlayingCinemaId });
         Connection.ActiveChar.ForceDismount();
         Connection.ActiveChar.RemoveAndDespawnActiveOwnedMatesSlaves();

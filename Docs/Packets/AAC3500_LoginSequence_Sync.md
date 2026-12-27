@@ -61,7 +61,7 @@ SCSystemFactionListPacket                   = 0x296; // был SCFactionListPack
 | `SCRaceCongestionPacket` | 9 байт `con`, без `forbidCharCreating` | Обработчик 3.5 |
 | `SCAccountAttributeConfigPacket` | 3 булевых `used` | Обработчик 3.5 |
 | `SCCharacterGamePointsPacket` | 14 полей `moneyAmount` (int) | Обработчик 3.5 |
-| `SCCompletedQuestsPacket` | `count, idx(u32), body(u64)` | Обработчик 3.5 |
+| `SCCompletedQuestsPacket` | `count, idx(u16), body(u64)` | Обработчик 3.5 |
 | `SCInstanceVisitCountsPacket` | `zoneId, data, count, resetCount, permittedCount` | Обработчик 3.5 |
 | `SCAbilitySetUsableSlotCountUpdatedPacket` | один байт `usableCount` | Обработчик 3.5 |
 | `SCAbilitySetAllInfoPacket` | добавлены `savedHighAbilitySets` (3 байта) перед обычными и extra-типами | Обработчик 3.5 |

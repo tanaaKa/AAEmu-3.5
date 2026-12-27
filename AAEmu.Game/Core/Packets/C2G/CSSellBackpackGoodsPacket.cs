@@ -12,6 +12,6 @@ public class CSSellBackpackGoodsPacket() : GamePacket(CSOffsets.CSSellBackpackGo
 
         var basePrice = SpecialtyManager.Instance.SellSpecialty(Connection.ActiveChar, objId);
 
-        Logger.Warn($"CSSellBackpackGoods, ObjId: {objId}. BasePrice: {basePrice}");
+        Logger.Debug($"CSSellBackpackGoods, ObjId: {objId}. BasePrice: {basePrice}");
     }
 }

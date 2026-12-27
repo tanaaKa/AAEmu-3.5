@@ -17,13 +17,6 @@ public class CSStartQuestContextPacket() : GamePacket(CSOffsets.CSStartQuestCont
         _doodadObjId = stream.ReadBc();        // doodadObjId
         _sphereId = stream.ReadUInt32();       // selected
 
-        if (_npcObjId > 0)
-            Connection.ActiveChar.Quests.AddQuestFromNpc(_questContextId, _npcObjId);
-        else if (_doodadObjId > 0)
-            Connection.ActiveChar.Quests.AddQuestFromDoodad(_questContextId, _doodadObjId);
-        else if (_sphereId > 0)
-            Connection.ActiveChar.Quests.AddQuestFromSphere(_questContextId, _sphereId);
-        else
-            Connection.ActiveChar.Quests.AddQuest(_questContextId);
+        Connection.ActiveChar.Quests.AcceptRequestedQuest(_questContextId, _npcObjId, _doodadObjId, _sphereId);
     }
 }

@@ -417,6 +417,9 @@ public abstract class BaseCombatBehavior : Behavior
     {
         var targetDist = Ai.Owner.GetDistanceTo(Ai.Owner.CurrentTarget);
         var aiSkillLists = RequestAvailableAiSkillList(skillLists);
+        // While every skill of a list cools down the monster takes another list or its basic attack.
+        // A list that starts a phase counts even without a skill.
+        aiSkillLists.RemoveAll(list => string.IsNullOrEmpty(list.PipeName) && list.PhaseType == 0 && !HasReadySkill(list, targetDist));
         if (aiSkillLists.Count > 0)
         {
             // select a set of skills by dice
@@ -448,6 +451,8 @@ public abstract class BaseCombatBehavior : Behavior
                 }
 
                 var availableSkillList = RequestAvailableSkillList(selectedSkillList.SkillLists);
+                if (availableSkillList.Exists(list => list.Skills.Exists(skill => IsReady(skill, targetDist))))
+                    availableSkillList.RemoveAll(list => !list.Skills.Exists(skill => IsReady(skill, targetDist)));
 
                 // then add from skillLists
                 var skillList = availableSkillList.RandomElementByWeight(s => s.Dice);
@@ -489,6 +494,19 @@ public abstract class BaseCombatBehavior : Behavior
         _skillQueue.Enqueue(item);
 
         return true;
+    }
+
+    private bool HasReadySkill(AiSkillList list, float targetDist)
+    {
+        return (!_startingSkillAlreadyUsed && list.StartAiSkills.Exists(skill => !Ai.Owner.Cooldowns.CheckCooldown(skill.SkillId)))
+               || RequestAvailableSkillList(list.SkillLists).Exists(skills => skills.Skills.Exists(skill => IsReady(skill, targetDist)));
+    }
+
+    private bool IsReady(AiSkill skill, float targetDist)
+    {
+        return !Ai.Owner.Cooldowns.CheckCooldown(skill.SkillId)
+               && SkillManager.Instance.GetSkillTemplate(skill.SkillId) is { } template
+               && ((targetDist >= template.MinRange && targetDist <= template.MaxRange) || template.TargetType == SkillTargetType.Self);
     }
 
     private List<AiSkillList> RequestAvailableAiSkillList(List<AiSkillList> aiSkillLists)
