@@ -157,6 +157,31 @@ public class BotMover(Bot bot)
     /// </summary>
     public bool IsIdle => Mode == BotMoveMode.None && _chaseTarget == null;
 
+    /// <summary>The character the bot walks after, null when it follows nobody</summary>
+    public Character FollowTarget => Mode == BotMoveMode.Follow ? _followTarget : null;
+
+    /// <summary>
+    /// Where the bot is going, null when it stands still or fights
+    /// </summary>
+    public Vector3? Goal
+    {
+        get
+        {
+            lock (_lock)
+            {
+                if (_chaseTarget != null)
+                    return null;
+
+                return Mode switch
+                {
+                    BotMoveMode.Goto => _destination,
+                    BotMoveMode.Follow => _followTarget?.Transform.World.Position,
+                    _ => null
+                };
+            }
+        }
+    }
+
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
     /// <summary>

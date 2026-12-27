@@ -23,6 +23,27 @@
         public int SwimSurfaceBreathPercent { get; set; } = 40;
 
         /// <summary>
+        /// Bots cross wide water in a rowboat and take a seat in the boat of whoever they follow
+        /// </summary>
+        public bool Rowboats { get; set; } = true;
+
+        /// <summary>
+        /// A bot swims through water that is narrower than this, in meters. Calling a boat takes longer than a shorter swim.
+        /// </summary>
+        public float RowMinDistance { get; set; } = 120f;
+
+        /// <summary>
+        /// Rowboats of bots on the water at the same time, the game works out the movement of every boat many times a second.
+        /// Bots that follow a player do not count as too many.
+        /// </summary>
+        public int RowMaxActive { get; set; } = 20;
+
+        /// <summary>
+        /// A bot without a rowboat is given one. With false only bots that own one row.
+        /// </summary>
+        public bool GiveRowboats { get; set; } = true;
+
+        /// <summary>
         /// Some bots go fishing at a shore near them now and then
         /// </summary>
         public bool Fishing { get; set; } = true;

@@ -363,7 +363,7 @@ public class BotCmd : ICommand
         ("farming", "Farming", () => BotFarmer.Diagnostics),
         ("land", "Land", () => BotLand.Diagnostics),
         ("packs", "Pack runs", () => BotPackRunner.Diagnostics + ". " + BotPackMaker.Diagnostics + ". " + BotCart.Diagnostics),
-        ("sea", "Voyages", () => BotSailor.Diagnostics),
+        ("sea", "Voyages", () => $"{BotSailor.Diagnostics}. {BotRower.Diagnostics}"),
         ("pvp", "PvP", () => BotPvp.Diagnostics),
         ("arena", "Arena", () => BotArena.Diagnostics),
         ("dungeons", "Dungeons", () => $"{BotDungeon.Diagnostics}. {BotOutings.Diagnostics}"),

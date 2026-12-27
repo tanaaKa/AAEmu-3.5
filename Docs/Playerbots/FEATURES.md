@@ -168,6 +168,7 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 ## Water and teleporting (untested)
 
 - Bots swim at the top of deep water instead of walking over the sea bed (`Swim`, `SwimSpeed`, `SwimMinDepth`), and leave their mount at the shore.
+- **Rowboats** (`Rowboats`): a bot takes the free passenger seat in the boat of whoever it follows and gets out when its leader does. Without a free seat, or on a trip of its own over more than `RowMinDistance` of open water, it calls its own rowboat, rows across and sends the boat away at the shore (`GiveRowboats`, `RowMaxActive`). `/bot info sea` counts the trips.
 - A bot dives only for the last stretch to a target or a goal under water, and goes back up for air when its breath runs low (`SwimSurfaceBreathPercent`).
 - Some bots go fishing at a shore near them: they take out a rod, cast the game's fishing skill into the water for a few minutes and put their weapon back (`Fishing`, `FishingPercent`, `FishingSessionMinutesMin/Max`, `FishingBreakMinutesMin/Max`, `FishingGiveGear`).
 - **Sport fishing** (`SportFishing`, `SportFishingPercent`, `SportFishingMinLevel`, `SportFishingRadius`, `SportFishingMaxFish`): a bot goes to a lake with a school, wakes it with bait, casts a lure, answers what the big fish does with the right skill, and carries the catch to a fish stand.

@@ -8,7 +8,7 @@ public class SCPlotCastingStoppedPacket(ushort tl, uint duration, byte lastEvent
 {
     public override PacketStream Write(PacketStream stream)
     {
-        Logger.Warn("SCPlotCastingStoppedPacket: tl = {0} duration: {1} lastEvent: {2}", tl, duration, lastEvent);
+        Logger.Debug("SCPlotCastingStoppedPacket: tl = {0} duration: {1} lastEvent: {2}", tl, duration, lastEvent);
         stream.Write(tl);
         stream.Write(duration);
         stream.Write(lastEvent);

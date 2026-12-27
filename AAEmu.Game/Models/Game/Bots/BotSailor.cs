@@ -427,7 +427,7 @@ public class BotSailor(Bot bot)
         Enter(Stage.Sailing, now);
     }
 
-    private static bool IsAtHelm(Character character, Slave ship)
+    internal static bool IsAtHelm(Character character, Slave ship)
     {
         return ship.AttachedCharacters.TryGetValue(AttachPointKind.Driver, out var driver) && driver == character;
     }
@@ -445,10 +445,10 @@ public class BotSailor(Bot bot)
     /// <summary>
     /// Sends the ship away. It is saved to the database, which is done on another thread.
     /// </summary>
-    private void SendAway(Character character, Slave ship)
+    internal static Task Remove(Bot bot, Character character, Slave ship)
     {
         var manager = ship.ParentWorld?.SlaveManager;
-        _leaving = Task.Run(() =>
+        return Task.Run(() =>
         {
             try
             {
@@ -459,6 +459,11 @@ public class BotSailor(Bot bot)
                 Logger.Warn(e, $"The ship of bot {bot.Name} could not be sent away");
             }
         });
+    }
+
+    private void SendAway(Character character, Slave ship)
+    {
+        _leaving = Remove(bot, character, ship);
     }
 
     #endregion
@@ -524,13 +529,13 @@ public class BotSailor(Bot bot)
 
         if (now < _backOffUntil)
         {
-            Steer(ship, -127, 0);
+            Steer(bot, ship, -127, 0);
             return;
         }
 
         var offCourse = MathF.IEEERemainder(MathF.Atan2(goal.Y - place.Y, goal.X - place.X) * 180f / MathF.PI - heading, 360f);
         var wanted = BotSailorRules.WantedSpeed(offCourse, distance, isLast, ship.ShipModel?.Velocity ?? 10f);
-        Steer(ship, BotSailorRules.Throttle(speed, wanted), BotSailorRules.Rudder(offCourse, turn));
+        Steer(bot, ship, BotSailorRules.Throttle(speed, wanted), BotSailorRules.Rudder(offCourse, turn));
     }
 
     /// <summary>
@@ -577,7 +582,10 @@ public class BotSailor(Bot bot)
         return false;
     }
 
-    private void Steer(Slave ship, sbyte throttle, sbyte rudder)
+    /// <summary>
+    /// Sets the throttle and the rudder the way a client asks for it
+    /// </summary>
+    internal static void Steer(Bot bot, Slave ship, sbyte throttle, sbyte rudder)
     {
         var moveType = (ShipRequestMoveType)MoveType.GetType(MoveTypeEnum.ShipRequest);
         moveType.Time = (uint)(DateTime.UtcNow - DateTime.UtcNow.Date).TotalMilliseconds;

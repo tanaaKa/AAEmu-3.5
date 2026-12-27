@@ -162,6 +162,11 @@ public class BotBrain(Bot bot)
     /// <summary>Takes the bot over the sea, see <see cref="BotSailor"/></summary>
     public BotSailor Sailor => _sailor;
 
+    private readonly BotRower _rower = new(bot);
+
+    /// <summary>Has the bot use rowboats, see <see cref="BotRower"/></summary>
+    public BotRower Rower => _rower;
+
     /// <summary>The bot's wagon, see <see cref="BotCart"/></summary>
     public BotCart Cart => _cart;
 
@@ -314,6 +319,8 @@ public class BotBrain(Bot bot)
                 return "gathering";
             if (_passenger.IsBusy)
                 return _passenger.Status;
+            if (_rower.IsBusy)
+                return _rower.Status;
             if (_farmer.IsBusy)
                 return _farmer.Status;
             if (_sailor.IsBusy)
@@ -424,6 +431,7 @@ public class BotBrain(Bot bot)
         _pointShopper.Reset();
         _passenger.Reset();
         _sailor.Reset();
+        _rower.Reset();
         _crafter.Reset();
         _land.Reset();
         _pet.Reset();
@@ -467,6 +475,7 @@ public class BotBrain(Bot bot)
         if (_target != null)
             ClearTarget(character);
         _passenger.LetGo(character);
+        _rower.LetGo(character);
         _pet.Dismiss(character);
         _rider.Dismount(character);
         _cart.PutAway(character);
@@ -482,7 +491,7 @@ public class BotBrain(Bot bot)
     {
         return Grind && _target == null && !bot.IsLeaving && !character.IsDead && !character.IsInBattle && !character.IsInDuel
                && bot.Social.Leader == null && !_outing.IsBusy && bot.Arena.IsFree && !bot.Dungeon.IsInside
-               && !_packRunner.IsBusy && !_passenger.IsBusy && !_errands.IsBusy && !_pointShopper.IsBusy
+               && !_packRunner.IsBusy && !_passenger.IsBusy && !_rower.IsBusy && !_errands.IsBusy && !_pointShopper.IsBusy
                && !_farmer.IsBusy && !_land.IsBusy && !_crafter.IsBusy && !_warZone.IsLeaving && !_fisher.IsBusy && !Angler.IsBusy && !_glider.IsAirborne
                && DateTime.UtcNow >= _lieLowUntil && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null;
     }
@@ -561,6 +570,7 @@ public class BotBrain(Bot bot)
         Logger.Warn($"Bot {bot.Name} stood outside the map at {position.X:0}, {position.Y:0}, it was put back at its starting place");
         _glider.Reset();
         _passenger.LetGo(character);
+        _rower.LetGo(character);
         _pet.Dismiss(character);
         _rider.Dismount(character);
         ClearTarget(character);
@@ -589,6 +599,7 @@ public class BotBrain(Bot bot)
         ClearTarget(character);
         _passenger.LetGo(character);
         _sailor.LetGo(character);
+        _rower.LetGo(character);
         _pet.Dismiss(character);
         _cart.PutAway(character);
         _rider.Dismount(character);
@@ -688,6 +699,10 @@ public class BotBrain(Bot bot)
                 _packRunner.Update(character, now, false, _questBusy);
                 return;
             }
+
+            Step("row");
+            if (_rower.Update(character, now, MayRow(character, isInside)))
+                return;
 
             Step("chair");
             if (Sit(character, now))
@@ -868,6 +883,16 @@ public class BotBrain(Bot bot)
             ClearTarget(character);
         _passenger.Update(character, now);
         return true;
+    }
+
+    /// <summary>
+    /// Whether nothing keeps the bot from calling a rowboat or taking a seat in one
+    /// </summary>
+    private bool MayRow(Character character, bool isInside)
+    {
+        return _target == null && !isInside && !character.IsInBattle && !character.IsInDuel && !bot.Arena.InGame && !character.DisabledSetPosition
+               && !_flee.IsFleeing && !_resting && !_gatherer.IsBusy && !_fisher.IsBusy && !Angler.IsAtWater && !_errands.IsSitting
+               && !_passenger.IsBusy && !_sailor.IsBusy && !_glider.IsAirborne && !_rider.IsCalling && !_cart.IsCalling;
     }
 
     /// <summary>
@@ -1233,6 +1258,7 @@ public class BotBrain(Bot bot)
             _flee.Reset();
             _pvp.Died(character);
             _sailor.LetGo(character);
+            _rower.LetGo(character);
             _packRunner.OnDeath(character, now);
             _cart.PutAway(character);
             _gatherer.Reset();

@@ -616,6 +616,7 @@ public class BotManager : Singleton<BotManager>
             bot.Brain.DismountLostMount(character);
         bot.Brain.Passenger.LetGo(character);
         bot.Brain.Sailor.LetGo(character);
+        bot.Brain.Rower.LetGo(character);
         character.Transform.Parent = null;
         character.Transform.StickyParent = null;
     }
@@ -1434,8 +1435,10 @@ public class BotManager : Singleton<BotManager>
             {
                 if (!bot.IsOnline || bot.IsLeaving || bot.IsWaitingForMap(DateTime.UtcNow))
                     continue;
-                // A bot in a fight keeps its normal pace however busy the server is, it would die otherwise
-                if (!ThinksThisPass(bot.NearPlayer, pass, bot.CharacterId, bot.Brain.Target != null ? divider : slowDivider))
+                // A bot in a fight keeps its normal pace however busy the server is, it would die otherwise.
+                // A rowboat steered every few seconds goes in circles.
+                var keepsPace = bot.Brain.Target != null || bot.Brain.Rower.IsBusy;
+                if (!ThinksThisPass(bot.NearPlayer, pass, bot.CharacterId, keepsPace ? divider : slowDivider))
                     continue;
 
                 var thinkStarted = Stopwatch.GetTimestamp();
