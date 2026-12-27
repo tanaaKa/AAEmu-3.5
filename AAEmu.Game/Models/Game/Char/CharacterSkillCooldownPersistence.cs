@@ -1,3 +1,4 @@
+using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Units;
@@ -123,33 +124,14 @@ internal static class CharacterSkillCooldownPersistence
                 delete.ExecuteNonQuery();
             }
 
-            using var insert = connection.CreateCommand();
-            insert.Transaction = transaction;
-            insert.CommandText = """
-                INSERT INTO character_cooldowns (character_id, cooldown_type, cooldown_id, expires_at_ms)
-                VALUES (@characterId, @type, @id, @expires)
-                """;
-            insert.Parameters.AddWithValue("@characterId", characterId);
-            var typeParameter = insert.Parameters.AddWithValue("@type", SkillCooldownType);
-            var idParameter = insert.Parameters.Add("@id", MySqlDbType.UInt32);
-            var expiresParameter = insert.Parameters.Add("@expires", MySqlDbType.Int64);
-
-            foreach (var (skillId, endsAt) in cooldowns.Cooldowns)
-                SaveOne(SkillCooldownType, skillId, endsAt);
-            foreach (var (tagId, endsAt) in cooldowns.GetTagCooldowns())
-                SaveOne(TagCooldownType, (uint)tagId, endsAt);
-
-            void SaveOne(byte type, uint id, DateTime endsAt)
-            {
-                if (endsAt <= now)
-                    return;
-
-                typeParameter.Value = type;
-                idParameter.Value = id;
-                expiresParameter.Value =
-                    new DateTimeOffset(DateTime.SpecifyKind(endsAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
-                insert.ExecuteNonQuery();
-            }
+            var rows = cooldowns.Cooldowns.Select(cooldown => (Type: SkillCooldownType, Id: cooldown.Key, EndsAt: cooldown.Value))
+                .Concat(cooldowns.GetTagCooldowns().Select(cooldown => (Type: TagCooldownType, Id: (uint)cooldown.Key, EndsAt: cooldown.Value)))
+                .Where(row => row.EndsAt > now)
+                .Select(row => new object[]
+                {
+                    characterId, row.Type, row.Id, new DateTimeOffset(DateTime.SpecifyKind(row.EndsAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds()
+                });
+            MySqlRows.Write(connection, transaction, "INSERT INTO character_cooldowns (character_id, cooldown_type, cooldown_id, expires_at_ms)", rows);
         }
         catch (Exception exception)
         {

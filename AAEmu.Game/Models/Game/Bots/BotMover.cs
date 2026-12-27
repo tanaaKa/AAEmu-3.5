@@ -106,6 +106,9 @@ public class BotMover(Bot bot)
     private const float DitherPatch = 20f;
     private static readonly TimeSpan s_ditherWindow = TimeSpan.FromSeconds(20);
 
+    /// <summary>One more step, so that a leap does not end just short of its goal</summary>
+    private static readonly TimeSpan s_dashSlack = TimeSpan.FromMilliseconds(120);
+
     /// <summary>After turning back and forth a bot walks straight, without routes, for this long</summary>
     private static readonly TimeSpan s_ditherStraight = TimeSpan.FromSeconds(45);
 
@@ -138,6 +141,8 @@ public class BotMover(Bot bot)
     private bool _swimming;
     private DateTime _airUntil;
     private DateTime _nextFloatCheck;
+    private DateTime _dashUntil;
+    private float _dashSpeed;
 
     /// <summary>True while the bot is in water too deep to stand in</summary>
     public bool IsSwimming => _swimming;
@@ -262,13 +267,31 @@ public class BotMover(Bot bot)
     /// <summary>
     /// Turns a standing bot towards a point
     /// </summary>
-    public void Look(Vector3 point)
+    /// <returns>False while it is on its way somewhere and looks there</returns>
+    public bool Look(Vector3 point)
     {
         lock (_lock)
         {
             var character = bot.Character;
-            if (character != null && !_moving)
-                Face(character, point);
+            if (character == null || _moving)
+                return false;
+
+            Face(character, point);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Has a leap take the bot to the unit it chases. The client of a player moves its character itself when a skill does that.
+    /// </summary>
+    /// <param name="distance">How far it is, in meters</param>
+    /// <param name="time">How long the leap takes</param>
+    public void Dash(float distance, TimeSpan time)
+    {
+        lock (_lock)
+        {
+            _dashSpeed = distance / (float)time.TotalSeconds;
+            _dashUntil = DateTime.UtcNow + time + s_dashSlack;
         }
     }
 
@@ -336,6 +359,7 @@ public class BotMover(Bot bot)
         _turns = 0;
         _airUntil = default;
         _nextFloatCheck = default;
+        _dashUntil = default;
     }
 
     /// <summary>
@@ -489,6 +513,8 @@ public class BotMover(Bot bot)
             var speed = _wagon != null ? Config.PackCartSpeed
                 : _mount != null ? Config.MountSpeed * _mount.MoveSpeedMul
                 : (_swimming ? Config.SwimSpeed : Config.RunSpeed) * character.MoveSpeedMul;
+            if (chase != null && _mount == null && DateTime.UtcNow < _dashUntil)
+                speed = MathF.Max(speed, _dashSpeed);
             var maxStep = speed * MathF.Min(deltaSeconds, coarse ? MaxCoarseSeconds : MaxTickSeconds);
 
             // Far goals are walked along a route, waypoint by waypoint. Reaching a waypoint is not arriving.
@@ -828,7 +854,7 @@ public class BotMover(Bot bot)
     /// <summary>
     /// Mirrors the conditions that stop an NPC from walking, see Npc.MoveTowards
     /// </summary>
-    private static bool CanMove(Character character, Units.Mate mount, Slave wagon)
+    private bool CanMove(Character character, Units.Mate mount, Slave wagon)
     {
         if (character.IsDead || character.DisabledSetPosition)
             return false;
@@ -836,7 +862,7 @@ public class BotMover(Bot bot)
             return false;
 
         // Walking would interrupt a cast for a real player, so the bot waits for it
-        if (character.SkillTask != null)
+        if (bot.Brain.IsCasting(character, DateTime.UtcNow))
             return false;
 
         // Standing on a ship, an elevator or someone else's mount: positions are relative there, left for a later phase

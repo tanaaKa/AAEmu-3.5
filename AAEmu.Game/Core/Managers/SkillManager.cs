@@ -2008,6 +2008,7 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
                 }
             }
 
+            var skippedEffects = 0;
             using (var command = connection.CreateCommand())
             {
                 command.CommandText = "SELECT * FROM skill_effects";
@@ -2029,13 +2030,15 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
 
                         if (!_types.TryGetValue(effectId, out var type))
                         {
-                            Logger.Warn("Skill effect {0} references unknown effect type id {1}; skipping.", reader.GetUInt32("id"), effectId);
+                            skippedEffects++;
+                            Logger.Debug("Skill effect {0} references unknown effect type id {1}; skipping.", reader.GetUInt32("id"), effectId);
                             continue;
                         }
 
                         if (!_effects.TryGetValue(type.Type, out var value) || !value.TryGetValue(type.ActualId, out var effectTemplate))
                         {
-                            Logger.Warn("Skill effect {0} references missing effect {1} id {2}; skipping.", reader.GetUInt32("id"), type.Type, type.ActualId);
+                            skippedEffects++;
+                            Logger.Debug("Skill effect {0} references missing effect {1} id {2}; skipping.", reader.GetUInt32("id"), type.Type, type.ActualId);
                             continue;
                         }
 
@@ -2211,6 +2214,8 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
             }
 
             Logger.Info("Skill effects loaded");
+            if (skippedEffects > 0)
+                Logger.Warn($"{skippedEffects} skill effects point to effects that are not in the data and were skipped");
 
             _buffTriggers = [];
             using (var command = connection.CreateCommand())

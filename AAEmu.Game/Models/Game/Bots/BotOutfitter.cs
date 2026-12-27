@@ -100,14 +100,14 @@ public class BotOutfitter(Bot bot)
     public const int ArmorTypeWorth = 10;
 
     /// <summary>
-    /// The armor type that suits a main skill tree. Every character starts in cloth, whatever its tree.
+    /// The armor type that suits a way of fighting. Every character starts in cloth, whatever it does.
     /// </summary>
-    public static uint ArmorTypeOf(AbilityType tree)
+    public static uint ArmorTypeOf(BotStyle style)
     {
-        return tree switch
+        return style switch
         {
-            AbilityType.Fight or AbilityType.Adamant => Plate,
-            AbilityType.Wild or AbilityType.Vocation => Leather,
+            BotStyle.Tank => Plate,
+            BotStyle.Melee or BotStyle.Archer => Leather,
             _ => Cloth
         };
     }
@@ -141,7 +141,7 @@ public class BotOutfitter(Bot bot)
     /// </summary>
     public static uint WantedArmorType(Character character)
     {
-        return AppConfiguration.Instance.Bots.ArmorByClass ? ArmorTypeOf(character.Ability1) : ChestArmorType(character);
+        return AppConfiguration.Instance.Bots.ArmorByClass ? ArmorTypeOf(BotBuildRules.StyleOf(BotBuilds.TreesOf(character))) : ChestArmorType(character);
     }
 
     /// <summary>The type of the armor on a character's chest, 0 for none</summary>

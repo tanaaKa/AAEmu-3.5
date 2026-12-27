@@ -10,7 +10,7 @@ public class CSICSMenuListPacket() : GamePacket(CSOffsets.CSICSMenuListPacket, 5
     public override void Read(PacketStream stream)
     {
         // Empty struct
-        Logger.Warn("ICSMenuList");
+        Logger.Debug("ICSMenuList");
 
         Connection.SendPacket(new SCICSMenuListPacket(CashShopManager.Instance.Enabled));
     }

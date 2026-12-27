@@ -324,6 +324,21 @@ namespace AAEmu.Game.Models.Game.Bots
         public bool UseChannels { get; set; } = true;
 
         /// <summary>
+        /// Bots go on with the follow-ups some skills have, such as the second and the third hit of Triple Slash
+        /// </summary>
+        public bool SkillChains { get; set; } = true;
+
+        /// <summary>
+        /// Bots use skills that are cast at a place, such as Missile Rain
+        /// </summary>
+        public bool GroundSkills { get; set; } = true;
+
+        /// <summary>
+        /// Charge, Shadow Step and the like carry a bot to its enemy, as they do with a player
+        /// </summary>
+        public bool Leaps { get; set; } = true;
+
+        /// <summary>
         /// Bots with no player within IdleDistance think only every this many decision passes, which saves
         /// server time with a large population. 1 has every bot think every pass.
         /// </summary>
@@ -366,8 +381,8 @@ namespace AAEmu.Game.Models.Game.Bots
         public float QuestMoveOnRadius { get; set; } = 5000f;
 
         /// <summary>
-        /// How far a bot travels for a quest it has: to the NPCs to kill, to talk to, or to hand in at. In meters.
-        /// A quest that asks for more is given up.
+        /// How far a bot travels to the NPCs to kill or the objects to use for a quest it has, in meters.
+        /// It goes as far as QuestMoveOnRadius to somebody it has to talk to and does not take a quest that asks for more.
         /// </summary>
         public float QuestTravelRadius { get; set; } = 1500f;
 

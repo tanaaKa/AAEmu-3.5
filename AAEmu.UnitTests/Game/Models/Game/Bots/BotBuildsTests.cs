@@ -116,8 +116,10 @@ public class BotBuildsTests
     public async Task Plan_HighLevel_AlsoHasOtherTreesAndPassives()
     {
         AbilityType[] trees = [AbilityType.Adamant, AbilityType.Fight, AbilityType.Will];
+        var lessons = Lessons(trees);
+        lessons.Add(new BotLesson(9998, AbilityType.Will, false, 1, Worth: BotWorth.Core));
 
-        var plan = BotBuildRules.Plan(BotRole.Tank, trees, Lessons(trees), Levels(55, trees), 28);
+        var plan = BotBuildRules.Plan(BotRole.Tank, trees, lessons, Levels(55, trees), 28);
 
         await Assert.That(plan.Count).IsEqualTo(28);
         await Assert.That(plan.Count(lesson => lesson.Passive && lesson.Tree == AbilityType.Adamant)).IsGreaterThan(4);
@@ -159,6 +161,107 @@ public class BotBuildsTests
             if (lesson.Passive)
                 await Assert.That(spent.GetValueOrDefault(lesson.Tree)).IsGreaterThanOrEqualTo(lesson.Needs);
             spent[lesson.Tree] = spent.GetValueOrDefault(lesson.Tree) + 1;
+        }
+    }
+
+    [Test]
+    public async Task Plan_CoreOfEveryTree_ComesBeforeTheRestOfTheFirst()
+    {
+        AbilityType[] trees = [AbilityType.Fight, AbilityType.Vocation, AbilityType.Will];
+        BotLesson[] lessons =
+        [
+            new(1, AbilityType.Fight, false, 1), new(2, AbilityType.Fight, false, 1, Worth: BotWorth.Nice), new(3, AbilityType.Fight, false, 1, Worth: BotWorth.Core),
+            new(4, AbilityType.Vocation, false, 1, Worth: BotWorth.Core), new(5, AbilityType.Will, false, 1, Worth: BotWorth.Core)
+        ];
+
+        var plan = BotBuildRules.Plan(BotRole.Damage, trees, lessons, Levels(10, trees), 4);
+
+        await Assert.That(plan.Select(lesson => lesson.Id).ToArray()).IsEquivalentTo(new uint[] { 3, 4, 5, 1 });
+        await Assert.That(plan[0].Id).IsEqualTo(3u);
+    }
+
+    [Test]
+    public async Task Plan_BestPassiveInReach_FillsItsTreeUpToIt()
+    {
+        AbilityType[] trees = [AbilityType.Fight, AbilityType.Vocation];
+        BotLesson[] lessons =
+        [
+            new(1, AbilityType.Fight, false, 1), new(2, AbilityType.Vocation, false, 1, Worth: BotWorth.Nice), new(3, AbilityType.Vocation, false, 1, Worth: BotWorth.Nice),
+            new(4, AbilityType.Vocation, true, 2, Worth: BotWorth.Core)
+        ];
+
+        await Assert.That(BotBuildRules.Plan(BotRole.Damage, trees, lessons, Levels(10, trees), 3).Select(lesson => lesson.Id)).IsEquivalentTo(new uint[] { 2, 3, 4 });
+        // Two points do not reach it, so they go where they help at once
+        await Assert.That(BotBuildRules.Plan(BotRole.Damage, trees, lessons, Levels(10, trees), 2)[0].Id).IsEqualTo(1u);
+    }
+
+    [Test]
+    [Arguments(AbilityType.Will, AbilityType.Fight, AbilityType.Vocation, "Darkrunner")]
+    [Arguments(AbilityType.Vocation, AbilityType.Wild, AbilityType.Will, "Primeval")]
+    [Arguments(AbilityType.Love, AbilityType.Romance, AbilityType.Will, "Cleric")]
+    [Arguments(AbilityType.Adamant, AbilityType.Fight, AbilityType.Will, "Abolisher")]
+    [Arguments(AbilityType.Death, AbilityType.Magic, AbilityType.Will, "Revenant")]
+    public async Task ClassOf_TreesInAnyOrder_IsTheClassPlayersKnow(AbilityType first, AbilityType second, AbilityType third, string expected)
+    {
+        await Assert.That(BotBuildRules.ClassOf([first, second, third])?.Name).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ClassOf_TooFewTreesOrNoKnownClass_IsNull()
+    {
+        await Assert.That(BotBuildRules.ClassOf([AbilityType.Fight, AbilityType.Will])).IsNull();
+        await Assert.That(BotBuildRules.ClassOf([AbilityType.Wild, AbilityType.Love, AbilityType.Adamant])).IsNull();
+    }
+
+    [Test]
+    public async Task ClassOf_TemplarTrees_GoByTheRole()
+    {
+        await Assert.That(BotBuildRules.ClassOf([AbilityType.Love, AbilityType.Adamant, AbilityType.Will])?.Role).IsEqualTo(BotRole.Healer);
+        await Assert.That(BotBuildRules.ClassOf([AbilityType.Adamant, AbilityType.Love, AbilityType.Will])?.Role).IsEqualTo(BotRole.Tank);
+    }
+
+    [Test]
+    [Arguments(AbilityType.Fight, AbilityType.Vocation, BotStyle.Melee)]
+    [Arguments(AbilityType.Vocation, AbilityType.Wild, BotStyle.Archer)]
+    [Arguments(AbilityType.Death, AbilityType.Magic, BotStyle.Mage)]
+    [Arguments(AbilityType.Love, AbilityType.Romance, BotStyle.Healer)]
+    [Arguments(AbilityType.Adamant, AbilityType.Fight, BotStyle.Tank)]
+    public async Task StyleOf_Trees_IsHowTheClassFights(AbilityType first, AbilityType second, BotStyle expected)
+    {
+        await Assert.That(BotBuildRules.StyleOf([first, second, AbilityType.Will])).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task RoleTree_DamageDealer_IsTheTreeThatHits()
+    {
+        await Assert.That(BotBuildRules.RoleTree(BotRole.Damage, [AbilityType.Vocation, AbilityType.Wild, AbilityType.Will])).IsEqualTo(AbilityType.Wild);
+        await Assert.That(BotBuildRules.RoleTree(BotRole.Healer, [AbilityType.Will, AbilityType.Love])).IsEqualTo(AbilityType.Love);
+        await Assert.That(BotBuildRules.RoleTree(BotRole.Damage, [AbilityType.Death])).IsEqualTo(AbilityType.Death);
+        await Assert.That(BotBuildRules.RoleTree(BotRole.Damage, [])).IsEqualTo(AbilityType.None);
+    }
+
+    [Test]
+    public async Task FillerTree_TankTreeWithoutAPlainAttack_BorrowsOne()
+    {
+        await Assert.That(BotBuildRules.FillerTree(BotRole.Tank, [AbilityType.Adamant, AbilityType.Fight, AbilityType.Will])).IsEqualTo(AbilityType.Fight);
+        await Assert.That(BotBuildRules.FillerTree(BotRole.Tank, [AbilityType.Adamant, AbilityType.Illusion, AbilityType.Will])).IsEqualTo(AbilityType.Adamant);
+        await Assert.That(BotBuildRules.FillerTree(BotRole.Healer, [AbilityType.Love, AbilityType.Romance, AbilityType.Will])).IsEqualTo(AbilityType.Love);
+    }
+
+    [Test]
+    public async Task PickSwap_EveryBuild_KeepsItsRole()
+    {
+        foreach (var build in BotBuildRules.Builds)
+        {
+            AbilityType[] trees = [build.Main, build.Second, build.Third];
+            for (var roll = 0; roll < 6; roll++)
+            {
+                if (!BotBuildRules.PickSwap(trees, roll, out var leaving, out var coming))
+                    continue;
+
+                var after = trees.Select(tree => tree == leaving ? coming : tree).ToArray();
+                await Assert.That(BotPartyRules.PickRole(after)).IsEqualTo(build.Role);
+            }
         }
     }
 

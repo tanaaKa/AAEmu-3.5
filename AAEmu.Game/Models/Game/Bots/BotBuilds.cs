@@ -13,11 +13,21 @@ namespace AAEmu.Game.Models.Game.Bots;
 /// Three skill trees that work together, and what they make of a bot
 /// </summary>
 /// <param name="Role">What the bot does in a party</param>
-/// <param name="Main">The tree it starts with, which decides about its armor</param>
+/// <param name="Main">The tree it starts with</param>
 /// <param name="Second">The tree it takes at level 5, the one its role needs most</param>
 /// <param name="Third">The tree it takes at level 10</param>
 /// <param name="Weight">How common it is among the bots with the same main tree</param>
 public sealed record BotBuild(BotRole Role, AbilityType Main, AbilityType Second, AbilityType Third, int Weight);
+
+/// <summary>
+/// A class of the game, three skill trees with a name of their own
+/// </summary>
+/// <param name="Name">What the game and its players call it</param>
+/// <param name="Role">What it does in a party</param>
+/// <param name="First">The tree it does its work with</param>
+/// <param name="Second">The tree that gets the most points after that</param>
+/// <param name="Weight">How common it is among the bots with the same main tree</param>
+public sealed record BotClass(string Name, BotRole Role, AbilityType First, AbilityType Second, AbilityType Third, int Weight);
 
 /// <summary>What a heal is good for</summary>
 public enum BotHealKind
@@ -49,7 +59,9 @@ public readonly record struct BotHealState(int Health, float Distance, bool Dead
 /// <param name="Useful">False for a skill the bot never casts</param>
 /// <param name="HoldsAggro">A passive that keeps mobs on its owner, a tank learns it as early as it can</param>
 /// <param name="FromLevel">Level a character needs for a passive</param>
-public readonly record struct BotLesson(uint Id, AbilityType Tree, bool Passive, int Needs, bool Useful = true, bool HoldsAggro = false, int FromLevel = 0);
+/// <param name="Worth">How early the bot learns it</param>
+public readonly record struct BotLesson(uint Id, AbilityType Tree, bool Passive, int Needs, bool Useful = true, bool HoldsAggro = false, int FromLevel = 0,
+    BotWorth Worth = BotWorth.Good);
 
 /// <summary>
 /// Which skill trees go together, what a bot learns first and whom it heals. No game state is needed, so all of it can be tested.
@@ -62,45 +74,99 @@ public static class BotBuildRules
     /// <summary>A tank counts as this much more hurt than it is, because the next hit goes to it as well</summary>
     public const int TankFirst = 10;
 
-    /// <summary>So many skills of the other two trees come before the passives of the main one</summary>
-    private const int EarlySkills = 4;
-
-    private static readonly BotBuild[] s_builds =
+    // The classes the guides of wiki.aa-classic.com name for each kind of player, checked on 2026-12-26.
+    // The wiki has no guide for tanks. Its Defense page pairs that tree with Battlerage, Witchcraft, Auramancy and Vitalism.
+    private static readonly BotClass[] s_classes =
     [
-        new(BotRole.Tank, AbilityType.Adamant, AbilityType.Fight, AbilityType.Will, 70),
-        new(BotRole.Tank, AbilityType.Adamant, AbilityType.Fight, AbilityType.Love, 30),
-        new(BotRole.Tank, AbilityType.Fight, AbilityType.Adamant, AbilityType.Will, 30),
-        new(BotRole.Damage, AbilityType.Fight, AbilityType.Vocation, AbilityType.Will, 45),
-        new(BotRole.Damage, AbilityType.Fight, AbilityType.Will, AbilityType.Illusion, 25),
-        new(BotRole.Healer, AbilityType.Illusion, AbilityType.Love, AbilityType.Will, 50),
-        new(BotRole.Damage, AbilityType.Illusion, AbilityType.Magic, AbilityType.Death, 50),
-        new(BotRole.Healer, AbilityType.Will, AbilityType.Love, AbilityType.Magic, 40),
-        new(BotRole.Healer, AbilityType.Will, AbilityType.Love, AbilityType.Romance, 40),
-        new(BotRole.Damage, AbilityType.Will, AbilityType.Magic, AbilityType.Death, 20),
-        new(BotRole.Damage, AbilityType.Death, AbilityType.Magic, AbilityType.Will, 60),
-        new(BotRole.Damage, AbilityType.Death, AbilityType.Magic, AbilityType.Illusion, 40),
-        new(BotRole.Damage, AbilityType.Wild, AbilityType.Vocation, AbilityType.Will, 60),
-        new(BotRole.Damage, AbilityType.Wild, AbilityType.Will, AbilityType.Illusion, 40),
-        new(BotRole.Damage, AbilityType.Magic, AbilityType.Death, AbilityType.Will, 40),
-        new(BotRole.Damage, AbilityType.Magic, AbilityType.Illusion, AbilityType.Death, 30),
-        new(BotRole.Damage, AbilityType.Magic, AbilityType.Illusion, AbilityType.Will, 30),
-        new(BotRole.Damage, AbilityType.Vocation, AbilityType.Fight, AbilityType.Will, 60),
-        new(BotRole.Damage, AbilityType.Vocation, AbilityType.Wild, AbilityType.Will, 40),
-        new(BotRole.Healer, AbilityType.Romance, AbilityType.Love, AbilityType.Will, 50),
-        new(BotRole.Healer, AbilityType.Romance, AbilityType.Love, AbilityType.Magic, 50),
-        new(BotRole.Healer, AbilityType.Love, AbilityType.Magic, AbilityType.Will, 60),
-        new(BotRole.Healer, AbilityType.Love, AbilityType.Will, AbilityType.Romance, 20),
-        new(BotRole.Healer, AbilityType.Love, AbilityType.Will, AbilityType.Illusion, 20)
+        new("Darkrunner", BotRole.Damage, AbilityType.Fight, AbilityType.Vocation, AbilityType.Will, 45),
+        new("Blade Dancer", BotRole.Damage, AbilityType.Fight, AbilityType.Romance, AbilityType.Vocation, 15),
+        new("Herald", BotRole.Damage, AbilityType.Fight, AbilityType.Romance, AbilityType.Will, 10),
+        new("Hex Warden", BotRole.Damage, AbilityType.Fight, AbilityType.Illusion, AbilityType.Will, 12),
+        new("Bloodreaver", BotRole.Damage, AbilityType.Fight, AbilityType.Death, AbilityType.Will, 12),
+
+        new("Primeval", BotRole.Damage, AbilityType.Wild, AbilityType.Vocation, AbilityType.Will, 50),
+        new("Ebonsong", BotRole.Damage, AbilityType.Wild, AbilityType.Romance, AbilityType.Vocation, 25),
+        new("Stone Arrow", BotRole.Damage, AbilityType.Wild, AbilityType.Vocation, AbilityType.Adamant, 12),
+        new("Bastion", BotRole.Damage, AbilityType.Wild, AbilityType.Adamant, AbilityType.Will, 13),
+
+        new("Enigmatist", BotRole.Damage, AbilityType.Magic, AbilityType.Vocation, AbilityType.Will, 30),
+        new("Revenant", BotRole.Damage, AbilityType.Magic, AbilityType.Death, AbilityType.Will, 25),
+        new("Spellsong", BotRole.Damage, AbilityType.Magic, AbilityType.Romance, AbilityType.Will, 20),
+        new("Spellsinger", BotRole.Damage, AbilityType.Magic, AbilityType.Romance, AbilityType.Vocation, 10),
+        new("Daggerspell", BotRole.Damage, AbilityType.Magic, AbilityType.Vocation, AbilityType.Illusion, 15),
+
+        new("Cleric", BotRole.Healer, AbilityType.Love, AbilityType.Romance, AbilityType.Will, 45),
+        new("Hierophant", BotRole.Healer, AbilityType.Love, AbilityType.Illusion, AbilityType.Will, 20),
+        new("Templar", BotRole.Healer, AbilityType.Love, AbilityType.Adamant, AbilityType.Will, 20),
+        new("Soothsayer", BotRole.Healer, AbilityType.Love, AbilityType.Vocation, AbilityType.Will, 15),
+
+        new("Abolisher", BotRole.Tank, AbilityType.Adamant, AbilityType.Fight, AbilityType.Will, 20),
+        new("Dreambreaker", BotRole.Tank, AbilityType.Adamant, AbilityType.Illusion, AbilityType.Will, 5),
+        new("Templar", BotRole.Tank, AbilityType.Adamant, AbilityType.Love, AbilityType.Will, 8)
     ];
 
-    // How many of a hundred new bots start with a tree. With the builds above about one in five is a tank and one in five a healer.
+    private static readonly BotBuild[] s_builds = s_classes.SelectMany(BuildsOf).ToArray();
+
+    // How many of a hundred new bots start with a tree. With the classes above about one in five is a tank and one in five a healer.
     private static readonly (AbilityType Tree, int Weight)[] s_mains =
     [
-        (AbilityType.Fight, 17), (AbilityType.Adamant, 15), (AbilityType.Love, 18), (AbilityType.Illusion, 5), (AbilityType.Wild, 14),
-        (AbilityType.Magic, 13), (AbilityType.Vocation, 9), (AbilityType.Death, 9)
+        (AbilityType.Fight, 25), (AbilityType.Adamant, 16), (AbilityType.Love, 20), (AbilityType.Wild, 16), (AbilityType.Magic, 15),
+        (AbilityType.Vocation, 4), (AbilityType.Death, 4)
     ];
 
+    public static IReadOnlyList<BotClass> Classes => s_classes;
+
     public static IReadOnlyList<BotBuild> Builds => s_builds;
+
+    /// <summary>
+    /// The ways to become a class. It can start with any of its trees, as long as its role stays the same,
+    /// and then takes the tree it does its work with.
+    /// </summary>
+    private static IEnumerable<BotBuild> BuildsOf(BotClass kind)
+    {
+        AbilityType[] trees = [kind.First, kind.Second, kind.Third];
+        foreach (var main in trees)
+        {
+            var others = trees.Where(tree => tree != main).ToArray();
+            if (BotPartyRules.PickRole([main, others[0], others[1]]) == kind.Role)
+                yield return new BotBuild(kind.Role, main, others[0], others[1], kind.Weight);
+        }
+    }
+
+    /// <summary>
+    /// The class three trees make, in whatever order they are
+    /// </summary>
+    /// <returns>Null for fewer trees and for classes no guide recommends</returns>
+    public static BotClass ClassOf(IReadOnlyList<AbilityType> trees)
+    {
+        if (trees.Count != 3)
+            return null;
+
+        var fitting = s_classes.Where(kind => trees.Contains(kind.First) && trees.Contains(kind.Second) && trees.Contains(kind.Third)).ToList();
+        return fitting.Count < 2 ? fitting.FirstOrDefault() : fitting.Find(kind => kind.Role == BotPartyRules.PickRole(trees)) ?? fitting[0];
+    }
+
+    /// <summary>
+    /// How a bot with some trees fights
+    /// </summary>
+    /// <param name="trees">The trees it has, the main one first</param>
+    public static BotStyle StyleOf(IReadOnlyList<AbilityType> trees)
+    {
+        if (trees.Count == 0)
+            return BotStyle.None;
+
+        return BotPartyRules.PickRole(trees) switch
+        {
+            BotRole.Tank => BotStyle.Tank,
+            BotRole.Healer => BotStyle.Healer,
+            _ => RoleTree(BotRole.Damage, trees) switch
+            {
+                AbilityType.Fight or AbilityType.Vocation or AbilityType.Adamant => BotStyle.Melee,
+                AbilityType.Wild => BotStyle.Archer,
+                _ => BotStyle.Mage
+            }
+        };
+    }
 
     /// <summary>What a role is called in the log</summary>
     public static string NameOf(BotRole role) => role == BotRole.Damage ? "damage dealer" : role.ToString().ToLowerInvariant();
@@ -156,18 +222,7 @@ public static class BotBuildRules
     {
         if (trees.Count < wanted)
             return false;
-        if (trees.Count < 2)
-            return true;
-
-        // Any robe with a staff can heal, whatever else it knows
-        if (BotPartyRules.PickRole(trees) == BotRole.Healer && trees.All(IsForCasters))
-            return true;
-        return s_builds.Any(build => build.Main == trees[0] && trees.Skip(1).All(tree => tree == build.Second || tree == build.Third));
-    }
-
-    private static bool IsForCasters(AbilityType tree)
-    {
-        return tree is AbilityType.Love or AbilityType.Will or AbilityType.Romance or AbilityType.Illusion or AbilityType.Magic or AbilityType.Death;
+        return trees.Count < 2 || s_builds.Any(build => build.Main == trees[0] && trees.Skip(1).All(tree => tree == build.Second || tree == build.Third));
     }
 
     /// <summary>
@@ -182,7 +237,7 @@ public static class BotBuildRules
     }
 
     /// <summary>
-    /// A swap of one tree that leaves the bot with another build that works
+    /// A swap of one tree that leaves the bot with another build that works and with the role it has
     /// </summary>
     /// <returns>False when no build is only one tree away</returns>
     public static bool PickSwap(IReadOnlyList<AbilityType> trees, int roll, out AbilityType leaving, out AbilityType coming)
@@ -191,7 +246,8 @@ public static class BotBuildRules
         if (trees.Count < 3)
             return false;
 
-        var changes = s_builds.Where(build => build.Main == trees[0]).Select(build => Changes(trees, build, 3)).Where(change => change.Count == 1).ToList();
+        var role = BotPartyRules.PickRole(trees);
+        var changes = s_builds.Where(build => build.Main == trees[0] && build.Role == role).Select(build => Changes(trees, build, 3)).Where(change => change.Count == 1).ToList();
         if (changes.Count == 0)
             return false;
 
@@ -199,21 +255,32 @@ public static class BotBuildRules
         return true;
     }
 
-    /// <summary>The tree a bot of a role puts its points in first</summary>
+    /// <summary>The tree a bot of a role does its work with and puts its points in first</summary>
     public static AbilityType RoleTree(BotRole role, IReadOnlyList<AbilityType> trees)
     {
         var wanted = role switch
         {
             BotRole.Healer => AbilityType.Love,
             BotRole.Tank => AbilityType.Adamant,
-            _ => AbilityType.None
+            _ => trees.FirstOrDefault(tree => tree is AbilityType.Fight or AbilityType.Wild or AbilityType.Magic, AbilityType.None)
         };
         return trees.Contains(wanted) ? wanted : trees.Count > 0 ? trees[0] : AbilityType.None;
     }
 
     /// <summary>
-    /// What a bot knows once it has spent its points. The skills of its role come first, then the basics of the other trees,
-    /// the passives of its role and what is left. Skills the bot never casts are not learned.
+    /// The tree whose plain attack a bot uses while everything else cools down. Three trees have none.
+    /// </summary>
+    public static AbilityType FillerTree(BotRole role, IReadOnlyList<AbilityType> trees)
+    {
+        var first = RoleTree(role, trees);
+        return HasFiller(first) ? first : trees.FirstOrDefault(HasFiller, first);
+    }
+
+    private static bool HasFiller(AbilityType tree) => tree is not (AbilityType.Adamant or AbilityType.Will or AbilityType.Illusion);
+
+    /// <summary>
+    /// What a bot knows once it has spent its points. First comes what each of its trees is taken for, then what is missing
+    /// for the best passives, then what is left by its worth. Skills the bot never casts are not learned.
     /// </summary>
     /// <param name="lessons">Everything its trees offer</param>
     /// <param name="treeLevels">The level of each tree</param>
@@ -223,34 +290,73 @@ public static class BotBuildRules
         IReadOnlyDictionary<AbilityType, int> treeLevels, int points)
     {
         var first = RoleTree(role, trees);
-        var skills = lessons.Where(lesson => !lesson.Passive && lesson.Useful && trees.Contains(lesson.Tree)
-                && treeLevels.GetValueOrDefault(lesson.Tree) >= lesson.Needs)
-            .OrderBy(lesson => lesson.Needs).ThenBy(lesson => lesson.Id).ToList();
-        var others = trees.Where(tree => tree != first).ToList();
-        var early = others.SelectMany(tree => skills.Where(lesson => lesson.Tree == tree).Take(EarlySkills));
-        var passives = lessons.Where(lesson => lesson.Passive).OrderBy(lesson => lesson.Needs).ThenBy(lesson => lesson.Id).ToList();
-        var order = skills.Where(lesson => lesson.Tree == first)
-            .Concat(passives.Where(lesson => lesson.Tree == first && lesson.HoldsAggro && role == BotRole.Tank))
-            .Concat(early)
-            .Concat(passives.Where(lesson => lesson.Tree == first))
-            .Concat(others.SelectMany(tree => skills.Where(lesson => lesson.Tree == tree)))
-            .Concat(others.SelectMany(tree => passives.Where(lesson => lesson.Tree == tree)))
-            .Distinct();
+        var kind = ClassOf(trees);
+        var order = trees.OrderBy(tree => tree == first ? 0 : tree == kind?.Second ? 1 : 2).ToList();
+        var open = lessons
+            .Where(lesson => lesson.Useful && order.Contains(lesson.Tree) && (lesson.Passive || treeLevels.GetValueOrDefault(lesson.Tree) >= lesson.Needs))
+            .Select(lesson => lesson.HoldsAggro && role == BotRole.Tank ? lesson with { Worth = BotWorth.Core } : lesson)
+            .OrderBy(lesson => order.IndexOf(lesson.Tree)).ThenBy(lesson => lesson.Worth).ThenBy(lesson => lesson.Passive)
+            .ThenBy(lesson => lesson.Needs).ThenBy(lesson => lesson.Id).ToList();
 
         var plan = new List<BotLesson>();
-        var spent = new Dictionary<AbilityType, int>();
-        foreach (var lesson in order)
+        var spent = order.ToDictionary(tree => tree, _ => 0);
+        while (plan.Count < points)
         {
-            if (plan.Count >= points)
+            var next = NextLesson(order, open, spent, points - plan.Count);
+            if (next < 0)
                 break;
-            if (lesson.Passive && spent.GetValueOrDefault(lesson.Tree) < lesson.Needs)
-                continue;
 
-            plan.Add(lesson);
-            spent[lesson.Tree] = spent.GetValueOrDefault(lesson.Tree) + 1;
+            plan.Add(open[next]);
+            spent[open[next].Tree]++;
+            open.RemoveAt(next);
         }
 
         return plan;
+    }
+
+    /// <returns>Index into <paramref name="open"/>, -1 when there is nothing left to learn</returns>
+    private static int NextLesson(List<AbilityType> order, List<BotLesson> open, Dictionary<AbilityType, int> spent, int points)
+    {
+        var next = open.FindIndex(lesson => lesson.Worth == BotWorth.Core && CanLearn(lesson, spent));
+        if (next >= 0)
+            return next;
+
+        // A tree whose best passive the points are enough for is filled up to it
+        foreach (var tree in order)
+        {
+            var goals = open.Where(lesson => lesson.Tree == tree && lesson is { Passive: true, Worth: BotWorth.Core }).Select(lesson => lesson.Needs).ToList();
+            if (goals.Count == 0 || goals.Min() - spent[tree] >= points || !Reaches(open, tree, spent[tree], goals.Min()))
+                continue;
+
+            next = open.FindIndex(lesson => lesson.Tree == tree && CanLearn(lesson, spent));
+            if (next >= 0)
+                return next;
+        }
+
+        foreach (var worth in new[] { BotWorth.Good, BotWorth.Nice, BotWorth.Filler })
+        {
+            next = open.FindIndex(lesson => lesson.Worth == worth && CanLearn(lesson, spent));
+            if (next >= 0)
+                return next;
+        }
+
+        return -1;
+    }
+
+    private static bool CanLearn(BotLesson lesson, Dictionary<AbilityType, int> spent) => !lesson.Passive || spent[lesson.Tree] >= lesson.Needs;
+
+    /// <summary>Whether a tree offers enough at its level to spend so many points in it</summary>
+    private static bool Reaches(List<BotLesson> open, AbilityType tree, int spent, int needed)
+    {
+        spent += open.Count(lesson => lesson.Tree == tree && !lesson.Passive);
+        foreach (var passive in open.Where(lesson => lesson.Tree == tree && lesson.Passive).OrderBy(lesson => lesson.Needs))
+        {
+            if (spent >= needed || passive.Needs > spent)
+                break;
+            spent++;
+        }
+
+        return spent >= needed;
     }
 
     /// <summary>
@@ -356,18 +462,27 @@ public static class BotBuilds
 
     private static int s_aligned;
     private static int s_relearned;
-    private static List<BotLesson> s_passives;
+    private static List<(BotLesson Lesson, BotPassiveRule Rule)> s_passives;
 
     /// <summary>For /bot info</summary>
     public static string Diagnostics
     {
         get
         {
-            var roles = BotManager.Instance.GetBots().Where(bot => bot.IsOnline && bot.Character != null)
-                .GroupBy(bot => bot.Party.Role(bot.Character)).ToDictionary(group => group.Key, group => group.Count());
+            var online = BotManager.Instance.GetBots().Where(bot => bot.IsOnline && bot.Character != null).ToList();
+            var roles = online.GroupBy(bot => bot.Party.Role(bot.Character)).ToDictionary(group => group.Key, group => group.Count());
+            var classes = online.Select(bot => BotBuildRules.ClassOf(TreesOf(bot.Character))?.Name).Where(name => name != null)
+                .GroupBy(name => name).OrderByDescending(group => group.Count()).Take(3).Select(group => $"{group.Count()} {group.Key}");
             return $"{roles.GetValueOrDefault(BotRole.Tank)} tanks, {roles.GetValueOrDefault(BotRole.Healer)} healers and "
-                + $"{roles.GetValueOrDefault(BotRole.Damage)} damage dealers online, {s_aligned} bots got other skill trees, {s_relearned} spent their points anew";
+                + $"{roles.GetValueOrDefault(BotRole.Damage)} damage dealers online, most of them {string.Join(", ", classes)}. "
+                + $"{s_aligned} bots got other skill trees, {s_relearned} spent their points anew";
         }
+    }
+
+    /// <summary>The class of a character, or its trees when they are not one a guide names</summary>
+    public static string ClassName(Character character)
+    {
+        return BotBuildRules.ClassOf(TreesOf(character))?.Name ?? $"{character.Ability1}/{character.Ability2}/{character.Ability3}";
     }
 
     public static void CountRelearned() => Interlocked.Increment(ref s_relearned);
@@ -409,14 +524,21 @@ public static class BotBuilds
             return 0;
 
         Interlocked.Increment(ref s_aligned);
-        Logger.Info($"Bot {character.Name} is now a {BotBuildRules.NameOf(build.Role)} with {character.Ability1}/{character.Ability2}/{character.Ability3}");
+        Logger.Info($"Bot {character.Name} is now a {BotBuildRules.NameOf(build.Role)}, {ClassName(character)}");
         return changes.Count;
     }
 
-    /// <summary>The passives of all trees</summary>
-    public static IReadOnlyList<BotLesson> Passives => s_passives ??= SkillManager.Instance.GetPassiveBuffTemplates()
-        .Where(template => template.HighAbilityId == 0)
-        .Select(template => new BotLesson(template.Id, template.AbilityId, true, template.ReqPoints, HoldsAggro: RaisesAggro(template.BuffId), FromLevel: template.Level)).ToList();
+    /// <summary>
+    /// The passives of all trees and what they are worth to a bot
+    /// </summary>
+    public static IEnumerable<BotLesson> PassivesFor(BotStyle style)
+    {
+        s_passives ??= SkillManager.Instance.GetPassiveBuffTemplates()
+            .Where(template => template.HighAbilityId == 0)
+            .Select(template => (new BotLesson(template.Id, template.AbilityId, true, template.ReqPoints, HoldsAggro: RaisesAggro(template.BuffId), FromLevel: template.Level),
+                BotRotations.PassiveRule(LocalizationManager.Instance.Get("buffs", "name", template.BuffId)))).ToList();
+        return s_passives.Select(passive => passive.Lesson with { Worth = passive.Rule.Worth, Useful = (passive.Rule.For & style) != 0 });
+    }
 
     private static bool RaisesAggro(uint buffId)
     {
@@ -426,12 +548,6 @@ public static class BotBuilds
     /// <summary>Whether something a skill puts on its target is on it now</summary>
     public static bool HasBuffOf(BaseUnit unit, SkillTemplate template)
     {
-        foreach (var effect in template.Effects)
-        {
-            if (effect.Template is BuffEffect { Buff: not null } buff && unit.Buffs.CheckBuff(buff.Buff.Id))
-                return true;
-        }
-
-        return false;
+        return BotSkillFacts.Of(template).IsOn(unit);
     }
 }

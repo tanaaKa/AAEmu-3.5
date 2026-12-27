@@ -1,3 +1,4 @@
+using AAEmu.Commons.Utils.DB;
 using MySql.Data.MySqlClient;
 
 using NLog;
@@ -128,17 +129,7 @@ public sealed class CharacterRecords
             delete.ExecuteNonQuery();
         }
 
-        foreach (var (recordId, value) in snapshot)
-        {
-            using var insert = connection.CreateCommand();
-            insert.Connection = connection;
-            insert.Transaction = transaction;
-            insert.CommandText =
-                "INSERT INTO character_records (`owner`, `record_id`, `value`) VALUES (@owner, @record, @value)";
-            insert.Parameters.AddWithValue("@owner", Owner.Id);
-            insert.Parameters.AddWithValue("@record", recordId);
-            insert.Parameters.AddWithValue("@value", value);
-            insert.ExecuteNonQuery();
-        }
+        MySqlRows.Write(connection, transaction, "INSERT INTO character_records (`owner`, `record_id`, `value`)",
+            snapshot.Select(record => new object[] { Owner.Id, record.Key, record.Value }));
     }
 }

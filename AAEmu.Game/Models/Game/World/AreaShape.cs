@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Utils;
+﻿using System.Numerics;
+using AAEmu.Game.Utils;
 
 namespace AAEmu.Game.Models.Game.World;
 
@@ -30,6 +31,32 @@ public class AreaShape
 
     /// <summary>Указывает, рассчитывается ли дистанция до цели (<c>calc_distance</c>).</summary>
     public bool CalcDistance { get; set; }
+
+    /// <summary>How long a line between two places is, in meters</summary>
+    public float LineLength(Vector3 from, Vector3 to)
+    {
+        return CalcDistance ? Vector2.Distance(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y)) : Value2;
+    }
+
+    /// <summary>
+    /// Everything on a line. <see cref="Value1"/> is its reach to both sides and <see cref="Value3"/> its reach up and down.
+    /// </summary>
+    public List<T> ComputeLine<T>(Vector3 from, Vector3 to, List<T> toCheck) where T : GameObject
+    {
+        var way = to - from;
+        var distance = new Vector2(way.X, way.Y).Length();
+        way = distance > 0f ? way * (LineLength(from, to) / distance) : Vector3.Zero;
+        var lengthSquared = way.X * way.X + way.Y * way.Y;
+
+        return toCheck.Where(o =>
+        {
+            var position = o.Transform.World.Position;
+            var part = lengthSquared > 0f ? Math.Clamp(((position.X - from.X) * way.X + (position.Y - from.Y) * way.Y) / lengthSquared, 0f, 1f) : 0f;
+            var off = position - from - way * part;
+            var reach = Value1 + o.ModelSize;
+            return off.X * off.X + off.Y * off.Y <= reach * reach && (Value3 <= 0f || MathF.Abs(off.Z) <= Value3);
+        }).ToList();
+    }
 
     public List<T> ComputeCuboid<T>(GameObject origin, List<T> toCheck) where T : GameObject
     {

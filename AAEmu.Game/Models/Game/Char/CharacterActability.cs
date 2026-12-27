@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers.UnitManagers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.StaticValues;
@@ -147,20 +148,7 @@ public class CharacterActability(Character owner)
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        foreach (var actability in Actabilities.Values)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO actabilities(`id`,`point`,`step`,`owner`) VALUES (@id, @point, @step, @owner)";
-                command.Parameters.AddWithValue("@id", (byte)actability.Id);
-                command.Parameters.AddWithValue("@point", actability.Point);
-                command.Parameters.AddWithValue("@step", actability.Step);
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.ExecuteNonQuery();
-            }
-        }
+        MySqlRows.Write(connection, transaction, "REPLACE INTO actabilities(`id`,`point`,`step`,`owner`)",
+            Actabilities.Values.Select(actability => new object[] { (byte)actability.Id, actability.Point, actability.Step, Owner.Id }));
     }
 }

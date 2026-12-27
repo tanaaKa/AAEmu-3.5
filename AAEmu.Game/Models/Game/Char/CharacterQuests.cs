@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Data;
+using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Packets.G2C;
@@ -298,7 +299,7 @@ public class CharacterQuests(Character owner)
         }
 
         quest.Owner.SendDebugMessage($"[Quest] for player: {Owner.Name}, quest: {questId} removed.");
-        Logger.Warn($"[Quest] for player: {Owner.Name}, quest: {questId} removed.");
+        Logger.Debug($"[Quest] for player: {Owner.Name}, quest: {questId} removed.");
 
         QuestManager.Instance.RemoveQuestTimer(Owner.Id, questId);
 
@@ -671,43 +672,10 @@ public class CharacterQuests(Character owner)
             _removed.Clear();
         }
 
-        using (var command = connection.CreateCommand())
-        {
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText = "REPLACE INTO completed_quests(`id`,`data`,`owner`) VALUES(@id,@data,@owner)";
-            foreach (var (id, body) in completion.Quests)
-            {
-                command.Parameters.AddWithValue("@id", id);
-                command.Parameters.AddWithValue("@data", body);
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.ExecuteNonQuery();
-
-                command.Parameters.Clear();
-            }
-        }
-
-        using (var command = connection.CreateCommand())
-        {
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText =
-                "REPLACE INTO quests(`id`,`template_id`,`data`,`status`,`owner`) VALUES(@id,@template_id,@data,@status,@owner)";
-
-            foreach (var quest in ActiveQuests.Values)
-            {
-                command.Parameters.AddWithValue("@id", quest.Id);
-                command.Parameters.AddWithValue("@template_id", quest.TemplateId);
-                command.Parameters.AddWithValue("@data", quest.WriteData());
-                command.Parameters.AddWithValue("@status", (byte)quest.Status);
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.ExecuteNonQuery();
-
-                command.Parameters.Clear();
-            }
-        }
+        MySqlRows.Write(connection, transaction, "REPLACE INTO completed_quests(`id`,`data`,`owner`)",
+            completion.Quests.Select(quest => new object[] { quest.Id, quest.Body, Owner.Id }));
+        MySqlRows.Write(connection, transaction, "REPLACE INTO quests(`id`,`template_id`,`data`,`status`,`owner`)",
+            ActiveQuests.Values.Select(quest => new object[] { quest.Id, quest.TemplateId, quest.WriteData(), (byte)quest.Status, Owner.Id }));
     }
 
     /// <summary>

@@ -247,7 +247,7 @@ public class LootingContainer(IBaseUnit owner)
             // TODO: LootOwnerType.Doodad
             Logger.Warn($"Not yet implemented for doodads, LootOwner: {LootOwnerType}:{doodad.ObjId}");
         }
-        else
+        else if (LootOwnerType != LootOwnerType.None)
         {
             // TODO: Either loot generated for a not supported type or it no longer exists 
             Logger.Warn($"Unsupported LootOwner: {LootOwnerType}:{LootOwner.ObjId}");

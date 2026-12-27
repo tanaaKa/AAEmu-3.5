@@ -1,4 +1,5 @@
 ﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
@@ -178,14 +179,14 @@ public class BotProvisions(Bot bot)
     private static Item Find(Character character, BotProvisionKind kind, IReadOnlyList<UnitAttribute> wishes)
     {
         var bag = character.Inventory.Bag;
-        var carried = Known().Where(provision => bag.Items.Any(item => item?.TemplateId == provision.ItemId));
+        var carried = Known().Where(provision => bag.Items.Any(item => item?.TemplateId == provision.ItemId) && IsAllowed(character, provision));
         if (BotProvisionRules.Pick(carried, kind, wishes, character.Level, int.MaxValue) is { } own)
             return bag.Items.FirstOrDefault(item => item?.TemplateId == own.ItemId);
 
         // The cook next door is not part of the game, so the bot pays what the dish is worth
         var maxPrice = (int)Math.Min(Config.BattleFoodMaxPrice, character.Money / 10);
         if (!Config.GiveBattleFood || bag.FreeSlotCount < 2
-            || BotProvisionRules.Pick(Known().Where(provision => provision.CanBeMade), kind, wishes, character.Level, maxPrice) is not { } offered
+            || BotProvisionRules.Pick(Known().Where(provision => provision.CanBeMade && IsAllowed(character, provision)), kind, wishes, character.Level, maxPrice) is not { } offered
             || !bag.AcquireDefaultItem(ItemTaskType.StoreBuy, offered.ItemId, 1))
             return null;
 
@@ -193,6 +194,16 @@ public class BotProvisions(Bot bot)
             character.SubtractMoney(SlotType.Inventory, offered.Price, ItemTaskType.StoreBuy);
         Interlocked.Increment(ref s_paid);
         return bag.Items.FirstOrDefault(item => item?.TemplateId == offered.ItemId);
+    }
+
+    /// <summary>
+    /// Whether the game lets the bot use an item where it is now, some only work in one dungeon
+    /// </summary>
+    private static bool IsAllowed(Character character, BotProvision provision)
+    {
+        var skill = SkillManager.Instance.GetSkillTemplate(ItemManager.Instance.GetTemplate(provision.ItemId)?.UseSkillId ?? 0);
+        var caster = new SkillItem { ObjId = character.ObjId, ItemTemplateId = provision.ItemId };
+        return skill != null && UnitRequirementsGameData.Instance.CanUseSkill(skill, character, caster).ResultKey == SkillResultKeys.ok;
     }
 
     private bool Take(Character character, Item item, BotProvisionKind kind, DateTime now)

@@ -525,25 +525,29 @@ public class BotTraveller(Bot bot)
         }
 
         // The portal a bot opened stands right in front of it, stepping in is one packet
+        var isThrough = false;
         if (portal && !character.DisabledSetPosition && character.SkillTask == null)
         {
             var door = WorldManager.GetAround<Units.Portal>(character, PortalDistance + 6f).FirstOrDefault(npc => npc.OwnerId == character.Id);
             if (door != null)
             {
                 var doorId = door.ObjId;
+                var usableAt = character.PortalUseAvailableAt;
                 bot.Send<CSUsePortalPacket>(stream =>
                 {
                     stream.WriteBc(doorId);
                     stream.Write(true);
                 });
 
-                if (!character.DisabledSetPosition)
+                // Within one world there is no load screen, only the wait for the next portal starts
+                isThrough = character.PortalUseAvailableAt != usableAt;
+                if (!isThrough && !character.DisabledSetPosition)
                     return WithoutSpell(character, now, true, "the portal did not let it in");
             }
         }
 
         // The game has sent the character off and waits for its client to say that it arrived
-        if (character.DisabledSetPosition)
+        if (isThrough || character.DisabledSetPosition)
         {
             character.DisabledSetPosition = false;
             _spellUntil = default;

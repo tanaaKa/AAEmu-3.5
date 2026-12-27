@@ -190,7 +190,7 @@ public class EquipmentContainer : ItemContainer
 
         if (!allowedSlots.Contains(equipSlot))
         {
-            Logger.Warn($"{Owner?.Name} ({OwnerId}) tried to equip a item in the wrong slot {item.Template.Name} ({item.TemplateId}), Id:{item.Id}, SlotType: {equipSlot}, TargetSlot:{(EquipmentItemSlot)targetSlot}");
+            Logger.Warn($"{Owner?.Name} ({OwnerId}) tried to equip a item in the wrong slot {item.Template.Name} ({item.TemplateId}), Id:{item.Id}, SlotType: {slotTypeId}, TargetSlot:{equipSlot}");
             return false; // not in the list of allowed slots, remove the item
         }
 

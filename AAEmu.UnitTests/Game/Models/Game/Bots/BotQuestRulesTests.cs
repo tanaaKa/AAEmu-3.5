@@ -69,6 +69,26 @@ public class BotQuestRulesTests
     }
 
     [Test]
+    public async Task NpcsToVisit_TalkAndReport_AreBothOnTheWay()
+    {
+        var quest = DeliveryQuest();
+        var progress = AddComponent(quest, QuestComponentKind.Progress);
+        AddAct(progress, new QuestActObjTalk(progress) { NpcId = GiverNpc });
+
+        await Assert.That(BotQuestRules.NpcsToVisit(quest, _ => true)).IsEquivalentTo([GiverNpc, ReportNpc]);
+        await Assert.That(BotQuestRules.NpcsToVisit(quest, component => component != progress)).IsEquivalentTo([ReportNpc]);
+    }
+
+    [Test]
+    [Arguments(40f, false, 60f, 20f)]
+    [Arguments(40f, true, 60f, 65f)]
+    [Arguments(200f, true, 60f, 100f)]
+    public async Task HuntReach_BotThatRoams_IsNotCalledBackFromItsRound(float grindRadius, bool roams, float roamRadius, float expected)
+    {
+        await Assert.That(BotQuestRules.HuntReach(grindRadius, roams, roamRadius)).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task IsSupported_KillQuest_IsSupported()
     {
         var quest = DeliveryQuest();
@@ -278,11 +298,14 @@ public class BotQuestRulesTests
     }
 
     [Test]
-    public async Task ArmorTypeOf_MainTree_FightersPlateRoguesLeatherOthersCloth()
+    [Arguments(BotStyle.Tank, BotOutfitter.Plate)]
+    [Arguments(BotStyle.Melee, BotOutfitter.Leather)]
+    [Arguments(BotStyle.Archer, BotOutfitter.Leather)]
+    [Arguments(BotStyle.Mage, BotOutfitter.Cloth)]
+    [Arguments(BotStyle.Healer, BotOutfitter.Cloth)]
+    public async Task ArmorTypeOf_Style_TanksPlateFightersLeatherCastersCloth(BotStyle style, uint expected)
     {
-        await Assert.That(BotOutfitter.ArmorTypeOf(AAEmu.Game.Models.Game.Skills.AbilityType.Fight)).IsEqualTo(BotOutfitter.Plate);
-        await Assert.That(BotOutfitter.ArmorTypeOf(AAEmu.Game.Models.Game.Skills.AbilityType.Wild)).IsEqualTo(BotOutfitter.Leather);
-        await Assert.That(BotOutfitter.ArmorTypeOf(AAEmu.Game.Models.Game.Skills.AbilityType.Love)).IsEqualTo(BotOutfitter.Cloth);
+        await Assert.That(BotOutfitter.ArmorTypeOf(style)).IsEqualTo(expected);
     }
 
     [Test]
@@ -321,7 +344,8 @@ public class BotQuestRulesTests
     [Arguments("triple slash", BotSkillUse.Attack)]
     [Arguments("Ollo’s Hammer", BotSkillUse.Attack)]
     [Arguments("Whirlwind Slash", BotSkillUse.AttackNear)]
-    [Arguments("Thwart", BotSkillUse.SelfBuff)]
+    [Arguments("Thwart", BotSkillUse.AttackNear)]
+    [Arguments("[Perform] Bulwark Ballad", BotSkillUse.Song)]
     [Arguments("Antithesis", BotSkillUse.SelfHeal)]
     [Arguments("Play Dead", BotSkillUse.Avoid)]
     public async Task TryFind_KnownSkillName_GivesItsRuleWhateverTheSpelling(string name, BotSkillUse expected)

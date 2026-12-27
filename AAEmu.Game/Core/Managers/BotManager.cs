@@ -504,10 +504,10 @@ public class BotManager : Singleton<BotManager>
                 if (selected)
                 {
                     EnsureDressed(connection.ActiveChar);
-                    var newTrees = BotBuilds.IsDue(connection.ActiveChar) && BotBuilds.Align(connection.ActiveChar, connection.ActiveChar.Level) > 0;
-                    BotLeveler.ArmForRole(connection.ActiveChar, Random.Shared, newTrees);
+                    if (BotBuilds.IsDue(connection.ActiveChar))
+                        BotBuilds.Align(connection.ActiveChar, connection.ActiveChar.Level);
+                    BotLeveler.Outfit(connection.ActiveChar, Random.Shared);
                     BotLeveler.Arm(connection.ActiveChar, Random.Shared);
-                    BotLeveler.Dress(connection.ActiveChar, Random.Shared);
                     BotGlider.GiveGlider(connection.ActiveChar);
 
                     // A bot that logged out to be refreshed comes back further along

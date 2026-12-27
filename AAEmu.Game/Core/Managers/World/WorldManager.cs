@@ -1437,7 +1437,7 @@ public class WorldManager(
     /// <returns></returns>
     public static List<T> GetAroundByShape<T>(GameObject obj, AreaShape shape) where T : GameObject
     {
-        switch (shape.Type)
+        switch (shape?.Type)
         {
             case AreaShapeType.Sphere:
                 {
@@ -1459,7 +1459,7 @@ public class WorldManager(
                 }
         }
 
-        return null;
+        return [];
     }
 
     /// <summary>

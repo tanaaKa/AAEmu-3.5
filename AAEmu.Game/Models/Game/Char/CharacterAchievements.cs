@@ -1,3 +1,4 @@
+using AAEmu.Commons.Utils.DB;
 using MySql.Data.MySqlClient;
 
 using NLog;
@@ -186,20 +187,10 @@ public sealed class CharacterAchievements
             delete.ExecuteNonQuery();
         }
 
-        foreach (var progress in snapshot)
-        {
-            using var insert = connection.CreateCommand();
-            insert.Connection = connection;
-            insert.Transaction = transaction;
-            insert.CommandText =
-                "INSERT INTO character_achievements (`owner`, `achievement_id`, `amount`, `completed_at`) " +
-                "VALUES (@owner, @achievement, @amount, @completed)";
-            insert.Parameters.AddWithValue("@owner", Owner.Id);
-            insert.Parameters.AddWithValue("@achievement", progress.AchievementId);
-            insert.Parameters.AddWithValue("@amount", progress.Amount);
-            insert.Parameters.AddWithValue("@completed",
-                progress.CompletedAtUtc.HasValue ? progress.CompletedAtUtc.Value : DBNull.Value);
-            insert.ExecuteNonQuery();
-        }
+        MySqlRows.Write(connection, transaction, "INSERT INTO character_achievements (`owner`, `achievement_id`, `amount`, `completed_at`)",
+            snapshot.Select(progress => new object[]
+            {
+                Owner.Id, progress.AchievementId, progress.Amount, progress.CompletedAtUtc.HasValue ? progress.CompletedAtUtc.Value : DBNull.Value
+            }));
     }
 }

@@ -593,7 +593,7 @@ public class BotChatter(Bot bot)
 
         try
         {
-            var tree = BotChatLines.TreeName(character.Ability1);
+            var tree = BotBuildRules.ClassOf(BotBuilds.TreesOf(character))?.Name ?? BotChatLines.TreeName(character.Ability1);
             if (tree != null)
                 slots["class"] = tree;
 

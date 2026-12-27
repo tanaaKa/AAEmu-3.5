@@ -29,6 +29,18 @@ namespace AAEmu.Game.Models.Game.Bots;
 public readonly record struct BotGearCandidate(uint TemplateId, EquipmentItemSlot Slot, bool IsWeapon, uint Kind, int Level, int LevelRequirement, byte Gender);
 
 /// <summary>
+/// The kinds of weapon that suit a bot, as the item data numbers them
+/// </summary>
+/// <param name="Mainhand">What it gets, the best of these kinds for its level</param>
+/// <param name="AlsoFine">What it keeps when it has it</param>
+/// <param name="Offhand">What goes in the other hand, nothing next to a weapon that needs both</param>
+public sealed record BotWeaponKinds(uint[] Mainhand, uint[] AlsoFine, uint[] Offhand)
+{
+    public bool SuitsMainhand(uint kind) => Mainhand.Contains(kind) || AlsoFine.Contains(kind);
+    public bool SuitsOffhand(uint kind) => Offhand.Length == 0 ? kind == 0 : Offhand.Contains(kind);
+}
+
+/// <summary>
 /// A place a new bot could be put: where an NPC stands that hands out a quest
 /// </summary>
 /// <param name="NpcId">Template of the NPC</param>
@@ -487,8 +499,7 @@ public static class BotLeveler
                     return trees > 0;
             }
 
-            if (trees > 0)
-                ArmForRole(character, random, true);
+            ArmForStyle(character, random);
 
             var gear = 0;
             if (Config.SeedGear)
@@ -686,62 +697,110 @@ public static class BotLeveler
             ?? CharacterManager.Instance.GetStartingItems(WeaponsOf(character.Ability1));
     }
 
+    // Kinds 1, 5 and 6 are swords, 2 and 4 daggers, 12 clubs, 14 and 18 scepters, 16 longspears, 17 staves and 24 shields.
+    // 3, 8, 11 and 13 take two hands as well, the others a tank may keep take one.
+    private static readonly BotWeaponKinds s_tankWeapons = new([6, 1, 5], [7, 9, 10, 12, 15], [24]);
+    private static readonly BotWeaponKinds s_healerWeapons = new([12], [], [24]);
+    private static readonly BotWeaponKinds s_mageWeapons = new([14, 18], [], [24]);
+    private static readonly BotWeaponKinds s_singingMageWeapons = new([17], [], []);
+    private static readonly BotWeaponKinds s_meleeWeapons = new([16], [3, 8, 11, 13], []);
+    private static readonly BotWeaponKinds s_rogueWeapons = new([2, 4], [], [2, 4]);
+
     /// <summary>
-    /// Gives a bot other weapons when the ones it holds do not suit its role. A tank without a shield cannot use half of its skills.
+    /// The weapons that suit a bot, after the class guides of wiki.aa-classic.com
     /// </summary>
-    /// <param name="character">A character that is not in the world yet</param>
+    /// <param name="trees">Its skill trees, the main one first</param>
+    public static BotWeaponKinds WeaponKindsOf(IReadOnlyList<AbilityType> trees)
+    {
+        return BotBuildRules.StyleOf(trees) switch
+        {
+            BotStyle.Tank => s_tankWeapons,
+            BotStyle.Healer => s_healerWeapons,
+            BotStyle.Mage => trees.Contains(AbilityType.Romance) ? s_singingMageWeapons : s_mageWeapons,
+            BotStyle.Melee when trees.Contains(AbilityType.Fight) => s_meleeWeapons,
+            _ => s_rogueWeapons
+        };
+    }
+
+    /// <summary>
+    /// Gives a bot weapons and armor that suit its class when it has others
+    /// </summary>
+    public static void Outfit(Character character, Random random)
+    {
+        ArmForStyle(character, random);
+        Dress(character, random);
+    }
+
+    /// <summary>
+    /// Gives a bot other weapons when the ones it holds do not suit its class. A tank without a shield cannot use half of its skills.
+    /// </summary>
+    /// <param name="character">The bot</param>
     /// <param name="random">Source of the random choices</param>
-    /// <param name="newTrees">Its skill trees have just changed</param>
     /// <returns>True when it got other weapons</returns>
-    public static bool ArmForRole(Character character, Random random, bool newTrees)
+    public static bool ArmForStyle(Character character, Random random)
     {
         try
         {
-            if (!Config.RoleBuilds || character.Inventory?.Equipment is not { } equipment || StartingWeapons(character) is not { Mainhand: > 0, Offhand: > 0 } items)
+            if (!Config.RoleBuilds || character.Inventory?.Equipment is not { } equipment)
                 return false;
 
-            var isTank = BotPartyRules.PickRole(BotBuilds.TreesOf(character)) == BotRole.Tank;
-            var offhandKind = KindOf(equipment.GetItemBySlot((int)EquipmentItemSlot.Offhand)?.Template);
-            var wrongOffhand = offhandKind != KindOf(ItemManager.Instance.GetTemplate(items.Offhand));
-            var wrongMainhand = KindOf(equipment.GetItemBySlot((int)EquipmentItemSlot.Mainhand)?.Template) != KindOf(ItemManager.Instance.GetTemplate(items.Mainhand));
-            if (!(isTank && wrongOffhand) && !(newTrees && wrongMainhand))
-                return false;
-
-            // The main hand first, a weapon for both hands has to go before there is room for a shield
-            var given = 0;
-            foreach (var (slot, templateId) in new[] { (EquipmentItemSlot.Mainhand, items.Mainhand), (EquipmentItemSlot.Offhand, items.Offhand) })
+            var kinds = WeaponKindsOf(BotBuilds.TreesOf(character));
+            var mainhand = equipment.GetItemBySlot((int)EquipmentItemSlot.Mainhand);
+            var changed = false;
+            if (!kinds.SuitsMainhand(KindOf(mainhand?.Template)))
             {
-                var worn = equipment.GetItemBySlot((int)slot);
-                var kind = KindOf(ItemManager.Instance.GetTemplate(templateId));
-                if (KindOf(worn?.Template) == kind)
-                    continue;
-
-                var choice = Gear().TryGetValue((slot, true, kind), out var candidates)
-                    ? PickGear(candidates, slot, true, kind, character.Level, 0, (byte)character.Gender, random.Next())
-                    : null;
-                if (Equip(character, equipment, worn, choice ?? new BotGearCandidate(templateId, slot, true, 0, 1, 0, 0)))
-                    given++;
+                // Somebody with a fishing rod in the hand is in the middle of something
+                if (mainhand != null && BotFishingRules.IsRod(mainhand.TemplateId, Config.FishingRodItemId))
+                    return false;
+                if (PickWeapon(character, EquipmentItemSlot.Mainhand, kinds.Mainhand, random) is not { } choice || !Equip(character, equipment, mainhand, choice))
+                    return false;
+                changed = true;
             }
 
-            if (given == 0)
+            var offhand = equipment.GetItemBySlot((int)EquipmentItemSlot.Offhand);
+            if (!kinds.SuitsOffhand(KindOf(offhand?.Template)))
+            {
+                if (kinds.Offhand.Length == 0)
+                    changed |= equipment.RemoveItem(ItemTaskType.Invalid, offhand, true);
+                else if (PickWeapon(character, EquipmentItemSlot.Offhand, kinds.Offhand, random) is { } choice)
+                    changed |= Equip(character, equipment, offhand, choice);
+            }
+
+            if (!changed)
                 return false;
 
             Interlocked.Increment(ref s_armed);
-            Logger.Info($"Bot {character.Name} got weapons for its role at level {character.Level}");
+            Logger.Info($"Bot {character.Name} got weapons that suit a {BotBuilds.ClassName(character)} at level {character.Level}");
             return true;
         }
         catch (Exception e)
         {
-            ReportError(e, $"Could not give bot {character.Name} weapons for its role");
+            ReportError(e, $"Could not give bot {character.Name} weapons for its class");
             return false;
         }
+    }
+
+    /// <summary>
+    /// The best weapon of some kinds for a hand at the level of a character
+    /// </summary>
+    private static BotGearCandidate? PickWeapon(Character character, EquipmentItemSlot slot, uint[] kinds, Random random)
+    {
+        BotGearCandidate? best = null;
+        foreach (var kind in kinds)
+        {
+            if (Gear().TryGetValue((slot, true, kind), out var candidates)
+                && PickGear(candidates, slot, true, kind, character.Level, best?.Level ?? 0, (byte)character.Gender, random.Next()) is { } choice)
+                best = choice;
+        }
+
+        return best;
     }
 
     /// <summary>The kind of a weapon, shield or instrument, 0 for anything else</summary>
     private static uint KindOf(ItemTemplate template) => (template as WeaponTemplate)?.HoldableTemplate?.Id ?? 0;
 
     /// <summary>
-    /// Gives a bot that wears the wrong type of armor for its main skill tree a set of the right one for its level.
+    /// Gives a bot that wears the wrong type of armor for its class a set of the right one for its level.
     /// Everybody starts in cloth, and there is no plate for the lowest levels.
     /// </summary>
     /// <param name="character">A character that is not in the world yet</param>
@@ -767,7 +826,7 @@ public static class BotLeveler
                 return false;
 
             Interlocked.Increment(ref s_dressed);
-            Logger.Info($"Bot {character.Name} got {given} pieces of the armor for {character.Ability1} at level {character.Level}");
+            Logger.Info($"Bot {character.Name} got {given} pieces of armor that suit a {BotBuilds.ClassName(character)} at level {character.Level}");
             return true;
         }
         catch (Exception e)
@@ -865,7 +924,8 @@ public static class BotLeveler
     }
 
     /// <summary>
-    /// Puts a new item in an equipment slot and destroys what was there, the way a new character gets its first clothes
+    /// Puts a new item in an equipment slot and destroys what was there, the way a new character gets its first clothes.
+    /// A weapon for both hands takes the place of what is in the other hand too.
     /// </summary>
     private static bool Equip(Character character, ItemContainer equipment, Item worn, BotGearCandidate choice)
     {
@@ -885,7 +945,12 @@ public static class BotLeveler
         item.SlotType = SlotType.Equipment;
         item.Slot = slot;
         if (equipment.AddOrMoveExistingItem(ItemTaskType.Invalid, item, slot))
+        {
+            if (item.Template is WeaponTemplate { HoldableTemplate.SlotTypeId: (uint)EquipmentItemSlotType.TwoHanded }
+                && equipment.GetItemBySlot((int)EquipmentItemSlot.Offhand) is { } offhand)
+                equipment.RemoveItem(ItemTaskType.Invalid, offhand, true);
             return true;
+        }
 
         ItemManager.Instance.ReleaseId(item.Id);
         Logger.Warn($"Bot {character.Name} could not put on item {choice.TemplateId} in slot {choice.Slot}, the slot is empty now");

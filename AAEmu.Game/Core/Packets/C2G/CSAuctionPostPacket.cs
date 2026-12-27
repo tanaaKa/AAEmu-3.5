@@ -16,7 +16,7 @@ public class CSAuctionPostPacket() : GamePacket(CSOffsets.CSAuctionPostPacket, 5
         var buyoutPrice = stream.ReadInt32();
         var duration = (AuctionDuration)stream.ReadByte();
 
-        Logger.Warn($"AuctionMyBidList, auctioneerId: {auctioneerId}, auctioneerId2: {auctioneerId2}, itemId: {itemId}, startPrice: {startPrice}, buyoutPrice: {buyoutPrice}, duration: {duration}");
+        Logger.Debug($"AuctionPost, auctioneerId: {auctioneerId}, auctioneerId2: {auctioneerId2}, itemId: {itemId}, startPrice: {startPrice}, buyoutPrice: {buyoutPrice}, duration: {duration}");
 
         AuctionManager.Instance.PostLotOnAuction(Connection.ActiveChar, auctioneerId, auctioneerId2, itemId, startPrice, buyoutPrice, duration);
     }

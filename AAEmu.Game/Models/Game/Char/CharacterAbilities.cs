@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Formulas;
@@ -298,21 +299,8 @@ public class CharacterAbilities
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        foreach (var ability in Abilities.Values)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO abilities(`id`,`exp`,`owner`) VALUES (@id, @exp, @owner)";
-                command.Parameters.AddWithValue("@id", (byte)ability.Id);
-                command.Parameters.AddWithValue("@exp", ability.Exp);
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.ExecuteNonQuery();
-            }
-        }
-
+        MySqlRows.Write(connection, transaction, "REPLACE INTO abilities(`id`,`exp`,`owner`)",
+            Abilities.Values.Select(ability => new object[] { (byte)ability.Id, ability.Exp, Owner.Id }));
 
         var high = CaptureHighAbilities();
         using var highCommand = connection.CreateCommand();

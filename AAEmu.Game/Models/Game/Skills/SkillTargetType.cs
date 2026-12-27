@@ -22,5 +22,11 @@ public enum SkillTargetType : byte
     FriendlyOthers = 17,
     CursorPos = 18,
     Building = 19,
-    Slave = 20
+    Slave = 20,
+
+    /// <summary>A selected friend or foe, the skill does something else to each of them. Shadow Step is one.</summary>
+    FriendOrFoe = 22,
+
+    /// <summary>The owner of the pet that uses the skill</summary>
+    PetOwner = 24
 }

@@ -504,6 +504,7 @@ public class Skill
                     break;
                 }
             case SkillTargetType.AnyUnit:
+            case SkillTargetType.PetOwner:
                 {
                     if (targetCaster.Type is SkillCastTargetType.Unit or SkillCastTargetType.Doodad)
                     {
@@ -533,6 +534,7 @@ public class Skill
                 // TODO ...
                 break;
             case SkillTargetType.Others:
+            case SkillTargetType.FriendOrFoe:
                 {
                     if (targetCaster.Type is SkillCastTargetType.Unit or SkillCastTargetType.Doodad)
                     {

@@ -38,6 +38,7 @@ public class PlotManager : Singleton<PlotManager>, IPlotManager
         _plots = new Dictionary<uint, Plot>();
         _eventTemplates = new Dictionary<uint, PlotEventTemplate>();
         _conditions = new Dictionary<uint, PlotCondition>();
+        var missing = 0;
         //_aoeConditions = new Dictionary<uint, PlotAoeCondition>();
         using (var connection = SQLite.CreateConnection())
         {
@@ -146,13 +147,15 @@ public class PlotManager : Singleton<PlotManager>, IPlotManager
 
                         if (!_conditions.TryGetValue(condId, out var condition))
                         {
-                            Logger.Warn($"Plot condition: {condId} not found");
+                            missing++;
+                            Logger.Debug($"Plot condition: {condId} not found");
                             continue;
                         }
 
                         if (!_eventTemplates.TryGetValue(id, out var plotEvent))
                         {
-                            Logger.Warn($"Plot event: {id} not found");
+                            missing++;
+                            Logger.Debug($"Plot event: {id} not found");
                             continue;
                         }
 
@@ -196,13 +199,15 @@ public class PlotManager : Singleton<PlotManager>, IPlotManager
 
                         if (!_conditions.TryGetValue(condId, out var condition))
                         {
-                            Logger.Warn($"Plot condition: {condId} not found");
+                            missing++;
+                            Logger.Debug($"Plot condition: {condId} not found");
                             continue;
                         }
 
                         if (!_eventTemplates.TryGetValue(id, out var plotEvent))
                         {
-                            Logger.Warn($"Plot event: {id} not found");
+                            missing++;
+                            Logger.Debug($"Plot event: {id} not found");
                             continue;
                         }
 
@@ -242,7 +247,8 @@ public class PlotManager : Singleton<PlotManager>, IPlotManager
 
                         if (!_eventTemplates.TryGetValue(id, out var plotEvent))
                         {
-                            Logger.Warn($"Plot event: {id} not found");
+                            missing++;
+                            Logger.Debug($"Plot event: {id} not found");
                             continue;
                         }
 
@@ -288,13 +294,15 @@ public class PlotManager : Singleton<PlotManager>, IPlotManager
 
                         if (!_eventTemplates.TryGetValue(id, out var plotEvent))
                         {
-                            Logger.Warn($"Plot event: {id} not found");
+                            missing++;
+                            Logger.Debug($"Plot event: {id} not found");
                             continue;
                         }
 
                         if (!_eventTemplates.TryGetValue(nextId, out var nextEvent))
                         {
-                            Logger.Warn($"Plot next event: {nextId} not found");
+                            missing++;
+                            Logger.Debug($"Plot next event: {nextId} not found");
                             continue;
                         }
 
@@ -337,6 +345,8 @@ public class PlotManager : Singleton<PlotManager>, IPlotManager
             }
 
             Logger.Info("Loaded {0} plot events", _eventTemplates.Count);
+            if (missing > 0)
+                Logger.Warn($"{missing} plot entries point to events or conditions that are not in the data and were skipped");
 
             foreach (var plot in _plots.Values)
             {

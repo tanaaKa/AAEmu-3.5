@@ -245,6 +245,32 @@ public class BotLevelerTests
     }
 
     [Test]
+    [Arguments(AbilityType.Adamant, AbilityType.Fight, 6u, 24u)]
+    [Arguments(AbilityType.Love, AbilityType.Romance, 12u, 24u)]
+    [Arguments(AbilityType.Magic, AbilityType.Death, 14u, 24u)]
+    [Arguments(AbilityType.Magic, AbilityType.Romance, 17u, 0u)]
+    [Arguments(AbilityType.Fight, AbilityType.Vocation, 16u, 0u)]
+    [Arguments(AbilityType.Wild, AbilityType.Vocation, 2u, 2u)]
+    public async Task WeaponKindsOf_Class_FillsBothHandsTheWayItFights(AbilityType first, AbilityType second, uint mainhand, uint offhand)
+    {
+        var kinds = BotLeveler.WeaponKindsOf([first, second, AbilityType.Will]);
+
+        await Assert.That(kinds.Mainhand[0]).IsEqualTo(mainhand);
+        await Assert.That(kinds.SuitsMainhand(mainhand)).IsTrue();
+        await Assert.That(kinds.SuitsOffhand(offhand)).IsTrue();
+        await Assert.That(kinds.SuitsOffhand(offhand == 24 ? 0u : 24u)).IsFalse();
+    }
+
+    [Test]
+    public async Task WeaponKindsOf_MeleeWithAGreatsword_MayKeepIt()
+    {
+        var kinds = BotLeveler.WeaponKindsOf([AbilityType.Fight, AbilityType.Vocation, AbilityType.Will]);
+
+        await Assert.That(kinds.SuitsMainhand(3)).IsTrue();
+        await Assert.That(kinds.SuitsMainhand(24)).IsFalse();
+    }
+
+    [Test]
     public async Task Diagnostics_BeforeAnyBot_ReadsWithoutGameData()
     {
         await Assert.That(BotLeveler.Diagnostics).Contains("bots made above level 1");

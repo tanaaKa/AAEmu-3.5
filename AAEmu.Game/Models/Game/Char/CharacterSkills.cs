@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Skills;
@@ -315,33 +316,9 @@ public partial class CharacterSkills
             _removed.Clear();
         }
 
-        foreach (var skill in Skills.Values)
-        {
-            using var command = connection.CreateCommand();
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText = "REPLACE INTO skills(`id`,`level`,`type`,`owner`) VALUES (@id, @level, @type, @owner)";
-            command.Parameters.AddWithValue("@id", skill.Id);
-            command.Parameters.AddWithValue("@level", skill.Level);
-            command.Parameters.AddWithValue("@type", (byte)SkillType.Skill);
-            command.Parameters.AddWithValue("@owner", Owner.Id);
-            command.ExecuteNonQuery();
-        }
-
-        foreach (var buff in PassiveBuffs.Values)
-        {
-            using var command = connection.CreateCommand();
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText = "REPLACE INTO skills(`id`,`level`,`type`,`owner`) VALUES(@id,@level,@type,@owner)";
-            command.Parameters.AddWithValue("@id", buff.Id);
-            command.Parameters.AddWithValue("@level", 1);
-            command.Parameters.AddWithValue("@type", (byte)SkillType.Buff);
-            command.Parameters.AddWithValue("@owner", Owner.Id);
-            command.ExecuteNonQuery();
-        }
+        MySqlRows.Write(connection, transaction, "REPLACE INTO skills(`id`,`level`,`type`,`owner`)",
+            Skills.Values.Select(skill => new object[] { skill.Id, skill.Level, (byte)SkillType.Skill, Owner.Id })
+                .Concat(PassiveBuffs.Values.Select(buff => new object[] { buff.Id, 1, (byte)SkillType.Buff, Owner.Id })));
 
         if (heirSelections != null)
             SaveHeirSkills(connection, transaction, heirSelections);

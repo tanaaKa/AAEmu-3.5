@@ -1,8 +1,10 @@
-﻿using AAEmu.Game.Models.Game.Skills;
+﻿using AAEmu.Game.Models.Game.Faction;
+using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Plots;
 using AAEmu.Game.Models.Game.Skills.Plots.Tree;
 using AAEmu.Game.Models.Game.Skills.Plots.Type;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.StaticValues;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Skills;
 
@@ -28,6 +30,21 @@ public class PlotConditionTests
         var skill = new Skill { ActivePlotState = ofSkill is { } b ? CreateState(b) : null };
 
         var result = condition.Check(caster, null, caster, null, null, skill);
+
+        await Assert.That(result).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(SkillTargetRelation.Hostile, false)]
+    [Arguments(SkillTargetRelation.Friendly, false)]
+    [Arguments(SkillTargetRelation.Others, true)]
+    [Arguments(SkillTargetRelation.Any, true)]
+    public async Task Check_RelationToAPlaceOnTheGround_IsNeitherFriendNorFoe(SkillTargetRelation relation, bool expected)
+    {
+        var condition = new PlotCondition { Kind = PlotConditionType.Relation, Param1 = (int)relation };
+        var caster = new Unit { ObjId = 1, Faction = new SystemFaction { Id = FactionsEnum.Hostile } };
+
+        var result = condition.Check(caster, null, new BaseUnit { ObjId = uint.MaxValue }, null, null, new Skill());
 
         await Assert.That(result).IsEqualTo(expected);
     }

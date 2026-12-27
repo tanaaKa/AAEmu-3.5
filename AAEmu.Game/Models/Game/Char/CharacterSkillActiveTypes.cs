@@ -1,3 +1,4 @@
+using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Packets.G2C;
 using MySql.Data.MySqlClient;
 
@@ -54,20 +55,8 @@ public sealed class CharacterSkillActiveTypes(Character owner)
 
     internal void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        foreach (var entry in Capture())
-        {
-            using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = """
-                INSERT INTO skill_active_types (owner, skill_id, active_type)
-                VALUES (@owner, @skill, @active)
-                ON DUPLICATE KEY UPDATE active_type = @active
-                """;
-            command.Parameters.AddWithValue("@owner", owner.Id);
-            command.Parameters.AddWithValue("@skill", entry.Key);
-            command.Parameters.AddWithValue("@active", entry.Value);
-            command.ExecuteNonQuery();
-        }
+        MySqlRows.Write(connection, transaction, "INSERT INTO skill_active_types (owner, skill_id, active_type)",
+            Capture().Select(entry => new object[] { owner.Id, entry.Key, entry.Value }), "ON DUPLICATE KEY UPDATE active_type = VALUES(active_type)");
     }
 
     internal void SendOnLogin()

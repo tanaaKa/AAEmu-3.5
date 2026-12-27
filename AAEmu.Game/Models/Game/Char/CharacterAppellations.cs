@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Packets.G2C;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using MySql.Data.MySqlClient;
 using NLog;
@@ -107,19 +108,7 @@ public class CharacterAppellations(Character owner)
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        foreach (var appellation in Appellations)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO appellations(`id`,`active`,`owner`) VALUES (@id, @active, @owner)";
-                command.Parameters.AddWithValue("@id", appellation);
-                command.Parameters.AddWithValue("@active", ActiveAppellation == appellation);
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.ExecuteNonQuery();
-            }
-        }
+        MySqlRows.Write(connection, transaction, "REPLACE INTO appellations(`id`,`active`,`owner`)",
+            Appellations.Select(appellation => new object[] { appellation, ActiveAppellation == appellation, Owner.Id }));
     }
 }

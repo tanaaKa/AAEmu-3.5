@@ -12,7 +12,7 @@ public class CSAuctionMyBidListPacket() : GamePacket(CSOffsets.CSAuctionMyBidLis
         var auctioneerId2 = stream.ReadBc();
         var page = stream.ReadInt32();
 
-        Logger.Warn($"AuctionMyBidList, auctioneerId: {auctioneerId}, auctioneerId2: {auctioneerId2}, Page: {page}");
+        Logger.Debug($"AuctionMyBidList, auctioneerId: {auctioneerId}, auctioneerId2: {auctioneerId2}, Page: {page}");
 
         AuctionManager.Instance.GetBidAuctionLots(Connection.ActiveChar, page);
     }

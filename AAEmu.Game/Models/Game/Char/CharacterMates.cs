@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Packets.G2C;
@@ -323,28 +324,12 @@ public class CharacterMates(Character owner)
             _removedMates.Clear();
         }
 
-        foreach (var (_, value) in _mates)
-        {
-            using var command = connection.CreateCommand();
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText =
-                "REPLACE INTO mates(`id`,`item_id`,`name`,`xp`,`level`,`mileage`,`hp`,`mp`,`owner`,`updated_at`,`created_at`) " +
-                "VALUES (@id, @item_id, @name, @xp, @level, @mileage, @hp, @mp, @owner, @updated_at, @created_at)";
-            command.Parameters.AddWithValue("@id", value.Id);
-            command.Parameters.AddWithValue("@item_id", value.ItemId);
-            command.Parameters.AddWithValue("@name", value.Name);
-            command.Parameters.AddWithValue("@xp", value.Xp);
-            command.Parameters.AddWithValue("@level", value.Level);
-            command.Parameters.AddWithValue("@mileage", value.Mileage);
-            command.Parameters.AddWithValue("@hp", value.Hp);
-            command.Parameters.AddWithValue("@mp", value.Mp);
-            command.Parameters.AddWithValue("@owner", value.Owner);
-            command.Parameters.AddWithValue("@updated_at", value.UpdatedAt);
-            command.Parameters.AddWithValue("@created_at", value.CreatedAt);
-            command.ExecuteNonQuery();
-        }
+        MySqlRows.Write(connection, transaction,
+            "REPLACE INTO mates(`id`,`item_id`,`name`,`xp`,`level`,`mileage`,`hp`,`mp`,`owner`,`updated_at`,`created_at`)",
+            _mates.Values.Select(mate => new object[]
+            {
+                mate.Id, mate.ItemId, mate.Name, mate.Xp, mate.Level, mate.Mileage, mate.Hp, mate.Mp, mate.Owner, mate.UpdatedAt, mate.CreatedAt
+            }));
     }
 }
 

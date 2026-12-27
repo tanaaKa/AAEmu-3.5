@@ -6,6 +6,7 @@ using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills.Plots.Tree;
+using AAEmu.Game.Models.Game.Skills.Utils;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.StaticValues;
 using AAEmu.Game.Utils;
@@ -85,22 +86,14 @@ public class PlotCondition
     private static bool ConditionRelation(BaseUnit caster, SkillCaster casterCaster, BaseUnit target,
         SkillCastTarget targetCaster, SkillObject skillObject, int relationType, int unused2, int unused3)
     {
-        if (caster is Character player)
-            player.SendDebugMessage($"ConditionRelation Caster {relationType}");
-        if (target is Character targetPlayer)
-            targetPlayer.SendDebugMessage($"ConditionRelation Target {relationType}");
-        Logger.Warn($"ConditionRelation {relationType} {caster} -> {target}");
-        // Param1 is either 1, 4 or 5
-        switch (relationType)
-        {
-            case 1: // Friendly?
-                return caster.Faction.GetRelationState(target.Faction) == RelationState.Friendly;
-            case 4: // Hostile?
-                return caster.Faction.GetRelationState(target.Faction) == RelationState.Hostile;
-            case 5: // 
-                break;
-        }
-        return true;
+        // Param1 is 1, 3, 4 or 5
+        var relation = (SkillTargetRelation)relationType;
+
+        // A place on the ground is nobody's foe
+        if (relation == SkillTargetRelation.Hostile && target?.Faction == null)
+            return false;
+
+        return SkillTargetingUtil.IsRelationValid(relation, caster, target);
     }
 
     // 3

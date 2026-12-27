@@ -1,4 +1,5 @@
-﻿using AAEmu.Commons.Network;
+﻿using System.Collections.Concurrent;
+using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets;
@@ -19,6 +20,7 @@ namespace AAEmu.Game.Models.Game.Skills.Templates;
 public class BuffTemplate
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
+    private static readonly ConcurrentDictionary<(uint BuffId, uint FuncId), bool> s_unsupportedModifiers = new();
 
     // -------------------------------------------------------------------------
     // Идентификаторы
@@ -433,13 +435,10 @@ public class BuffTemplate
                     break;
                 }
 
-                case "ManualFunc":
-                    // Not implemented: don't silently apply a wrong value.
-                    Logger.Warn($"ManualFunc dynamic_unit_modifier not implemented (func_id={template.FuncId}, buff {Id}).");
-                    break;
-
                 default:
-                    Logger.Warn($"Unsupported dynamic_unit_modifier FuncType={template.FuncType}, FuncId={template.FuncId}, buff {Id}.");
+                    // Not implemented: don't silently apply a wrong value.
+                    if (s_unsupportedModifiers.TryAdd((Id, template.FuncId), true))
+                        Logger.Warn($"Unsupported dynamic_unit_modifier FuncType={template.FuncType}, FuncId={template.FuncId}, buff {Id}.");
                     break;
             }
         }

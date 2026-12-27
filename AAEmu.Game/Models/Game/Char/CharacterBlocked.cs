@@ -102,19 +102,8 @@ public class CharacterBlocked(Character owner)
             }
         }
 
-        foreach (var (_, value) in BlockedList)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO blocked(`owner`,`blocked_id`) VALUES (@owner, @blocked_id)";
-                command.Parameters.AddWithValue("@owner", value.Owner);
-                command.Parameters.AddWithValue("@blocked_id", value.BlockedId);
-                command.ExecuteNonQuery();
-            }
-        }
+        MySqlRows.Write(connection, transaction, "REPLACE INTO blocked(`owner`,`blocked_id`)",
+            BlockedList.Values.Select(blocked => new object[] { blocked.Owner, blocked.BlockedId }));
     }
 
     public void AddBlockedUser(string name)

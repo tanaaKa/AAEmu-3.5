@@ -604,7 +604,8 @@ public class AchievementManager : Singleton<AchievementManager>
 
         PayReward(character, achievement);
 
-        Logger.Info("Achievement: {0} completed '{1}' ({2})", character.Name, achievement.Name, achievementId);
+        Logger.Log(BotManager.IsBot(character) ? LogLevel.Debug : LogLevel.Info,
+            "Achievement: {0} completed '{1}' ({2})", character.Name, achievement.Name, achievementId);
         return new RefreshResult(amountChanged, true);
     }
 
@@ -630,7 +631,8 @@ public class AchievementManager : Singleton<AchievementManager>
         }
 
         character.SendPacket(new SCAchievementItemSentPacket(achievement.Id, byMail));
-        Logger.Info("Achievement: {0} paid {1}x{2} for '{3}' ({4}){5}",
+        Logger.Log(BotManager.IsBot(character) ? LogLevel.Debug : LogLevel.Info,
+            "Achievement: {0} paid {1}x{2} for '{3}' ({4}){5}",
             character.Name, reward.ItemCount, reward.ItemId, achievement.Name, achievement.Id,
             byMail ? " by mail" : "");
         return true;

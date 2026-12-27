@@ -10,6 +10,6 @@ public class CSKickTeamMemberPacket() : GamePacket(CSOffsets.CSKickTeamMemberPac
         var teamId = stream.ReadUInt32();
         var memberId = stream.ReadUInt32();
 
-        Logger.Warn("KickTeamMember, TeamId: {0}, MemberId: {1}", teamId, memberId);
+        Logger.Debug("KickTeamMember, TeamId: {0}, MemberId: {1}", teamId, memberId);
     }
 }

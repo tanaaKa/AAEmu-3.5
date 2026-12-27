@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Packets.G2C;
 using MySql.Data.MySqlClient;
@@ -96,19 +97,7 @@ public class CharacterFriends(Character owner)
             }
         }
 
-        foreach (var (_, value) in FriendsIdList)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO friends(`id`,`friend_id`,`owner`) VALUES (@id, @friend_id, @owner)";
-                command.Parameters.AddWithValue("@id", value.Id);
-                command.Parameters.AddWithValue("@friend_id", value.FriendId);
-                command.Parameters.AddWithValue("@owner", value.Owner);
-                command.ExecuteNonQuery();
-            }
-        }
+        MySqlRows.Write(connection, transaction, "REPLACE INTO friends(`id`,`friend_id`,`owner`)",
+            FriendsIdList.Values.Select(friend => new object[] { friend.Id, friend.FriendId, friend.Owner }));
     }
 }

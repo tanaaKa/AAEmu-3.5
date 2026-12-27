@@ -208,7 +208,8 @@ public abstract class BaseCombatBehavior : Behavior
                 }
                 else if (Ai.PathNode.FoundPath.Count <= 1)
                 {
-                    Ai.PathNode.FoundPath.Dequeue();
+                    // The last point may be gone already
+                    Ai.PathNode.FoundPath.Clear();
                     StopChaseAndFace();
                 }
                 else

@@ -20,7 +20,7 @@ public class CSStartInteractionPacket() : GamePacket(CSOffsets.CSStartInteractio
         var mouseButton = stream.ReadByte();
         var modifierKeys = stream.ReadInt32();
 
-        Logger.Warn("StartInteraction, NpcObjId: {0}, objId: {1}, extraInfo: {2}, pickId: {3}, mouse: {4}, mods: {5}",
+        Logger.Debug("StartInteraction, NpcObjId: {0}, objId: {1}, extraInfo: {2}, pickId: {3}, mouse: {4}, mods: {5}",
             npcObjId, objId, extraInfo, pickId, mouseButton, modifierKeys);
 
         var npc = Connection.ActiveChar?.ParentWorld?.GetNpc(npcObjId);

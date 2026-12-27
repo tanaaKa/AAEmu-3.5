@@ -1673,6 +1673,8 @@ public partial class Npc : Unit
         return 100f / sortedAggro.Count * pos;
     }
 
+    private static readonly ConcurrentDictionary<uint, bool> s_missingBuffs = new();
+
     /// <summary>
     /// Add all spawn buffs that should be applied when the Npc gets created
     /// </summary>
@@ -1684,7 +1686,8 @@ public partial class Npc : Unit
             var buff = SkillManager.Instance.GetBuffTemplate(buffId);
             if (buff == null)
             {
-                Logger.Warn($"BuffId {buffId} for npc {TemplateId} not found");
+                if (s_missingBuffs.TryAdd(buffId, true))
+                    Logger.Warn($"BuffId {buffId} for npc {TemplateId} not found");
                 continue;
             }
 

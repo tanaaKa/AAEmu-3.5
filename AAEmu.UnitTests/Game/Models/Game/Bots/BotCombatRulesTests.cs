@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Models.Game.Bots;
+﻿using System.Numerics;
+using AAEmu.Game.Models.Game.Bots;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Bots;
 
@@ -18,11 +19,91 @@ public class BotCombatRulesTests
     }
 
     [Test]
-    public async Task HoldArea_BystanderInReach_Holds()
+    [Arguments(0f, 5f, 5f, true)]
+    [Arguments(0f, 7f, 5f, false)]
+    [Arguments(10f, 3f, 5f, true)]
+    [Arguments(-4f, 0f, 5f, true)]
+    [Arguments(26f, 0f, 5f, false)]
+    public async Task HitsBystander_LineOfTwentyMeters_SeesWhatStandsNextToIt(float x, float y, float reach, bool expected)
     {
-        await Assert.That(BotCombatRules.HoldArea(true, 1)).IsTrue();
-        await Assert.That(BotCombatRules.HoldArea(true, 0)).IsFalse();
-        await Assert.That(BotCombatRules.HoldArea(false, 3)).IsFalse();
+        await Assert.That(BotCombatRules.HitsBystander(new Vector3(0f, 0f, 0f), new Vector3(20f, 0f, 0f), reach, [new Vector3(x, y, 0f)])).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task HitsBystander_Circle_OnlySeesWhatIsInside()
+    {
+        var middle = new Vector3(10f, 10f, 0f);
+
+        await Assert.That(BotCombatRules.HitsBystander(middle, middle, 6f, [new Vector3(15f, 10f, 0f)])).IsTrue();
+        await Assert.That(BotCombatRules.HitsBystander(middle, middle, 4f, [new Vector3(15f, 10f, 0f)])).IsFalse();
+        await Assert.That(BotCombatRules.HitsBystander(middle, middle, 4f, [])).IsFalse();
+    }
+
+    [Test]
+    [Arguments(140, 0f, 100f, 700f)]
+    [Arguments(1000, 0f, 100f, 1000f)]
+    [Arguments(1000, 0f, 80f, 800f)]
+    [Arguments(1000, 2000f, 100f, 2000f)]
+    public async Task PauseAfter_AnySkill_IsNeverShorterThanAPlayers(int sharedCooldownMs, float castMs, float speedPercent, float expected)
+    {
+        await Assert.That(BotCombatRules.PauseAfter(sharedCooldownMs, castMs, speedPercent)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AttackRank_BuffsAndHeals_StayInFrontOfTheAttacks()
+    {
+        await Assert.That(BotCombatRules.AttackRank(BotSkillUse.SelfHeal, true, false, false, true)).IsEqualTo(0);
+        await Assert.That(BotCombatRules.AttackRank(BotSkillUse.SelfBuff, true, true, true, true)).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AttackRank_Attacks_GoByChainThenCrowdThenCombo()
+    {
+        var chain = BotCombatRules.AttackRank(BotSkillUse.Attack, true, true, false, true);
+        var crowd = BotCombatRules.AttackRank(BotSkillUse.AttackNear, true, false, false, true);
+        var combo = BotCombatRules.AttackRank(BotSkillUse.Attack, true, false, true, true);
+        var rest = BotCombatRules.AttackRank(BotSkillUse.Attack, true, false, false, true);
+
+        await Assert.That(chain).IsLessThan(crowd);
+        await Assert.That(crowd).IsLessThan(combo);
+        await Assert.That(combo).IsLessThan(rest);
+    }
+
+    [Test]
+    public async Task AttackRank_PlainAttackOfATree_NeverComesBeforeSomethingWithACooldown()
+    {
+        var plain = BotCombatRules.AttackRank(BotSkillUse.Attack, false, true, true, false);
+
+        await Assert.That(plain).IsEqualTo(BotCombatRules.AttackRank(BotSkillUse.Attack, true, false, false, false));
+    }
+
+    [Test]
+    [Arguments(BotSkillUse.AttackNear, 7000, false, false)]
+    [Arguments(BotSkillUse.AttackNear, 7000, true, true)]
+    [Arguments(BotSkillUse.AttackGround, 5000, false, true)]
+    [Arguments(BotSkillUse.Attack, 6500, false, true)]
+    public async Task IsWorthStanding_LongAreaCast_NeedsACrowd(BotSkillUse use, int castMs, bool preferArea, bool expected)
+    {
+        await Assert.That(BotCombatRules.IsWorthStanding(use, castMs, preferArea)).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(0f, 4f)]
+    [Arguments(3f, 4f)]
+    [Arguments(10f, 9f)]
+    public async Task AreaReach_Radius_LeavesAMeterToSpare(float radius, float expected)
+    {
+        await Assert.That(BotCombatRules.AreaReach(radius)).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(BotStyle.Melee, false, 15f, true)]
+    [Arguments(BotStyle.Melee, true, 15f, false)]
+    [Arguments(BotStyle.Archer, false, 15f, false)]
+    [Arguments(BotStyle.Archer, false, 3f, true)]
+    public async Task MayLeap_ByStyle_OnlyMeleeGoesToAFarEnemy(BotStyle style, bool keepsAway, float distance, bool expected)
+    {
+        await Assert.That(BotCombatRules.MayLeap(style, keepsAway, distance, 3f)).IsEqualTo(expected);
     }
 
     [Test]

@@ -511,7 +511,7 @@ public class BotCmd : ICommand
         var leader = bot.Social.Leader;
         var manaPercent = botCharacter.MaxMp > 0 ? botCharacter.Mp * 100L / botCharacter.MaxMp : 0;
         return $"|cFFFFFFFF{bot.Name}|r: level {botCharacter.Level} {botCharacter.Race} {botCharacter.Gender}, " +
-               $"{botCharacter.Ability1}/{botCharacter.Ability2}/{botCharacter.Ability3}, health {botCharacter.Hpp}%, mana {manaPercent}%\n" +
+               $"{BotBuilds.ClassName(botCharacter)} ({botCharacter.Ability1}/{botCharacter.Ability2}/{botCharacter.Ability3}), health {botCharacter.Hpp}%, mana {manaPercent}%\n" +
                $"Zone {botCharacter.Transform.ZoneId} at {position.X:0}, {position.Y:0}, {position.Z:0}. Doing: {bot.Brain.Activity}. " +
                $"Acting on its own: {(bot.Brain.Grind ? "yes" : "no")}\n" +
                $"Target: {(target == null ? "none" : $"{target.Name} ({target.ObjId})")}. In a party with: {leader?.Name ?? "nobody"}. " +

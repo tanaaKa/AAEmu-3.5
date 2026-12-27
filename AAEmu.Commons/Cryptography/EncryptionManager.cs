@@ -106,20 +106,20 @@ namespace AAEmu.Commons.Cryptography
                 return;
             }
 
-            Logger.Warn("AccountId: {0}, ConnectionId: {1}", accountId, connectionId);
+            Logger.Debug("AccountId: {0}, ConnectionId: {1}", accountId, connectionId);
 
             try
             {
                 var xorConstRaw = keys.RsaKeyPair.Decrypt(xorKeyEncrypted, false);
                 var head = BitConverter.ToUInt32(xorConstRaw, 0);
-                Logger.Warn("head: {0}", head); // <-- этот сырой XOR записываем в поле xorConst from AAEMU моего OpcodeFinder`a
+                Logger.Trace("head: {0}", head); // <-- этот сырой XOR записываем в поле xorConst from AAEMU моего OpcodeFinder`a
                 //head = (head ^ 0x15a0248e) * head ^ 0x070f1f23 & 0xffffffff; // 3.0.3.0 archerage.to
                 //head = (head ^ 0x15A314A2) * head ^ 0x070F1F23 & 0xffffffff; // 3.0.4.2 AAClassic
                 head = (head ^ 0x15351715) * head ^ 0x070F1F23 & 0xffffffff; // 3.5.3.0 AAClassic
                 keys.XorKey = head * head & 0xffffffff;
                 keys.AesKey = keys.RsaKeyPair.Decrypt(aesKeyEncrypted, false);
                 keys.RecievedKeys = true;
-                Logger.Warn("AES: {0} XOR: {1}", Helpers.ByteArrayToString(keys.AesKey), keys.XorKey);
+                Logger.Trace("AES: {0} XOR: {1}", Helpers.ByteArrayToString(keys.AesKey), keys.XorKey);
 
                 // для автоматического подбора констант
                 if (keys.XorKeyConstant1 == 0 || keys.XorKeyConstant2 == 0)

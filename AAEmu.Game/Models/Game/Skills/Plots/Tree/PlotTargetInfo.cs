@@ -4,6 +4,7 @@ using AAEmu.Game.Models.Game.Skills.Plots.Type;
 using AAEmu.Game.Models.Game.Skills.Plots.UpdateTargetMethods;
 using AAEmu.Game.Models.Game.Skills.Utils;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.Game.World;
 using AAEmu.Game.Utils;
 
 namespace AAEmu.Game.Models.Game.Skills.Plots.Tree;
@@ -138,7 +139,8 @@ public class PlotTargetInfo
 
         // posUnit.Position.Z = get heightmap value for x:y     
         //TODO: Get Targets around posUnit?
-        var unitsInRange = FilterTargets(WorldManager.GetAroundByShape<Unit>(posUnit, args.Shape), state, args, plotEvent);
+        var around = args.Shape?.Type == AreaShapeType.Line ? UnitsOnLine(args.Shape, state) : WorldManager.GetAroundByShape<Unit>(posUnit, args.Shape);
+        var unitsInRange = FilterTargets(around, state, args, plotEvent);
         unitsInRange = unitsInRange.Take(args.MaxTargets);
         // TODO : Filter min distance
         // TODO : Compute Unit Relation
@@ -194,7 +196,7 @@ public class PlotTargetInfo
         posUnit.Transform.ZoneId = PreviousTarget.Transform.ZoneId;
         posUnit.Transform.InstanceId = PreviousTarget.Transform.InstanceId;
         posUnit.Transform.Local.SetZRotation(((float)Random.Shared.Next(-180, 180)).DegToRad());
-        posUnit.Transform.Local.AddDistanceToFront(args.Distance / 1000f);
+        posUnit.Transform.Local.AddDistanceToFront(RandomDistance(args.Distance / 1000f));
         // TODO: Make this use geo data, need to check if we can grab parent world from here
         posUnit.Transform.Local.SetHeight(Math.Max(PreviousTarget.Transform.World.Position.Z + args.HeightOffset / 1000f, WorldManager.Instance.GetHeight(posUnit.Transform)));
 
@@ -225,6 +227,39 @@ public class PlotTargetInfo
         }
 
         return posUnit;
+    }
+
+    /// <summary>
+    /// The units on the way from the source of the event to the target its shape names
+    /// </summary>
+    private List<Unit> UnitsOnLine(AreaShape shape, PlotState state)
+    {
+        BaseUnit end = (PlotEffectTarget)shape.AreaTargetKindId switch
+        {
+            PlotEffectTarget.OriginalSource => state.Caster,
+            PlotEffectTarget.OriginalTarget => state.Target,
+            PlotEffectTarget.Source => PreviousSource,
+            _ => PreviousTarget
+        };
+        var from = Source.Transform.World.Position;
+        var to = end.Transform.World.Position;
+        if (from.X == to.X && from.Y == to.Y)
+        {
+            // Without a way to somebody it goes where the source looks
+            using var ahead = Source.Transform.CloneDetached();
+            ahead.Local.AddDistanceToFront(1f);
+            to = ahead.World.Position;
+        }
+
+        return shape.ComputeLine(from, to, WorldManager.GetAround<Unit>(Source, shape.LineLength(from, to) + shape.Value1, true));
+    }
+
+    /// <summary>
+    /// How far from the middle of a round area a random spot lies when every spot is equally likely
+    /// </summary>
+    internal static float RandomDistance(float radius)
+    {
+        return radius * MathF.Sqrt(Random.Shared.NextSingle());
     }
 
     private static IEnumerable<Unit> FilterTargets(IEnumerable<Unit> units, PlotState state, IPlotTargetParams args, PlotEventTemplate plotEvent)

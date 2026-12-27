@@ -162,11 +162,11 @@ public static class BotTactics
     public static SkillTemplate EnemyCast(Unit target, out int castMs)
     {
         castMs = 0;
-        var template = target?.SkillTask?.Skill?.Template;
+        var template = target?.SkillTask?.Skill?.Template ?? (target?.ActivePlotState is { IsCasting: true } script ? script.ActiveSkill?.Template : null);
         if (template == null)
             return null;
 
-        castMs = Math.Max(template.CastingTime, template.ChannelingTime);
+        castMs = BotSkillFacts.Of(template).CastMs;
         return castMs > 0 ? template : null;
     }
 

@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Packets.G2C;
 
@@ -199,41 +200,14 @@ public class CharacterPortals(Character owner)
             }
         }
 
-        foreach (var (_, value) in PrivatePortals)
-        {
-            using (var command = connection.CreateCommand())
+        MySqlRows.Write(connection, transaction,
+            "REPLACE INTO portal_book_coords(`id`,`name`,`x`,`y`,`z`,`zone_id`,`z_rot`,`sub_zone_id`,`owner`)",
+            PrivatePortals.Values.Select(portal => new object[]
             {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO portal_book_coords(`id`,`name`,`x`,`y`,`z`,`zone_id`,`z_rot`,`sub_zone_id`,`owner`) VALUES (@id, @name, @x, @y, @z, @zone_id, @z_rot, @sub_zone_id, @owner)";
-                command.Parameters.AddWithValue("@id", value.Id);
-                command.Parameters.AddWithValue("@name", value.Name);
-                command.Parameters.AddWithValue("@x", value.X);
-                command.Parameters.AddWithValue("@y", value.Y);
-                command.Parameters.AddWithValue("@z", value.Z);
-                command.Parameters.AddWithValue("@zone_id", value.ZoneId);
-                command.Parameters.AddWithValue("@z_rot", value.ZRot);
-                command.Parameters.AddWithValue("@sub_zone_id", value.SubZoneId);
-                command.Parameters.AddWithValue("@owner", value.Owner);
-                command.ExecuteNonQuery();
-            }
-        }
-
-        foreach (var (_, value) in VisitedDistricts)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "REPLACE INTO portal_visited_district(`id`,`subzone`,`owner`) VALUES (@id, @subzone, @owner)";
-                command.Parameters.AddWithValue("@id", value.Id);
-                command.Parameters.AddWithValue("@subzone", value.SubZone);
-                command.Parameters.AddWithValue("@owner", value.Owner);
-                command.ExecuteNonQuery();
-            }
-        }
+                portal.Id, portal.Name, portal.X, portal.Y, portal.Z, portal.ZoneId, portal.ZRot, portal.SubZoneId, portal.Owner
+            }));
+        MySqlRows.Write(connection, transaction, "REPLACE INTO portal_visited_district(`id`,`subzone`,`owner`)",
+            VisitedDistricts.Values.Select(district => new object[] { district.Id, district.SubZone, district.Owner }));
     }
 
     private void PopulateDistrictPortals()

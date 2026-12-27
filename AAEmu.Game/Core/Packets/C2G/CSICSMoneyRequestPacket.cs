@@ -10,7 +10,7 @@ public class CSICSMoneyRequestPacket() : GamePacket(CSOffsets.CSICSMoneyRequestP
     public override void Read(PacketStream stream)
     {
         // Empty struct
-        Logger.Warn("ICSMoneyRequest");
+        Logger.Debug("ICSMoneyRequest");
 
         var points = AccountManager.Instance.GetAccountDetails(Connection.AccountId);
         Connection.SendPacket(new SCICSCashPointPacket(points.Credits));

@@ -129,7 +129,8 @@ public class FlytrapAttackBehavior : Behavior
                 }
                 else if (Ai.PathNode.FoundPath.Count <= 1)
                 {
-                    Ai.PathNode.FoundPath.Dequeue();
+                    // The last point may be gone already
+                    Ai.PathNode.FoundPath.Clear();
                     gimmick.StopMovement();
                     Ai.CombatApproachMoving = false;
                 }

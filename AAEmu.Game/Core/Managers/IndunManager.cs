@@ -600,7 +600,7 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
             if (addAsNewEnty)
             {
                 entriesList.Add(DateTime.UtcNow);
-                Logger.Warn($"Added entry for player {characterId} in zone {zoneGroupId}, Count is now {entriesList.Count}");
+                Logger.Debug($"Added entry for player {characterId} in zone {zoneGroupId}, Count is now {entriesList.Count}");
             }
 
             return true; // true - you could also go to the dungeon, false - used up free attempts, used up extra attempts

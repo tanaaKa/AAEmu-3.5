@@ -112,6 +112,7 @@ public class ClientOpcodeTests
 
     [Test]
     [Arguments(5, 0x146, typeof(CSRepairSingleEquipmentPacket))]
+    [Arguments(5, 0x08B, typeof(CSGetExpeditionMyRecruitmentsPacket))]
     [Arguments(5, 0x175, typeof(CSRepairAllEquipmentsPacket))]
     [Arguments(5, 0x1B9, typeof(CSSetForceAttackPacket))]
     [Arguments(5, 0x04F, typeof(CSCreateHousePacket))]

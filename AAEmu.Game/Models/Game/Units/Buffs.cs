@@ -1290,24 +1290,15 @@ public partial class Buffs : IBuffs
                 command.Parameters.AddWithValue("@characterId", characterId);
                 command.ExecuteNonQuery();
 
-                var supportsSourceIdentity = true;
-                foreach (var row in rows)
+                try
                 {
-                    BindBuffRow(command, row, characterId);
-                    command.CommandText = supportsSourceIdentity ? InsertBuffWithSourceSql : InsertLegacyBuffSql;
-
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (MySqlException ex) when (supportsSourceIdentity && ex.Number == (int)MySqlErrorCode.BadFieldError)
-                    {
-                        // Installations with updates deferred still save and load ordinary buffs.
-                        // The legacy schema cannot represent source identity.
-                        supportsSourceIdentity = false;
-                        command.CommandText = InsertLegacyBuffSql;
-                        command.ExecuteNonQuery();
-                    }
+                    MySqlRows.Write(connection, transaction, InsertBuffWithSourceSql, rows.Select(row => BuffValues(row, characterId, true)));
+                }
+                catch (MySqlException ex) when (ex.Number == (int)MySqlErrorCode.BadFieldError)
+                {
+                    // Installations with updates deferred still save and load ordinary buffs.
+                    // The legacy schema cannot represent source identity.
+                    MySqlRows.Write(connection, transaction, InsertLegacyBuffSql, rows.Select(row => BuffValues(row, characterId, false)));
                 }
             }
             catch
@@ -1336,32 +1327,21 @@ public partial class Buffs : IBuffs
         REPLACE INTO character_active_buffs
             (character_id, buff_id, caster_id, caster_kind, caster_life, skill_id, ab_level,
              duration, time_left, charge, stack_count, real_time, saved_at)
-        VALUES (@characterId, @buffId, @casterId, @casterKind, @casterLife, @skillId, @abLevel,
-                @duration, @timeLeft, @charge, @stackCount, @realTime, @savedAt)
         """;
 
     private const string InsertLegacyBuffSql = """
         REPLACE INTO character_active_buffs
             (character_id, buff_id, caster_id, skill_id, ab_level, duration, time_left, charge, stack_count, real_time, saved_at)
-        VALUES (@characterId, @buffId, @casterId, @skillId, @abLevel, @duration, @timeLeft, @charge, @stackCount, @realTime, @savedAt)
         """;
 
-    private static void BindBuffRow(MySqlCommand command, PersistedBuff row, uint characterId)
+    private static object[] BuffValues(PersistedBuff row, uint characterId, bool withSource)
     {
-        command.Parameters.Clear();
-        command.Parameters.AddWithValue("@characterId", characterId);
-        command.Parameters.AddWithValue("@buffId", row.BuffId);
-        command.Parameters.AddWithValue("@casterId", row.CasterId);
-        command.Parameters.AddWithValue("@casterKind", (byte)row.SourceKind);
-        command.Parameters.AddWithValue("@casterLife", (object)row.CasterLife?.ToString() ?? DBNull.Value);
-        command.Parameters.AddWithValue("@skillId", row.SkillId);
-        command.Parameters.AddWithValue("@abLevel", row.AbilityLevel);
-        command.Parameters.AddWithValue("@duration", row.Duration);
-        command.Parameters.AddWithValue("@timeLeft", row.TimeLeft);
-        command.Parameters.AddWithValue("@charge", row.Charge);
-        command.Parameters.AddWithValue("@stackCount", row.Stack);
-        command.Parameters.AddWithValue("@realTime", row.RealTime);
-        command.Parameters.AddWithValue("@savedAt", row.SavedAt);
+        object[] source = withSource ? [(byte)row.SourceKind, (object)row.CasterLife?.ToString() ?? DBNull.Value] : [];
+        return
+        [
+            characterId, row.BuffId, row.CasterId, .. source, row.SkillId, row.AbilityLevel,
+            row.Duration, row.TimeLeft, row.Charge, row.Stack, row.RealTime, row.SavedAt
+        ];
     }
 
     public void LoadActiveBuffs(Character character)

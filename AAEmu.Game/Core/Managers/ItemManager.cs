@@ -322,15 +322,19 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         }
     }
 
+    // Hundreds of items share a slot, each slot is reported once
+    private readonly HashSet<uint> _slotsWithoutLookConvert = [];
+
     private ItemLookConvert GetWearableItemLookConvert(uint slotTypeId)
     {
         if (_wearableItemLookConverts.TryGetValue(slotTypeId, out var convert))
         {
             if (_itemLookConverts.TryGetValue(convert, out var result))
                 return result;
-            Logger.Warn($"ItemLookConvert not found for convert {convert} (slotTypeId: {slotTypeId})");
+            if (_slotsWithoutLookConvert.Add(slotTypeId))
+                Logger.Warn($"ItemLookConvert not found for convert {convert} (slotTypeId: {slotTypeId})");
         }
-        else
+        else if (_slotsWithoutLookConvert.Add(slotTypeId))
         {
             Logger.Warn($"WearableItemLookConvert not found for slotTypeId: {slotTypeId}");
         }
@@ -2306,7 +2310,7 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         if (item.ExpirationTime != newTime)
         {
             item.ExpirationTime = newTime;
-            Logger.Warn($"Set ExpirationTime for item {item.Id}, {item.Template.Name} set to {newTime}");
+            Logger.Debug($"Set ExpirationTime for item {item.Id}, {item.Template.Name} set to {newTime}");
             return new SCSyncItemLifespanPacket(newTime > item.CreateTime, item.Id, item.TemplateId, newTime);
         }
 

@@ -250,7 +250,8 @@ public class BotGrowth(Bot bot)
         if (Config.TreeSwapPrice > 0)
             character.SubtractMoney(SlotType.Inventory, Config.TreeSwapPrice);
         Interlocked.Increment(ref s_swaps);
-        Logger.Info($"Bot {bot.Name} swapped {leaving} for {coming} and is now {character.Ability1}/{character.Ability2}/{character.Ability3}");
+        BotLeveler.Outfit(character, Random.Shared);
+        Logger.Info($"Bot {bot.Name} swapped {leaving} for {coming} and is now a {BotBuilds.ClassName(character)}");
         return true;
     }
 

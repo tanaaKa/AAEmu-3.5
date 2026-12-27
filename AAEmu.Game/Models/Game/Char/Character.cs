@@ -2822,22 +2822,8 @@ public partial class Character : Unit, ICharacter
                 command.ExecuteNonQuery();
             }
 
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                foreach (var pair in _options)
-                {
-                    command.CommandText =
-                        "REPLACE INTO `options` (`key`,`value`,`owner`) VALUES (@key,@value,@owner)";
-                    command.Parameters.AddWithValue("@key", pair.Key);
-                    command.Parameters.AddWithValue("@value", pair.Value);
-                    command.Parameters.AddWithValue("@owner", Id);
-                    command.ExecuteNonQuery();
-                    command.Parameters.Clear();
-                }
-            }
+            MySqlRows.Write(connection, transaction, "REPLACE INTO `options` (`key`,`value`,`owner`)",
+                _options.Select(pair => new object[] { pair.Key, pair.Value, Id }));
 
             // Inventory?.Save(connection, transaction);
             Abilities?.Save(connection, transaction);

@@ -46,6 +46,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSReplyExpeditionInvitationPacket, 5, typeof(CSReplyExpeditionInvitationPacket));
         RegisterPacket(CSOffsets.CSLeaveExpeditionPacket, 5, typeof(CSLeaveExpeditionPacket));
         RegisterPacket(CSOffsets.CSKickFromExpeditionPacket, 5, typeof(CSKickFromExpeditionPacket));
+        RegisterPacket(CSOffsets.CSGetExpeditionMyRecruitmentsPacket, 5, typeof(CSGetExpeditionMyRecruitmentsPacket));
         // 0x10 unk packet
         RegisterPacket(CSOffsets.CSUpdateDominionTaxRatePacket, 5, typeof(CSUpdateDominionTaxRatePacket));
         RegisterPacket(CSOffsets.CSDominionUpdateNationalTaxRatePacket, 5, typeof(CSDominionUpdateNationalTaxRatePacket));

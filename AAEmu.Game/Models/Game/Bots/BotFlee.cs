@@ -261,8 +261,9 @@ public class BotFlee(Bot bot)
     /// <param name="attackSkillRanges">Maximum range of each skill the bot casts on an enemy, in meters</param>
     /// <param name="rangedFrom">A skill that reaches at least this far counts as ranged</param>
     /// <param name="keepsCasting">One of the ranged skills has next to no cooldown, without it the bot would only stand around between casts</param>
+    /// <param name="enough">So many ranged skills make it worth standing back. One opener does not make a melee class an archer.</param>
     /// <returns>0 for a kit that fights in melee</returns>
-    public static float PreferredRange(IReadOnlyCollection<float> attackSkillRanges, float rangedFrom, bool keepsCasting = true)
+    public static float PreferredRange(IReadOnlyCollection<float> attackSkillRanges, float rangedFrom, bool keepsCasting = true, int enough = 2)
     {
         if (attackSkillRanges == null || attackSkillRanges.Count == 0 || rangedFrom <= 0f || !keepsCasting)
             return 0f;
@@ -278,8 +279,7 @@ public class BotFlee(Bot bot)
             shortest = MathF.Min(shortest, range);
         }
 
-        // One ranged opener does not make a melee class an archer
-        if (ranged < 2 || ranged * 2 < attackSkillRanges.Count)
+        if (ranged < enough || ranged * 2 < attackSkillRanges.Count)
             return 0f;
 
         // A little inside the shortest of them, so all of them reach
@@ -659,7 +659,7 @@ public class BotFlee(Bot bot)
     }
 
     /// <summary>
-    /// Works out how far the bot's attack skills reach. Done again whenever it learns a skill.
+    /// Works out how far the attacks of the tree the bot does its work with reach. Done again whenever it learns a skill.
     /// </summary>
     private void RefreshKit(Character character)
     {
@@ -668,12 +668,14 @@ public class BotFlee(Bot bot)
             return;
 
         _kitSkillCount = learned.Count;
+        var trees = BotBuilds.TreesOf(character);
+        var roleTree = BotBuildRules.RoleTree(BotPartyRules.PickRole(trees), trees);
         var ranges = new List<float>();
         var keepsCasting = false;
         foreach (var skill in learned.Values.ToList())
         {
             var template = skill.Template;
-            if (template == null || template.Id <= 4 || template.ToggleBuffId != 0)
+            if (template == null || template.Id <= 4 || template.ToggleBuffId != 0 || template.AbilityId != roleTree)
                 continue;
             if (template.TargetType != SkillTargetType.Hostile || template.TargetSelection != SkillTargetSelection.Target)
                 continue;
@@ -683,7 +685,7 @@ public class BotFlee(Bot bot)
         }
 
         var before = _preferredRange;
-        _preferredRange = PreferredRange(ranges, Config.KiteMinSkillRange, keepsCasting);
+        _preferredRange = (BotBuildRules.StyleOf(trees) & BotStyle.Ranged) == 0 ? 0f : PreferredRange(ranges, Config.KiteMinSkillRange, keepsCasting, 1);
         if (before <= 0f && _preferredRange > 0f)
             Interlocked.Increment(ref s_rangedKits);
     }
