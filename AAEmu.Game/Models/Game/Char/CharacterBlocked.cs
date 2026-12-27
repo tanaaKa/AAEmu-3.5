@@ -89,17 +89,9 @@ public class CharacterBlocked(Character owner)
     {
         if (_removedBlocked.Count > 0)
         {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "DELETE FROM blocked WHERE owner = @owner AND blocked_id IN(" + string.Join(",", _removedBlocked) + ")";
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.Prepare();
-                command.ExecuteNonQuery();
-                _removedBlocked.Clear();
-            }
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM blocked WHERE (`owner`,`blocked_id`)",
+                _removedBlocked.Select(id => new object[] { Owner.Id, id }));
+            _removedBlocked.Clear();
         }
 
         MySqlRows.Write(connection, transaction, "REPLACE INTO blocked(`owner`,`blocked_id`)",

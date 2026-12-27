@@ -1,5 +1,7 @@
 ﻿using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
+using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Units;
@@ -262,4 +264,33 @@ public class UnitTests
     }
 
     #endregion
+
+    [Test]
+    public async Task RemoveBonus_LastBonusOfABuff_LeavesNothingBehind()
+    {
+        var unit = new Unit();
+        var template = new BonusTemplate { Attribute = UnitAttribute.MaxHealth, ModifierType = UnitModifierType.Value, Value = 10 };
+
+        // Every buff a unit ever gets comes with a new index
+        for (var index = 1u; index <= 1000; index++)
+        {
+            unit.AddBonus(index, new Bonus { Template = template, Value = 10 });
+            unit.RemoveBonus(index, UnitAttribute.MaxHealth);
+        }
+
+        await Assert.That(unit.BonusSourceCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task RemoveBonus_OtherAttributeOfTheSameBuff_Stays()
+    {
+        var unit = new Unit();
+        unit.AddBonus(1, new Bonus { Template = new BonusTemplate { Attribute = UnitAttribute.MaxHealth }, Value = 10 });
+        unit.AddBonus(1, new Bonus { Template = new BonusTemplate { Attribute = UnitAttribute.MaxMana }, Value = 20 });
+
+        unit.RemoveBonus(1, UnitAttribute.MaxHealth);
+
+        await Assert.That(unit.GetBonuses(UnitAttribute.MaxHealth)).IsEmpty();
+        await Assert.That(unit.GetBonuses(UnitAttribute.MaxMana).Count).IsEqualTo(1);
+    }
 }

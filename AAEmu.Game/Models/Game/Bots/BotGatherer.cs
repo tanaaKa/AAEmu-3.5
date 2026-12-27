@@ -153,11 +153,12 @@ public class BotGatherer(Bot bot)
 
     /// <summary>
     /// Whether a use of a doodad is gathering. It is when the use is named as chopping, mining or picking,
-    /// or when the skill it takes belongs to a gathering vocation.
+    /// or when the skill it takes belongs to a gathering vocation. Handing something in at a building
+    /// site takes such a skill as well and is no gathering.
     /// </summary>
     public static bool IsGatherUse(string funcType, uint skillId, int skillVocation)
     {
-        return skillId > 0 && (IsGatherFunc(funcType) || IsGatherVocation(skillVocation));
+        return skillId > 0 && funcType != "DoodadFuncDevote" && (IsGatherFunc(funcType) || IsGatherVocation(skillVocation));
     }
 
     /// <summary>

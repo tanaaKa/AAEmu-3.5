@@ -172,32 +172,16 @@ public class CharacterPortals(Character owner)
     {
         if (_removedVisitedDistricts.Count > 0)
         {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "DELETE FROM portal_visited_district WHERE owner = @owner AND subzone IN(" + string.Join(",", _removedVisitedDistricts) + ")";
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.Prepare();
-                command.ExecuteNonQuery();
-                _removedVisitedDistricts.Clear();
-            }
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM portal_visited_district WHERE (`owner`,`subzone`)",
+                _removedVisitedDistricts.Select(id => new object[] { Owner.Id, id }));
+            _removedVisitedDistricts.Clear();
         }
 
         if (_removedPrivatePortals.Count > 0)
         {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "DELETE FROM portal_book_coords WHERE owner = @owner AND id IN(" + string.Join(",", _removedPrivatePortals) + ")";
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.Prepare();
-                command.ExecuteNonQuery();
-                _removedPrivatePortals.Clear();
-            }
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM portal_book_coords WHERE (`owner`,`id`)",
+                _removedPrivatePortals.Select(id => new object[] { Owner.Id, id }));
+            _removedPrivatePortals.Clear();
         }
 
         MySqlRows.Write(connection, transaction,

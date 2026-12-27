@@ -313,14 +313,8 @@ public class CharacterMates(Character owner)
     {
         if (_removedMates.Count > 0)
         {
-            using var command = connection.CreateCommand();
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText = $"DELETE FROM mates WHERE owner = @owner AND id IN({string.Join(",", _removedMates)})";
-            command.Parameters.AddWithValue("@owner", Owner.Id);
-            command.Prepare();
-            command.ExecuteNonQuery();
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM mates WHERE (`id`,`owner`)",
+                _removedMates.Select(id => new object[] { id, Owner.Id }));
             _removedMates.Clear();
         }
 

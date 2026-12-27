@@ -79,6 +79,43 @@ public static class MySqlRows
         Write(connection, transaction, insert, all);
     }
 
+    /// <summary>
+    /// Deletes single rows, while a batch gathers they go together with those of all other owners and before any row is written
+    /// </summary>
+    /// <param name="connection">Connection to use</param>
+    /// <param name="transaction">Transaction the rows belong to</param>
+    /// <param name="delete">The command up to the keys, like "DELETE FROM friends WHERE (`owner`,`friend_id`)"</param>
+    /// <param name="keys">The values that name each row in the order of the columns</param>
+    public static void DeleteRows(MySqlConnection connection, MySqlTransaction transaction, string delete, IEnumerable<object[]> keys)
+    {
+        if (MySqlBatch.Current is { } batch)
+        {
+            batch.AddDelete(delete, keys);
+            return;
+        }
+
+        foreach (var part in keys.Chunk(RowsPerCommand))
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = DeleteText(delete, part);
+
+            var number = 0;
+            foreach (var value in part.SelectMany(key => key))
+                command.Parameters.AddWithValue($"@v{number++}", value);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// The command that deletes some rows, with a numbered parameter for each value of their keys
+    /// </summary>
+    public static string DeleteText(string delete, IReadOnlyList<object[]> keys)
+    {
+        var number = 0;
+        return $"{delete} IN ({string.Join(",", keys.Select(key => $"({string.Join(",", key.Select(_ => $"@v{number++}"))})"))})";
+    }
+
     internal static void Delete(MySqlConnection connection, MySqlTransaction transaction, string delete, IReadOnlyList<object> owners)
     {
         using var command = connection.CreateCommand();

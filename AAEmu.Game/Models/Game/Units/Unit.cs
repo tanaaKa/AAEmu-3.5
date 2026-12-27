@@ -793,13 +793,27 @@ public class Unit : BaseUnit, IUnit
             for (var i = bonuses.Count - 1; i >= 0; i--)
                 if (bonuses[i].Template?.Attribute == attribute)
                     bonuses.RemoveAt(i);
+
+            // Every buff has an index of its own and every stat goes through all lists that are left here
+            if (bonuses.Count == 0)
+                _bonuses.Remove(bonusIndex);
         }
     }
 
     internal void ClearBonuses(uint bonusIndex)
     {
         lock (_bonusLock)
-            _bonuses[bonusIndex] = [];
+            _bonuses.Remove(bonusIndex);
+    }
+
+    /// <summary>How many sources of bonuses the unit has at the moment</summary>
+    internal int BonusSourceCount
+    {
+        get
+        {
+            lock (_bonusLock)
+                return _bonuses.Count;
+        }
     }
 
     private ReadOnlySpan<Bonus> ConditionalUnitBonuses => (Buffs as Buffs)?.ConditionalUnitBonuses;
@@ -1052,11 +1066,11 @@ public class Unit : BaseUnit, IUnit
         // change the faction for the character
         player?.OriginFactionName = player.FactionName;
 
-        Logger.Info($"SetFaction: npc={TemplateId}:{ObjId}, factionId={factionId}");
+        Logger.Debug($"SetFaction: npc={TemplateId}:{ObjId}, factionId={factionId}");
 
         if (Faction.Id == factionId)
         {
-            Logger.Info($"SetFaction: faction has already been established factionId={factionId}");
+            Logger.Debug($"SetFaction: faction has already been established factionId={factionId}");
         }
         else
         {
@@ -1073,7 +1087,7 @@ public class Unit : BaseUnit, IUnit
         var characters = WorldManager.GetAround<Character>(npc, 5.0f);
         foreach (var character in characters.Where(CanAttack))
         {
-            Logger.Info($"SetFaction: npc={TemplateId}:{ObjId} attack the character={character.Name}:{character.TemplateId}:{character.ObjId}");
+            Logger.Debug($"SetFaction: npc={TemplateId}:{ObjId} attack the character={character.Name}:{character.TemplateId}:{character.ObjId}");
             npc.Ai.Owner.AddUnitAggro(AggroKind.Damage, character, 1);
             npc.Ai.OnAggroTargetChanged();
             //npc.Ai.GoToCombat();

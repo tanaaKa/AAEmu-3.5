@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Formulas;
@@ -177,20 +178,8 @@ public partial class CharacterSkills
 
     private void SaveHeirSkills(MySqlConnection connection, MySqlTransaction transaction, SkillAuthorityGameData.HeirSkill[] snapshot)
     {
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = "DELETE FROM character_heir_skills WHERE owner = @owner";
-        command.Parameters.AddWithValue("@owner", Owner.Id);
-        command.ExecuteNonQuery();
-
-        command.CommandText = "INSERT INTO character_heir_skills (owner, heir_group_id, successor_id) VALUES (@owner, @group, @successor)";
-        var groupId = command.Parameters.Add("@group", MySqlDbType.UInt16);
-        var successorId = command.Parameters.Add("@successor", MySqlDbType.UInt16);
-        foreach (var heir in snapshot)
-        {
-            groupId.Value = heir.GroupId;
-            successorId.Value = heir.SuccessorId;
-            command.ExecuteNonQuery();
-        }
+        MySqlRows.Rewrite(connection, transaction, "DELETE FROM character_heir_skills WHERE owner", Owner.Id,
+            "INSERT INTO character_heir_skills (owner, heir_group_id, successor_id)",
+            snapshot.Select(heir => new object[] { Owner.Id, heir.GroupId, heir.SuccessorId }));
     }
 }

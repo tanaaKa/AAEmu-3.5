@@ -40,4 +40,10 @@ public class BotGathererTests
         await Assert.That(BotGatherer.IsGatherUse("DoodadFuncFakeUse", 500, (int)ActabilityType.Quest)).IsFalse();
         await Assert.That(BotGatherer.IsGatherUse("DoodadFuncUse", 500, 0)).IsFalse();
     }
+
+    [Test]
+    public async Task IsGatherUse_HandingInAtABuildingSite_False()
+    {
+        await Assert.That(BotGatherer.IsGatherUse("DoodadFuncDevote", 32138, (int)ActabilityType.Mining)).IsFalse();
+    }
 }

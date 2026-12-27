@@ -741,19 +741,8 @@ public class CharacterQuests(Character owner)
         }
 
         if (removed.Length > 0)
-        {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                var ids = string.Join(",", removed);
-                command.CommandText = $"DELETE FROM quests WHERE owner = @owner AND template_id IN({ids})";
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.Prepare();
-                command.ExecuteNonQuery();
-            }
-        }
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM quests WHERE (`owner`,`template_id`)",
+                removed.Select(templateId => new object[] { Owner.Id, templateId }));
 
         MySqlRows.WriteChanged(connection, transaction, "REPLACE INTO completed_quests(`id`,`data`,`owner`)",
             completion.Quests.Select(quest => new object[] { quest.Id, quest.Body, Owner.Id }));

@@ -200,7 +200,23 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
             template?.PassiveBuffs.AddRange(passives);
         }
 
+        DropUnknownMembers();
         LoadMemberAndSpawnerTemplateIds();
+    }
+
+    /// <summary>
+    /// Some spawners list NPCs of a later game version next to those of this one. Only the known ones can appear.
+    /// </summary>
+    private void DropUnknownMembers()
+    {
+        foreach (var template in NpcSpawnerTemplates.Values)
+        {
+            if (template.Npcs is { Count: > 1 } members && members.Any(IsKnownMember))
+                members.RemoveAll(member => !IsKnownMember(member));
+        }
+
+        static bool IsKnownMember(NpcSpawnerNpc member) =>
+            member.MemberType != "Npc" || NpcManager.Instance.GetTemplate(member.MemberId) != null;
     }
 
     /// <summary>

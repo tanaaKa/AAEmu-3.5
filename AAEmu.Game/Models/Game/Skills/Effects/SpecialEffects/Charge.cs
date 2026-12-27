@@ -17,11 +17,14 @@ public class Charge : SpecialEffectAction
     {
         if (caster is Character) { Logger.Debug("Special effects: Charge buffId {0}, minCharge {1}, maxCharge {2}, unused {3}", buffId, minCharge, maxCharge, unused); }
 
+        // The area of a doodad casts this too, only units hold charges
+        var template = SkillManager.Instance.GetBuffTemplate((uint)buffId);
+        if (caster?.ChargeLock == null || template == null)
+            return;
+
         lock (caster.ChargeLock)
         {
             var buff = caster.Buffs.GetEffectFromBuffId((uint)buffId);
-            var template = SkillManager.Instance.GetBuffTemplate((uint)buffId);
-
             var chargeDelta = Random.Shared.Next(minCharge, maxCharge);
             var oldCharge = buff?.Charge ?? 0;
 

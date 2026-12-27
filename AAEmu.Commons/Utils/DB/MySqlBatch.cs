@@ -19,6 +19,7 @@ public sealed class MySqlBatch : IDisposable
     private readonly List<Group> _groups = [];
     private readonly Dictionary<(string Insert, string Suffix), Group> _groupsByInsert = [];
     private readonly List<Action<MySqlConnection, MySqlTransaction>> _first = [];
+    private readonly Dictionary<string, List<object[]>> _deletedRows = [];
     private readonly List<(MySqlSavedParts Owner, string Part, UInt128 Content, int Version)> _pending = [];
 
     private MySqlBatch() { }
@@ -80,6 +81,29 @@ public sealed class MySqlBatch : IDisposable
         group.Rows.AddRange(rows);
     }
 
+    internal void AddDelete(string delete, IEnumerable<object[]> keys)
+    {
+        if (!_deletedRows.TryGetValue(delete, out var all))
+            _deletedRows.Add(delete, all = []);
+        all.AddRange(keys);
+    }
+
+    /// <summary>
+    /// Sends the gathered deletes of single rows. Whoever has to fall back to another way of writing the rows
+    /// sends them first, the owners do not name them a second time.
+    /// </summary>
+    public void SendDeletes(MySqlConnection connection, MySqlTransaction transaction)
+    {
+        Dispose();
+        foreach (var (delete, keys) in _deletedRows)
+        {
+            MySqlRows.DeleteRows(connection, transaction, delete, keys);
+            Commands += (keys.Count + MySqlRows.RowsPerCommand - 1) / MySqlRows.RowsPerCommand;
+        }
+
+        _deletedRows.Clear();
+    }
+
     private Group GroupOf(string insert, string suffix)
     {
         if (_groupsByInsert.TryGetValue((insert, suffix), out var group))
@@ -94,7 +118,7 @@ public sealed class MySqlBatch : IDisposable
     /// <summary>Stops gathering and sends everything within the transaction</summary>
     public void Send(MySqlConnection connection, MySqlTransaction transaction)
     {
-        Dispose();
+        SendDeletes(connection, transaction);
         foreach (var write in _first)
             write(connection, transaction);
 

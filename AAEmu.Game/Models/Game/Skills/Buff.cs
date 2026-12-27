@@ -188,7 +188,7 @@ public partial class Buff
             if ((Duration > 0 || Template.TickEffects.Count > 0) && Template.FactionId > 0 &&
                 Owner is Unit { Faction: { } faction } owner)
             {
-                Logger.Info($"Buff: buff={Template.BuffId}:{Index}, owner={owner.TemplateId}:{owner.ObjId}");
+                Logger.Debug($"Buff: buff={Template.BuffId}:{Index}, owner={owner.TemplateId}:{owner.ObjId}");
                 saveFactions[owner.Id] = faction.Id;
                 owner.SetFaction(Template.FactionId);
             }

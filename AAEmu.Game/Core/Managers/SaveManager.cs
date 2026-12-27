@@ -237,6 +237,7 @@ public class SaveManager(
     private static bool SendCharacters(MySqlConnection connection, MySqlTransaction transaction, MySqlBatch batch)
     {
         const string Savepoint = "characters_save";
+        batch.SendDeletes(connection, transaction);
         Execute(connection, transaction, $"SAVEPOINT {Savepoint}");
         try
         {

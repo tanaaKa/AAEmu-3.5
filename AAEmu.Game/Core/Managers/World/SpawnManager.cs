@@ -965,7 +965,8 @@ public class SpawnManager(WorldInstance parentWorld)
                         }
                     }
 
-                    if (houseId > 0 && doodad.ParentObjId <= 0)
+                    // For the doodads of a vehicle the column holds the id of the vehicle
+                    if (houseId > 0 && doodad.ParentObjId <= 0 && useParentObject == null)
                     {
                         var owningHouse = HousingManager.Instance.GetHouseById(doodad.OwnerDbId);
                         if (owningHouse == null)

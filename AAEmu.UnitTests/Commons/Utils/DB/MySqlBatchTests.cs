@@ -81,4 +81,25 @@ public class MySqlBatchTests
 
         await Assert.That(Save(owner, true, false, [1, "", 1u])).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task DeleteRows_WhileGathering_SendsNothingYet()
+    {
+        using var batch = MySqlBatch.Start();
+
+        // Without a connection sending anything would throw
+        MySqlRows.DeleteRows(null, null, "DELETE FROM quests WHERE (`owner`,`template_id`)", [[1u, 5u]]);
+        MySqlRows.DeleteRows(null, null, "DELETE FROM quests WHERE (`owner`,`template_id`)", [[2u, 6u]]);
+
+        await Assert.That(batch.Commands).IsEqualTo(0);
+        await Assert.That(batch.Rows).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task DeleteText_SeveralKeys_NumbersEveryValue()
+    {
+        var text = MySqlRows.DeleteText("DELETE FROM quests WHERE (`owner`,`template_id`)", [[1u, 5u], [2u, 6u]]);
+
+        await Assert.That(text).IsEqualTo("DELETE FROM quests WHERE (`owner`,`template_id`) IN ((@v0,@v1),(@v2,@v3))");
+    }
 }

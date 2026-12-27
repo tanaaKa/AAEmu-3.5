@@ -1275,7 +1275,7 @@ public class WorldManager(
             // since their world position changed with the parent.
             if (obj.Transform?.Children?.Count > 0)
             {
-                foreach (var child in obj.Transform.Children)
+                foreach (var child in ChildrenOf(obj))
                 {
                     if (child?.GameObject != null)
                         AddVisibleObject(child.GameObject);
@@ -1287,7 +1287,7 @@ public class WorldManager(
         // Ensure children are added on initial spawn
         if (obj.Transform?.Children?.Count > 0)
         {
-            foreach (var child in obj.Transform.Children)
+            foreach (var child in ChildrenOf(obj))
             {
                 if (child != null)
                     AddVisibleObject(child.GameObject);
@@ -1329,9 +1329,19 @@ public class WorldManager(
             return;
 
         if (obj.Transform.Children?.Count > 0)
-            foreach (var child in obj.Transform.Children)
+            foreach (var child in ChildrenOf(obj))
                 if (child != null)
                     RemoveVisibleObject(child.GameObject);
+    }
+
+    /// <summary>
+    /// A copy of the children, somebody can get on or off while they are gone through
+    /// </summary>
+    private static List<Transform> ChildrenOf(GameObject obj)
+    {
+        var children = new List<Transform>();
+        obj.Transform?.CopyChildrenTo(children);
+        return children;
     }
 
     /// <summary>

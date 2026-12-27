@@ -84,17 +84,9 @@ public class CharacterFriends(Character owner)
     {
         if (_removedFriends.Count > 0)
         {
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = "DELETE FROM friends WHERE owner = @owner AND friend_id IN(" + string.Join(",", _removedFriends) + ")";
-                command.Parameters.AddWithValue("@owner", Owner.Id);
-                command.Prepare();
-                command.ExecuteNonQuery();
-                _removedFriends.Clear();
-            }
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM friends WHERE (`owner`,`friend_id`)",
+                _removedFriends.Select(id => new object[] { Owner.Id, id }));
+            _removedFriends.Clear();
         }
 
         MySqlRows.Write(connection, transaction, "REPLACE INTO friends(`id`,`friend_id`,`owner`)",

@@ -229,30 +229,33 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
             Awake++;
             _currentBehavior?.Tick(delta);
 
+            // The owner can leave the world at any time during this tick and is taken away from its AI then
+            var owner = Owner;
+
             // If aggro table is populated, check if current aggro targets need to be cleared
-            if (Owner?.AggroTable.IsEmpty ?? false)
+            if (owner?.AggroTable.IsEmpty ?? false)
             {
-                if (Owner.IsDead || GetCurrentBehavior() is DeadBehavior)
+                if (owner.IsDead || GetCurrentBehavior() is DeadBehavior)
                     return;
 
                 OnNoAggroTarget();
                 return;
             }
 
-            if (Owner != null)
+            if (owner != null)
             {
                 var toRemove = new List<Unit>();
-                foreach (var (_, aggro) in Owner.AggroTable)
+                foreach (var (_, aggro) in owner.AggroTable)
                     if (aggro.Owner.Buffs.CheckBuffTag((uint)TagsEnum.NoFight) ||
                         aggro.Owner.Buffs.CheckBuffTag((uint)TagsEnum.Returning) ||
-                        !Owner.CanAttack(aggro.Owner))
+                        !owner.CanAttack(aggro.Owner))
                         toRemove.Add(aggro.Owner);
 
                 if (toRemove.Count <= 0)
                     return;
 
                 foreach (var unitToRemove in toRemove)
-                    Owner.ClearAggroOfUnit(unitToRemove);
+                    owner.ClearAggroOfUnit(unitToRemove);
             }
         }
     }

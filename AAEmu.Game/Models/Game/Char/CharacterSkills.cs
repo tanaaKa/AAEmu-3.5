@@ -306,14 +306,8 @@ public partial class CharacterSkills
         var hasRemoved = _removed.Count > 0;
         if (hasRemoved)
         {
-            using var command = connection.CreateCommand();
-            command.Connection = connection;
-            command.Transaction = transaction;
-
-            command.CommandText = "DELETE FROM skills WHERE owner = @owner AND id IN(" + string.Join(",", _removed) + ")";
-            command.Parameters.AddWithValue("@owner", Owner.Id);
-            command.Prepare();
-            command.ExecuteNonQuery();
+            MySqlRows.DeleteRows(connection, transaction, "DELETE FROM skills WHERE (`id`,`owner`)",
+                _removed.Select(id => new object[] { id, Owner.Id }));
             _removed.Clear();
         }
 
