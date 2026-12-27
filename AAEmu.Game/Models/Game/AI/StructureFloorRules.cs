@@ -7,13 +7,6 @@ public static class StructureFloorRules
     public const float RiseMetres = 1f;
     public const float MinLiftMetres = 0.25f;
 
-    public static bool Enabled
-    {
-        get
-        {
-            var env = Environment.GetEnvironmentVariable("AAEMU_STRUCTURE_FLOOR")
-                ?? Environment.GetEnvironmentVariable("AAEMU_ZONE_STRUCTURE_FLOORS");
-            return env is not ("0" or "false" or "False");
-        }
-    }
+    public static bool Enabled { get; } =
+        (Environment.GetEnvironmentVariable("AAEMU_STRUCTURE_FLOOR") ?? Environment.GetEnvironmentVariable("AAEMU_ZONE_STRUCTURE_FLOORS")) is not ("0" or "false" or "False");
 }

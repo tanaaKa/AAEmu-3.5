@@ -714,7 +714,7 @@ public class CharacterQuests(Character owner)
             _removed.Clear();
         }
 
-        MySqlRows.Write(connection, transaction, "REPLACE INTO completed_quests(`id`,`data`,`owner`)",
+        MySqlRows.WriteChanged(connection, transaction, "REPLACE INTO completed_quests(`id`,`data`,`owner`)",
             completion.Quests.Select(quest => new object[] { quest.Id, quest.Body, Owner.Id }));
         MySqlRows.Write(connection, transaction, "REPLACE INTO quests(`id`,`template_id`,`data`,`status`,`owner`)",
             ActiveQuests.Values.Select(quest => new object[] { quest.Id, quest.TemplateId, quest.WriteData(), (byte)quest.Status, Owner.Id }));

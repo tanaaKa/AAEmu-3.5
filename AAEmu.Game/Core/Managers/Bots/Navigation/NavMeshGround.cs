@@ -15,14 +15,8 @@ public sealed class NavMeshGround(WorldTemplate template)
     private readonly WorldTemplate _template = template;
 
     /// <summary>Triangle grounding when <c>AAEMU_TRIANGLE_NAV</c> is not <c>0</c>/<c>false</c> (default: on).</summary>
-    public static bool IsEnabled
-    {
-        get
-        {
-            var flag = Environment.GetEnvironmentVariable("AAEMU_TRIANGLE_NAV");
-            return flag is not ("0" or "false" or "False");
-        }
-    }
+    /// <remarks>Read once, every step of every monster asks for it.</remarks>
+    public static bool IsEnabled { get; } = Environment.GetEnvironmentVariable("AAEMU_TRIANGLE_NAV") is not ("0" or "false" or "False");
 
     public bool TryGround(float x, float y, out float z)
     {

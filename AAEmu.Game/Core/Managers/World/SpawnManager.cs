@@ -69,13 +69,19 @@ public class SpawnManager(WorldInstance parentWorld)
     public bool HasClientSpawnerId(uint spawnerId) =>
         NpcSpawners.Values.SelectMany(s => s).Any(s => s.SpawnerId == spawnerId);
 
-    /// <summary>True when <c>npc_spawners.g</c> already registered a placement at XY (json is fallback).</summary>
-    public bool HasNpcSpawnerNear(uint unitId, float worldX, float worldY, float tolerance = 2f)
+    /// <summary>
+    /// True when an entry of a spawn file has nothing to add. A placement of <c>npc_spawners.g</c> covers everything within 2 m.
+    /// Another entry only covers its own spot, as guards stand side by side and floors lie above each other.
+    /// </summary>
+    public bool HasNpcSpawnerNear(uint unitId, float worldX, float worldY, float worldZ)
     {
         // Asked for every entry of the spawn files, going through all spawners each time took longer than the rest of the loading
         foreach (var spawner in _spawnersOfNpc.GetValueOrDefault(unitId, []))
         {
-            if (MathF.Abs(spawner.Position.X - worldX) < tolerance && MathF.Abs(spawner.Position.Y - worldY) < tolerance)
+            var isClientPlacement = spawner.HasDesignerPlacementFrame;
+            var tolerance = isClientPlacement ? 2f : 0.1f;
+            if (MathF.Abs(spawner.Position.X - worldX) < tolerance && MathF.Abs(spawner.Position.Y - worldY) < tolerance &&
+                (isClientPlacement || MathF.Abs(spawner.Position.Z - worldZ) < 1f))
                 return true;
         }
 
@@ -540,7 +546,7 @@ public class SpawnManager(WorldInstance parentWorld)
                     }
 
                     if (HasNpcSpawnerNear(npcSpawnerFromFile.UnitId, npcSpawnerFromFile.Position.X,
-                            npcSpawnerFromFile.Position.Y))
+                            npcSpawnerFromFile.Position.Y, npcSpawnerFromFile.Position.Z))
                     {
                         Logger.Trace(
                             "Skipping json fallback duplicate (UnitId: {0}, Position: {1})",

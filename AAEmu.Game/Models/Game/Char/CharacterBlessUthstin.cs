@@ -306,23 +306,12 @@ public sealed class CharacterBlessUthstin
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        using var command = connection.CreateCommand();
-        command.Connection = connection;
-        command.Transaction = transaction;
-        command.CommandText =
+        MySqlRows.WriteChanged(connection, transaction,
             "REPLACE INTO character_bless_uthstin(`owner`,`applied_str`,`applied_dex`,`applied_sta`,`applied_int`,`applied_spi`," +
-            "`normal_apply_count`,`special_apply_count`,`extend_max_stats`,`apply_extend_count`) " +
-            "VALUES (@owner,@s,@d,@st,@i,@sp,@n,@spc,@e,@ec)";
-        command.Parameters.AddWithValue("@owner", Owner.Id);
-        command.Parameters.AddWithValue("@s", _applied[0]);
-        command.Parameters.AddWithValue("@d", _applied[1]);
-        command.Parameters.AddWithValue("@st", _applied[2]);
-        command.Parameters.AddWithValue("@i", _applied[3]);
-        command.Parameters.AddWithValue("@sp", _applied[4]);
-        command.Parameters.AddWithValue("@n", NormalApplyCount);
-        command.Parameters.AddWithValue("@spc", SpecialApplyCount);
-        command.Parameters.AddWithValue("@e", ExtendMaxStats);
-        command.Parameters.AddWithValue("@ec", ApplyExtendCount);
-        command.ExecuteNonQuery();
+            "`normal_apply_count`,`special_apply_count`,`extend_max_stats`,`apply_extend_count`)",
+            [[
+                Owner.Id, _applied[0], _applied[1], _applied[2], _applied[3], _applied[4],
+                NormalApplyCount, SpecialApplyCount, ExtendMaxStats, ApplyExtendCount
+            ]]);
     }
 }

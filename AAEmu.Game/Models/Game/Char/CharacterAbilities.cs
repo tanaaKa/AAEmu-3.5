@@ -299,22 +299,13 @@ public class CharacterAbilities
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        MySqlRows.Write(connection, transaction, "REPLACE INTO abilities(`id`,`exp`,`owner`)",
+        MySqlRows.WriteChanged(connection, transaction, "REPLACE INTO abilities(`id`,`exp`,`owner`)",
             Abilities.Values.Select(ability => new object[] { (byte)ability.Id, ability.Exp, Owner.Id }));
 
         var high = CaptureHighAbilities();
-        using var highCommand = connection.CreateCommand();
-        highCommand.Transaction = transaction;
-        highCommand.CommandText = """
-            INSERT INTO character_high_abilities (owner, ability1, ability2, ability3)
-            VALUES (@owner, @first, @second, @third)
-            ON DUPLICATE KEY UPDATE ability1 = @first, ability2 = @second, ability3 = @third
-            """;
-        highCommand.Parameters.AddWithValue("@owner", Owner.Id);
-        highCommand.Parameters.AddWithValue("@first", (byte)high.First);
-        highCommand.Parameters.AddWithValue("@second", (byte)high.Second);
-        highCommand.Parameters.AddWithValue("@third", (byte)high.Third);
-        highCommand.ExecuteNonQuery();
+        MySqlRows.WriteChanged(connection, transaction, "INSERT INTO character_high_abilities (owner, ability1, ability2, ability3)",
+            [[Owner.Id, (byte)high.First, (byte)high.Second, (byte)high.Third]],
+            "ON DUPLICATE KEY UPDATE ability1 = VALUES(ability1), ability2 = VALUES(ability2), ability3 = VALUES(ability3)");
     }
 
     public byte GetAbilityLevel(AbilityType abilityType)

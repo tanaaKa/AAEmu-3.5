@@ -26,15 +26,10 @@ public static class RoamMovementRules
     /// <summary>Высота луча P6 при проверке прямой roam-ноги (середина корпуса).</summary>
     public const float RoamWallProbeHeightMetres = 1.0f;
 
-    public static bool Enabled
-    {
-        get
-        {
-            var env = Environment.GetEnvironmentVariable("AAEMU_ROAM_DETOUR")
-                ?? Environment.GetEnvironmentVariable("AAEMU_ZONE_ROAM_DETOUR");
-            return env is not ("0" or "false" or "False");
-        }
-    }
+    public static bool Enabled { get; } =
+        (Environment.GetEnvironmentVariable("AAEMU_ROAM_DETOUR") ?? Environment.GetEnvironmentVariable("AAEMU_ZONE_ROAM_DETOUR")) is not ("0" or "false" or "False");
+
+    private static readonly string s_wallCheck = Environment.GetEnvironmentVariable("AAEMU_ROAM_WALL_CHECK");
 
     /// <summary>
     /// Не выбирать roam-цель за стеной по прямой (Zones): по умолчанию с
@@ -44,10 +39,9 @@ public static class RoamMovementRules
     {
         get
         {
-            var env = Environment.GetEnvironmentVariable("AAEMU_ROAM_WALL_CHECK");
-            if (env is "0" or "false" or "False")
+            if (s_wallCheck is "0" or "false" or "False")
                 return false;
-            if (env is "1" or "true" or "True")
+            if (s_wallCheck is "1" or "true" or "True")
                 return true;
             return AppConfiguration.Instance?.World?.StaticGeometryEnabled ?? false;
         }

@@ -18,11 +18,13 @@ public class CSStopCastingPacket() : GamePacket(CSOffsets.CSStopCastingPacket, 5
             return;
         }
 
+        var isPlotStopped = false;
         if (plotTlId != 0 && Connection.ActiveChar.ActivePlotState != null)
         {
             if (Connection.ActiveChar.ActivePlotState.ActiveSkill.TlId == plotTlId)
             {
                 Connection.ActiveChar.ActivePlotState.RequestCancellation();
+                isPlotStopped = true;
             }
             else
             {
@@ -35,7 +37,8 @@ public class CSStopCastingPacket() : GamePacket(CSOffsets.CSStopCastingPacket, 5
         var task = character.SkillTask;
         if (task == null || task.Skill.TlId != tlId)
         {
-            Logger.Warn($"Stop requested, but no skill active? Tl: {tlId}, Pid: {plotTlId}, objId: {objId}, Character: {Connection.ActiveChar.Name}");
+            if (!isPlotStopped)
+                Logger.Warn($"Stop requested, but no skill active? Tl: {tlId}, Pid: {plotTlId}, objId: {objId}, Character: {Connection.ActiveChar.Name}");
             return;
         }
 

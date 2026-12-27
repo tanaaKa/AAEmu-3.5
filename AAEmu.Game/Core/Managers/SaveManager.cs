@@ -4,8 +4,11 @@ using AAEmu.Commons.Utils;
 using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Tasks;
 using AAEmu.Game.Models.Tasks.SaveTask;
+
+using MySql.Data.MySqlClient;
 
 using NLog;
 
@@ -73,10 +76,11 @@ public class SaveManager(
             return false;
 
         using (saveScope)
-            return SaveCore();
+            return SaveCore(saveScope);
     }
 
-    private bool SaveCore()
+    /// <param name="saveScope">Keeps mails and bids waiting, let go as soon as everything is taken from memory</param>
+    private bool SaveCore(PersistenceSaveScope saveScope)
     {
         var saved = false;
         lock (SaveLock)
@@ -121,18 +125,6 @@ public class SaveManager(
                         var savedShipyards = shipyardManager.Save(connection, transaction);
                         EndPart("shipyards");
 
-                        // Characters
-                        var savedCharacters = 0;
-                        foreach (var c in worldManager.GetAllCharacters())
-                        {
-                            if (c.Save(connection, transaction))
-                                savedCharacters++;
-                            else
-                                Logger.Error($"Failed to get save data for character {c.Id} - {c.Name}");
-                        }
-
-                        EndPart("characters");
-
                         // Slaves
                         var savedSlaves = 0;
                         foreach (var worldInstance in worldManager.GetWorlds())
@@ -145,6 +137,26 @@ public class SaveManager(
                         }
 
                         EndPart("vehicles");
+
+                        // Characters
+                        var characters = worldManager.GetAllCharacters().ToList();
+                        var savedCharacters = 0;
+                        using var batch = MySqlBatch.Start();
+                        foreach (var c in characters)
+                        {
+                            if (c.Save(connection, transaction))
+                                savedCharacters++;
+                            else
+                                Logger.Error($"Failed to get save data for character {c.Id} - {c.Name}");
+                        }
+
+                        batch.Dispose();
+                        saveScope.Dispose();
+                        EndPart("gathering characters");
+
+                        if (!SendCharacters(connection, transaction, batch))
+                            savedCharacters = SaveOneByOne(connection, transaction, characters);
+                        EndPart("characters");
 
                         var totalCommits = 0;
                         totalCommits += savedHouses.Item1 + savedHouses.Item2;
@@ -167,6 +179,7 @@ public class SaveManager(
                             try
                             {
                                 transaction.Commit();
+                                batch.Committed();
                                 EndPart("commit");
 
                                 if (savedHouses.Item1 + savedHouses.Item2 > 0)
@@ -215,6 +228,53 @@ public class SaveManager(
         }
         _isSaving = false;
         return saved;
+    }
+
+    /// <summary>
+    /// Sends the gathered rows of all characters
+    /// </summary>
+    /// <returns>False when the database refused something, nothing of it is written then</returns>
+    private static bool SendCharacters(MySqlConnection connection, MySqlTransaction transaction, MySqlBatch batch)
+    {
+        const string Savepoint = "characters_save";
+        Execute(connection, transaction, $"SAVEPOINT {Savepoint}");
+        try
+        {
+            batch.Send(connection, transaction);
+            Execute(connection, transaction, $"RELEASE SAVEPOINT {Savepoint}");
+            return true;
+        }
+        catch (MySqlException e)
+        {
+            Logger.Error(e, "Failed to save all characters together, saving them one by one");
+            Execute(connection, transaction, $"ROLLBACK TO SAVEPOINT {Savepoint}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The slow way, in which a character the database refuses does not keep the others from being saved
+    /// </summary>
+    private static int SaveOneByOne(MySqlConnection connection, MySqlTransaction transaction, List<Character> characters)
+    {
+        var saved = 0;
+        foreach (var character in characters)
+        {
+            if (character.Save(connection, transaction))
+                saved++;
+            else
+                Logger.Error($"Failed to save character {character.Id} - {character.Name}");
+        }
+
+        return saved;
+    }
+
+    private static void Execute(MySqlConnection connection, MySqlTransaction transaction, string text)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = text;
+        command.ExecuteNonQuery();
     }
 
     /// <summary>

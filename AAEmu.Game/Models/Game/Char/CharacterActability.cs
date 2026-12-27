@@ -148,7 +148,7 @@ public class CharacterActability(Character owner)
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        MySqlRows.Write(connection, transaction, "REPLACE INTO actabilities(`id`,`point`,`step`,`owner`)",
+        MySqlRows.WriteChanged(connection, transaction, "REPLACE INTO actabilities(`id`,`point`,`step`,`owner`)",
             Actabilities.Values.Select(actability => new object[] { (byte)actability.Id, actability.Point, actability.Step, Owner.Id }));
     }
 }

@@ -10,15 +10,8 @@ public static class LegPlannerRules
     public const float DefaultActorRadius = 0.55f;
     public const float OffMeshLegMaxMetres = 15f;
 
-    public static bool OffMeshRoamEnabled
-    {
-        get
-        {
-            var env = Environment.GetEnvironmentVariable("AAEMU_OFF_MESH_ROAM")
-                ?? Environment.GetEnvironmentVariable("AAEMU_ZONE_OFFMESH_ROAM");
-            return env is not ("0" or "false" or "False");
-        }
-    }
+    public static bool OffMeshRoamEnabled { get; } =
+        (Environment.GetEnvironmentVariable("AAEMU_OFF_MESH_ROAM") ?? Environment.GetEnvironmentVariable("AAEMU_ZONE_OFFMESH_ROAM")) is not ("0" or "false" or "False");
 
     /// <summary>Порт <see cref="MovementRules.OffMeshLegAllowed"/> (ArcheageZones).</summary>
     public static bool OffMeshLegAllowed(bool startWalkable, bool unreachable, bool formationWalk, float flatMetres) =>

@@ -20,6 +20,12 @@ public static class MySqlRows
     /// <param name="suffix">What follows the values, like "ON DUPLICATE KEY UPDATE"</param>
     public static void Write(MySqlConnection connection, MySqlTransaction transaction, string insert, IEnumerable<object[]> rows, string suffix = "")
     {
+        if (MySqlBatch.Current is { } batch)
+        {
+            batch.Add(insert, rows, suffix);
+            return;
+        }
+
         foreach (var part in rows.Chunk(RowsPerCommand))
         {
             using var command = connection.CreateCommand();
@@ -31,6 +37,56 @@ public static class MySqlRows
                 command.Parameters.AddWithValue($"@v{number++}", value);
             command.ExecuteNonQuery();
         }
+    }
+
+    /// <summary>
+    /// Writes the rows of a part of an owner, unless a gathered save finds them the way it left them.
+    /// Only for tables no one else writes while the owner is in the game.
+    /// </summary>
+    /// <param name="connection">Connection to use</param>
+    /// <param name="transaction">Transaction the rows belong to</param>
+    /// <param name="insert">The command up to the values</param>
+    /// <param name="rows">All rows of the owner</param>
+    /// <param name="suffix">What follows the values</param>
+    /// <param name="force">True when rows of the part were deleted since the last save</param>
+    public static void WriteChanged(MySqlConnection connection, MySqlTransaction transaction, string insert, IEnumerable<object[]> rows, string suffix = "", bool force = false)
+    {
+        var all = rows.ToArray();
+        if (MySqlBatch.Current?.IsSaved(insert, all, force) != true)
+            Write(connection, transaction, insert, all, suffix);
+    }
+
+    /// <summary>
+    /// Replaces all rows of an owner by the given ones, unless a gathered save finds them the way it left them
+    /// </summary>
+    /// <param name="connection">Connection to use</param>
+    /// <param name="transaction">Transaction the rows belong to</param>
+    /// <param name="delete">The command up to the owners, like "DELETE FROM friends WHERE `owner`"</param>
+    /// <param name="owner">Whose rows are replaced</param>
+    /// <param name="insert">The command up to the values</param>
+    /// <param name="rows">All rows of the owner</param>
+    public static void Rewrite(MySqlConnection connection, MySqlTransaction transaction, string delete, object owner, string insert, IEnumerable<object[]> rows)
+    {
+        var all = rows.ToArray();
+        if (MySqlBatch.Current is { } batch)
+        {
+            if (!batch.IsSaved(insert, all))
+                batch.AddRewrite(delete, owner, insert, all);
+            return;
+        }
+
+        Delete(connection, transaction, delete, [owner]);
+        Write(connection, transaction, insert, all);
+    }
+
+    internal static void Delete(MySqlConnection connection, MySqlTransaction transaction, string delete, IReadOnlyList<object> owners)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"{delete} IN ({string.Join(",", owners.Select((_, number) => $"@v{number}"))})";
+        for (var number = 0; number < owners.Count; number++)
+            command.Parameters.AddWithValue($"@v{number}", owners[number]);
+        command.ExecuteNonQuery();
     }
 
     /// <summary>

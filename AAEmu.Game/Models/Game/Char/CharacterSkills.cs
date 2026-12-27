@@ -303,7 +303,8 @@ public partial class CharacterSkills
 
     internal void Save(MySqlConnection connection, MySqlTransaction transaction, SkillAuthorityGameData.HeirSkill[] heirSelections)
     {
-        if (_removed.Count > 0)
+        var hasRemoved = _removed.Count > 0;
+        if (hasRemoved)
         {
             using var command = connection.CreateCommand();
             command.Connection = connection;
@@ -316,9 +317,9 @@ public partial class CharacterSkills
             _removed.Clear();
         }
 
-        MySqlRows.Write(connection, transaction, "REPLACE INTO skills(`id`,`level`,`type`,`owner`)",
+        MySqlRows.WriteChanged(connection, transaction, "REPLACE INTO skills(`id`,`level`,`type`,`owner`)",
             Skills.Values.Select(skill => new object[] { skill.Id, skill.Level, (byte)SkillType.Skill, Owner.Id })
-                .Concat(PassiveBuffs.Values.Select(buff => new object[] { buff.Id, 1, (byte)SkillType.Buff, Owner.Id })));
+                .Concat(PassiveBuffs.Values.Select(buff => new object[] { buff.Id, 1, (byte)SkillType.Buff, Owner.Id })), force: hasRemoved);
 
         if (heirSelections != null)
             SaveHeirSkills(connection, transaction, heirSelections);

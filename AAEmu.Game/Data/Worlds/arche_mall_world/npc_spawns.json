@@ -892,7 +892,7 @@
     "Position": {
       "X": 3936.663,
       "Y": 4554.98,
-      "Z": 95.98584,
+      "Z": 105.314,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -907,7 +907,7 @@
     "Position": {
       "X": 3642.478,
       "Y": 4306.24,
-      "Z": 94.67332,
+      "Z": 103.898,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -922,7 +922,7 @@
     "Position": {
       "X": 3932.259,
       "Y": 4558.33,
-      "Z": 95.92334,
+      "Z": 105.314,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -937,7 +937,7 @@
     "Position": {
       "X": 3636.87,
       "Y": 4310.02,
-      "Z": 94.67332,
+      "Z": 103.82,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -952,7 +952,7 @@
     "Position": {
       "X": 3926.61914,
       "Y": 4555.19,
-      "Z": 95.98584,
+      "Z": 105.314,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -967,7 +967,7 @@
     "Position": {
       "X": 3641.832,
       "Y": 4314.71,
-      "Z": 94.67332,
+      "Z": 103.82,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -982,7 +982,7 @@
     "Position": {
       "X": 3646.562,
       "Y": 4312.14,
-      "Z": 94.67332,
+      "Z": 103.82,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -997,7 +997,7 @@
     "Position": {
       "X": 3930.637,
       "Y": 4550.82,
-      "Z": 95.98584,
+      "Z": 105.314,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1072,7 +1072,7 @@
     "Position": {
       "X": 3640.16,
       "Y": 4304.01,
-      "Z": 94.54832,
+      "Z": 103.898,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1087,7 +1087,7 @@
     "Position": {
       "X": 3938.382,
       "Y": 4557.45,
-      "Z": 95.98584,
+      "Z": 105.314,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1372,7 +1372,7 @@
     "Position": {
       "X": 3642.48,
       "Y": 4578.76,
-      "Z": 144.236572,
+      "Z": 169.871,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1387,7 +1387,7 @@
     "Position": {
       "X": 3684.743,
       "Y": 4609.49,
-      "Z": 144.361572,
+      "Z": 169.871,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1402,7 +1402,7 @@
     "Position": {
       "X": 3681.591,
       "Y": 4588.21,
-      "Z": 141.002151,
+      "Z": 169.871,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1417,7 +1417,7 @@
     "Position": {
       "X": 3663.873,
       "Y": 4575.35,
-      "Z": 141.002151,
+      "Z": 169.871,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1432,7 +1432,7 @@
     "Position": {
       "X": 3651.554,
       "Y": 4593.67,
-      "Z": 141.002151,
+      "Z": 155.782,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1447,7 +1447,7 @@
     "Position": {
       "X": 3667.301,
       "Y": 4605.39,
-      "Z": 141.002151,
+      "Z": 155.782,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1462,7 +1462,7 @@
     "Position": {
       "X": 3675.487,
       "Y": 4609.38,
-      "Z": 144.361572,
+      "Z": 155.238,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1477,7 +1477,7 @@
     "Position": {
       "X": 3660.37,
       "Y": 4622.4,
-      "Z": 144.299072,
+      "Z": 155.238,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -1492,7 +1492,7 @@
     "Position": {
       "X": 3636.195,
       "Y": 4598.02,
-      "Z": 144.049072,
+      "Z": 155.238,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4657,7 +4657,7 @@
     "Position": {
       "X": 3639.388,
       "Y": 4580.44,
-      "Z": 144.174072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4672,7 +4672,7 @@
     "Position": {
       "X": 3638.314,
       "Y": 4581.83,
-      "Z": 144.174072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4687,7 +4687,7 @@
     "Position": {
       "X": 3637.136,
       "Y": 4583.32,
-      "Z": 144.174072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4702,7 +4702,7 @@
     "Position": {
       "X": 3636.113,
       "Y": 4584.93,
-      "Z": 144.174072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4717,7 +4717,7 @@
     "Position": {
       "X": 3633.721,
       "Y": 4588.16,
-      "Z": 144.111572,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4732,7 +4732,7 @@
     "Position": {
       "X": 3632.883,
       "Y": 4589.42,
-      "Z": 144.111572,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4747,7 +4747,7 @@
     "Position": {
       "X": 3631.719,
       "Y": 4590.92,
-      "Z": 144.049072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4762,7 +4762,7 @@
     "Position": {
       "X": 3630.563,
       "Y": 4592.54,
-      "Z": 144.049072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4777,7 +4777,7 @@
     "Position": {
       "X": 3675.132,
       "Y": 4625.21973,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4792,7 +4792,7 @@
     "Position": {
       "X": 3676.174,
       "Y": 4623.71,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4807,7 +4807,7 @@
     "Position": {
       "X": 3677.201,
       "Y": 4622.28027,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4822,7 +4822,7 @@
     "Position": {
       "X": 3678.294,
       "Y": 4620.8,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4837,7 +4837,7 @@
     "Position": {
       "X": 3680.611,
       "Y": 4617.55,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4852,7 +4852,7 @@
     "Position": {
       "X": 3681.491,
       "Y": 4616.21973,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4867,7 +4867,7 @@
     "Position": {
       "X": 3682.579,
       "Y": 4614.7,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -4882,7 +4882,7 @@
     "Position": {
       "X": 3683.602,
       "Y": 4613.21973,
-      "Z": 144.299072,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5212,7 +5212,7 @@
     "Position": {
       "X": 3755.542,
       "Y": 4673.44,
-      "Z": 144.988,
+      "Z": 140.915,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5242,7 +5242,7 @@
     "Position": {
       "X": 3642.1,
       "Y": 4614.09,
-      "Z": 144.111572,
+      "Z": 155.253,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5257,7 +5257,7 @@
     "Position": {
       "X": 3650.009,
       "Y": 4621.84,
-      "Z": 144.299072,
+      "Z": 155.253,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5272,7 +5272,7 @@
     "Position": {
       "X": 3659.083,
       "Y": 4582.43,
-      "Z": 141.002151,
+      "Z": 155.238,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5287,7 +5287,7 @@
     "Position": {
       "X": 3676.02686,
       "Y": 4594.8,
-      "Z": 141.002151,
+      "Z": 155.238,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5377,7 +5377,7 @@
     "Position": {
       "X": 3645.51,
       "Y": 4576.8,
-      "Z": 144.988,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5392,7 +5392,7 @@
     "Position": {
       "X": 3647.397,
       "Y": 4576.49,
-      "Z": 144.299072,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5407,7 +5407,7 @@
     "Position": {
       "X": 3649.317,
       "Y": 4576.19,
-      "Z": 141.002151,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5422,7 +5422,7 @@
     "Position": {
       "X": 3651.242,
       "Y": 4575.89,
-      "Z": 141.002151,
+      "Z": 170.291,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5437,7 +5437,7 @@
     "Position": {
       "X": 3654.784,
       "Y": 4575.36,
-      "Z": 141.002151,
+      "Z": 170.291,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5452,7 +5452,7 @@
     "Position": {
       "X": 3656.649,
       "Y": 4575.06,
-      "Z": 141.002151,
+      "Z": 170.291,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5467,7 +5467,7 @@
     "Position": {
       "X": 3658.584,
       "Y": 4574.74,
-      "Z": 141.002151,
+      "Z": 170.291,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5482,7 +5482,7 @@
     "Position": {
       "X": 3660.38086,
       "Y": 4574.42,
-      "Z": 141.002151,
+      "Z": 170.291,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5497,7 +5497,7 @@
     "Position": {
       "X": 3667.401,
       "Y": 4576.09,
-      "Z": 141.002151,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5512,7 +5512,7 @@
     "Position": {
       "X": 3668.882,
       "Y": 4577.3,
-      "Z": 141.002151,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5527,7 +5527,7 @@
     "Position": {
       "X": 3685.685,
       "Y": 4606.02,
-      "Z": 141.002151,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5542,7 +5542,7 @@
     "Position": {
       "X": 3685.463,
       "Y": 4604.28027,
-      "Z": 141.002151,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5557,7 +5557,7 @@
     "Position": {
       "X": 3685.122,
       "Y": 4602.28027,
-      "Z": 141.002151,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5572,7 +5572,7 @@
     "Position": {
       "X": 3684.893,
       "Y": 4600.39,
-      "Z": 141.002151,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5587,7 +5587,7 @@
     "Position": {
       "X": 3684.249,
       "Y": 4596.88,
-      "Z": 141.002151,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5602,7 +5602,7 @@
     "Position": {
       "X": 3683.956,
       "Y": 4595.03027,
-      "Z": 141.002151,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5617,7 +5617,7 @@
     "Position": {
       "X": 3683.688,
       "Y": 4593.03027,
-      "Z": 141.002151,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5632,7 +5632,7 @@
     "Position": {
       "X": 3683.356,
       "Y": 4591.17,
-      "Z": 141.002151,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5647,7 +5647,7 @@
     "Position": {
       "X": 3679.58,
       "Y": 4584.9,
-      "Z": 144.988,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5662,7 +5662,7 @@
     "Position": {
       "X": 3678.083,
       "Y": 4583.84,
-      "Z": 144.988,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5677,7 +5677,7 @@
     "Position": {
       "X": 3676.491,
       "Y": 4582.76,
-      "Z": 144.988,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5692,7 +5692,7 @@
     "Position": {
       "X": 3675.076,
       "Y": 4581.78027,
-      "Z": 144.988,
+      "Z": 170.219,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5707,7 +5707,7 @@
     "Position": {
       "X": 3670.5,
       "Y": 4578.48,
-      "Z": 144.988,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5722,7 +5722,7 @@
     "Position": {
       "X": 3671.898,
       "Y": 4579.53027,
-      "Z": 144.988,
+      "Z": 170.217,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5769,7 +5769,7 @@
     "Position": {
       "X": 3651.511,
       "Y": 4610.74,
-      "Z": 144.988,
+      "Z": 155.782,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -5934,7 +5934,7 @@
     "Position": {
       "X": 3645.901,
       "Y": 4584.46973,
-      "Z": 144.988,
+      "Z": 155.238,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
@@ -6270,5 +6270,1019 @@
       "Yaw": 0.0
     },
     "Scale": 1.0
+  },
+  {
+    "Id": 0,
+    "UnitId": 502,
+    "Title": "Temple Priestess",
+    "Position": {
+      "X": 3528.2319,
+      "Y": 4696.4199,
+      "Z": 156.568,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 7988,
+    "Title": "Glorious Nui",
+    "Position": {
+      "X": 3532.5281,
+      "Y": 4699.0303,
+      "Z": 157.215,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15051,
+    "Title": "Sejong's Faithful Sunsamuru",
+    "Position": {
+      "X": 3684.3159,
+      "Y": 4465.5303,
+      "Z": 143.051,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15252,
+    "Title": "Blue Sheep Messenger",
+    "Position": {
+      "X": 3693.6379,
+      "Y": 4525.73,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15253,
+    "Title": "Volgaru's Guild Messenger",
+    "Position": {
+      "X": 3693.635,
+      "Y": 4525.73,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15254,
+    "Title": "Volgaru's Guild Messenger",
+    "Position": {
+      "X": 3693.6389,
+      "Y": 4525.7402,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15255,
+    "Title": "Volgaru's Guild Messenger",
+    "Position": {
+      "X": 3693.635,
+      "Y": 4525.73,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15256,
+    "Title": "Volgaru's Guild Messenger",
+    "Position": {
+      "X": 3693.635,
+      "Y": 4525.7402,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15257,
+    "Title": "Volgaru's Guild Officer",
+    "Position": {
+      "X": 3695.384,
+      "Y": 4523.3999,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15357,
+    "Title": "Linguist Sinru",
+    "Position": {
+      "X": 3689.2979,
+      "Y": 4468.79,
+      "Z": 142.991,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15359,
+    "Title": "First Ardent Oath Keeper",
+    "Position": {
+      "X": 3730.79,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15360,
+    "Title": "Second Ardent Oath Keeper",
+    "Position": {
+      "X": 3730.8081,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15361,
+    "Title": "Third Ardent Oath Keeper",
+    "Position": {
+      "X": 3730.8081,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15362,
+    "Title": "Fourth Ardent Oath Keeper",
+    "Position": {
+      "X": 3730.781,
+      "Y": 4525.0898,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15363,
+    "Title": "Fifth Ardent Oath Keeper",
+    "Position": {
+      "X": 3730.791,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15364,
+    "Title": "First Noble Promise Keeper",
+    "Position": {
+      "X": 3730.791,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15365,
+    "Title": "Second Noble Promise Keeper",
+    "Position": {
+      "X": 3730.7979,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15366,
+    "Title": "Third Noble Promise Keeper",
+    "Position": {
+      "X": 3730.7991,
+      "Y": 4525.0898,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15367,
+    "Title": "Fourth Noble Promise Keeper",
+    "Position": {
+      "X": 3730.8081,
+      "Y": 4525.1001,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15368,
+    "Title": "Fifth Noble Promise Keeper",
+    "Position": {
+      "X": 3730.7991,
+      "Y": 4525.0898,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15369,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3466.0439,
+      "Y": 4579.5801,
+      "Z": 164.744,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15369,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3463.147,
+      "Y": 4586.6401,
+      "Z": 164.523,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15369,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3458.272,
+      "Y": 4586.5601,
+      "Z": 164.755,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15369,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3465.271,
+      "Y": 4581.8799,
+      "Z": 164.767,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15369,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3460.04,
+      "Y": 4579.7402,
+      "Z": 164.995,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15369,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3463.5759,
+      "Y": 4588.6699,
+      "Z": 164.354,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15370,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3460.957,
+      "Y": 4585.4199,
+      "Z": 164.691,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15370,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3462.791,
+      "Y": 4583.6602,
+      "Z": 164.771,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15370,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3460.5071,
+      "Y": 4588.6499,
+      "Z": 164.42,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15370,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3459.23,
+      "Y": 4583.1699,
+      "Z": 164.925,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15371,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3462.199,
+      "Y": 4581.6899,
+      "Z": 164.87,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15371,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3463.1719,
+      "Y": 4579.3901,
+      "Z": 164.857,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15372,
+    "Title": "Resting Crimson Watch Soldier",
+    "Position": {
+      "X": 3466.2861,
+      "Y": 4588.2402,
+      "Z": 164.487,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15373,
+    "Title": "Oath Crystal Appraiser",
+    "Position": {
+      "X": 3728.7769,
+      "Y": 4522.8599,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15374,
+    "Title": "Drillmaster Arlene",
+    "Position": {
+      "X": 3465.8149,
+      "Y": 4585,
+      "Z": 164.565,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15376,
+    "Title": "Hogaru",
+    "Position": {
+      "X": 3712.8179,
+      "Y": 4484.9102,
+      "Z": 142.49,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15377,
+    "Title": "Promise Crystal Appraiser",
+    "Position": {
+      "X": 3727.3569,
+      "Y": 4521.8901,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15455,
+    "Title": "Archeum Tree Seed Merchant Jun",
+    "Position": {
+      "X": 3700.0969,
+      "Y": 4523.0898,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15526,
+    "Title": "Ansa",
+    "Position": {
+      "X": 3705.677,
+      "Y": 4535.9902,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 15527,
+    "Title": "Time Fisher",
+    "Position": {
+      "X": 3640.543,
+      "Y": 4305.5,
+      "Z": 103.82,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16029,
+    "Title": "Returning Friend Guide",
+    "Position": {
+      "X": 3694.3879,
+      "Y": 4524.7197,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16030,
+    "Title": "Drumstick",
+    "Position": {
+      "X": 3696.0361,
+      "Y": 4522.52,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16031,
+    "Title": "Vocation Guide",
+    "Position": {
+      "X": 3692.731,
+      "Y": 4527.0601,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16165,
+    "Title": "Jonse",
+    "Position": {
+      "X": 3699.448,
+      "Y": 4517.9302,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16196,
+    "Title": "Mining Artisan Grutan",
+    "Position": {
+      "X": 3731.728,
+      "Y": 4494.6899,
+      "Z": 142.613,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16324,
+    "Title": "Young Narayana Messenger",
+    "Position": {
+      "X": 3714.115,
+      "Y": 4477.9102,
+      "Z": 142.265,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16366,
+    "Title": "Badaru",
+    "Position": {
+      "X": 3702.7781,
+      "Y": 4519.4199,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16485,
+    "Title": "Lord's Tailor",
+    "Position": {
+      "X": 3725.4919,
+      "Y": 4544.3501,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16519,
+    "Title": "Masked Daru",
+    "Position": {
+      "X": 3691.144,
+      "Y": 4533.5098,
+      "Z": 144.988,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16683,
+    "Title": "Language Master Sinru",
+    "Position": {
+      "X": 3691.0249,
+      "Y": 4469.8599,
+      "Z": 142.889,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16684,
+    "Title": "Language Master Gulru",
+    "Position": {
+      "X": 3692.5649,
+      "Y": 4470.7803,
+      "Z": 142.768,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16713,
+    "Title": "Noble Daru",
+    "Position": {
+      "X": 3730.0391,
+      "Y": 4498.9199,
+      "Z": 142.858,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16714,
+    "Title": "Thousand Day Delegate",
+    "Position": {
+      "X": 3728.2729,
+      "Y": 4496.6099,
+      "Z": 142.707,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16715,
+    "Title": "Thousand Day Delegate",
+    "Position": {
+      "X": 3729.532,
+      "Y": 4497.0303,
+      "Z": 142.702,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16716,
+    "Title": "Thousand Day Delegate",
+    "Position": {
+      "X": 3732.5139,
+      "Y": 4499.77,
+      "Z": 142.927,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16717,
+    "Title": "Thousand Day Delegate",
+    "Position": {
+      "X": 3731.8611,
+      "Y": 4498.6401,
+      "Z": 142.857,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16766,
+    "Title": "Inquisitor Junim",
+    "Position": {
+      "X": 3727.144,
+      "Y": 4528.4902,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16767,
+    "Title": "Inquisitor Supplier",
+    "Position": {
+      "X": 3728.553,
+      "Y": 4526.5801,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16859,
+    "Title": "Daru Priest",
+    "Position": {
+      "X": 3706.4331,
+      "Y": 4519.4502,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16865,
+    "Title": "Richie",
+    "Position": {
+      "X": 3722.3281,
+      "Y": 4534.98,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16885,
+    "Title": "Inquisitor Holius",
+    "Position": {
+      "X": 3729.0151,
+      "Y": 4525.9502,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16886,
+    "Title": "Winter Maiden Daru",
+    "Position": {
+      "X": 3730.0361,
+      "Y": 4498.9502,
+      "Z": 142.86,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16896,
+    "Title": "Young Narayana Messenger",
+    "Position": {
+      "X": 3715.4531,
+      "Y": 4479.6602,
+      "Z": 142.269,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16955,
+    "Title": "Bartolo",
+    "Position": {
+      "X": 3730.5381,
+      "Y": 4502.1401,
+      "Z": 143.02,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17074,
+    "Title": "Branch Manager",
+    "Position": {
+      "X": 3720.877,
+      "Y": 4530.3701,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17691,
+    "Title": "Wandering Merchant Lamon",
+    "Position": {
+      "X": 3725.4709,
+      "Y": 4499.0601,
+      "Z": 142.856,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17698,
+    "Title": "Wandering Merchant Caboodle",
+    "Position": {
+      "X": 3722.3281,
+      "Y": 4534.98,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17703,
+    "Title": "Wandering Merchant Caboodle",
+    "Position": {
+      "X": 3722.3281,
+      "Y": 4534.98,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17704,
+    "Title": "Wandering Merchant Caboodle",
+    "Position": {
+      "X": 3722.3281,
+      "Y": 4534.98,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17705,
+    "Title": "Wandering Merchant Caboodle",
+    "Position": {
+      "X": 3722.3281,
+      "Y": 4534.98,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17748,
+    "Title": "Regrade Master Orphir",
+    "Position": {
+      "X": 3718.2271,
+      "Y": 4536.0801,
+      "Z": 144.997,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17872,
+    "Title": "Poll Manager",
+    "Position": {
+      "X": 3723.8411,
+      "Y": 4525.98,
+      "Z": 144.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17875,
+    "Title": "Cheerberry Yata Costume",
+    "Position": {
+      "X": 3719.3101,
+      "Y": 4493.6602,
+      "Z": 142.763,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17876,
+    "Title": "Yateo",
+    "Position": {
+      "X": 3717.2251,
+      "Y": 4491.9302,
+      "Z": 142.657,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17877,
+    "Title": "True Blue Yata Costume",
+    "Position": {
+      "X": 3715.0269,
+      "Y": 4490.3999,
+      "Z": 142.569,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17878,
+    "Title": "Evergreen Suit",
+    "Position": {
+      "X": 3710.9209,
+      "Y": 4487.1699,
+      "Z": 142.569,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17879,
+    "Title": "Greeniette",
+    "Position": {
+      "X": 3709.0181,
+      "Y": 4486,
+      "Z": 142.569,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17880,
+    "Title": "Autumn Greenman Suit",
+    "Position": {
+      "X": 3707.063,
+      "Y": 4484.4199,
+      "Z": 142.569,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
   }
 ]

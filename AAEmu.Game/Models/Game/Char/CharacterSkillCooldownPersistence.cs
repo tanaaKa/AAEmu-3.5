@@ -116,14 +116,6 @@ internal static class CharacterSkillCooldownPersistence
     {
         try
         {
-            using (var delete = connection.CreateCommand())
-            {
-                delete.Transaction = transaction;
-                delete.CommandText = "DELETE FROM character_cooldowns WHERE character_id = @characterId";
-                delete.Parameters.AddWithValue("@characterId", characterId);
-                delete.ExecuteNonQuery();
-            }
-
             var rows = cooldowns.Cooldowns.Select(cooldown => (Type: SkillCooldownType, Id: cooldown.Key, EndsAt: cooldown.Value))
                 .Concat(cooldowns.GetTagCooldowns().Select(cooldown => (Type: TagCooldownType, Id: (uint)cooldown.Key, EndsAt: cooldown.Value)))
                 .Where(row => row.EndsAt > now)
@@ -131,7 +123,8 @@ internal static class CharacterSkillCooldownPersistence
                 {
                     characterId, row.Type, row.Id, new DateTimeOffset(DateTime.SpecifyKind(row.EndsAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds()
                 });
-            MySqlRows.Write(connection, transaction, "INSERT INTO character_cooldowns (character_id, cooldown_type, cooldown_id, expires_at_ms)", rows);
+            MySqlRows.Rewrite(connection, transaction, "DELETE FROM character_cooldowns WHERE character_id", characterId,
+                "INSERT INTO character_cooldowns (character_id, cooldown_type, cooldown_id, expires_at_ms)", rows);
         }
         catch (Exception exception)
         {

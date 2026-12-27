@@ -1,1 +1,5423 @@
-[]
+[
+  {
+    "Id": 0,
+    "UnitId": 502,
+    "Title": "Temple Priestess",
+    "Position": {
+      "X": 1024.62,
+      "Y": 998.838,
+      "Z": 385.78,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16182,
+    "Title": "Censer",
+    "Position": {
+      "X": 221.42,
+      "Y": 1877.14,
+      "Z": 380.034,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16192,
+    "Title": "Lesser Boss Appearance",
+    "Position": {
+      "X": 224.505,
+      "Y": 1828.55,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16192,
+    "Title": "Lesser Boss Appearance",
+    "Position": {
+      "X": 1738.2,
+      "Y": 1768.38,
+      "Z": 355.25,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16192,
+    "Title": "Lesser Boss Appearance",
+    "Position": {
+      "X": 241.906,
+      "Y": 243.387,
+      "Z": 359.193,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16193,
+    "Title": "Intermediate Boss Appearance",
+    "Position": {
+      "X": 226.038,
+      "Y": 1827.27,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16193,
+    "Title": "Intermediate Boss Appearance",
+    "Position": {
+      "X": 1737.37,
+      "Y": 1767.63,
+      "Z": 355.25,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16193,
+    "Title": "Intermediate Boss Appearance",
+    "Position": {
+      "X": 240.478,
+      "Y": 244.888,
+      "Z": 359.193,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16194,
+    "Title": "Superior Boss Appearance",
+    "Position": {
+      "X": 1736.59,
+      "Y": 1766.71,
+      "Z": 355.25,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16194,
+    "Title": "Superior Boss Appearance",
+    "Position": {
+      "X": 239.225,
+      "Y": 246.283,
+      "Z": 359.193,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16194,
+    "Title": "Superior Boss Appearance",
+    "Position": {
+      "X": 988.619,
+      "Y": 2807,
+      "Z": 342.965,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16282,
+    "Title": "Guarding Oni",
+    "Position": {
+      "X": 1021.94,
+      "Y": 1278.47,
+      "Z": 349.953,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16282,
+    "Title": "Guarding Oni",
+    "Position": {
+      "X": 812.432,
+      "Y": 875.222,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16282,
+    "Title": "Guarding Oni",
+    "Position": {
+      "X": 1273.11,
+      "Y": 872.392,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16282,
+    "Title": "Guarding Oni",
+    "Position": {
+      "X": 1158.42,
+      "Y": 925.613,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16289,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 1175.78,
+      "Y": 1214.98,
+      "Z": 358.199,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16289,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 818.172,
+      "Y": 1162.9301,
+      "Z": 360.724,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16289,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 1029.37,
+      "Y": 731.888,
+      "Z": 349.93,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16289,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 1130.35,
+      "Y": 749.115,
+      "Z": 327.289,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16292,
+    "Title": "Scream",
+    "Position": {
+      "X": 227.556,
+      "Y": 1830.61,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16292,
+    "Title": "Scream",
+    "Position": {
+      "X": 245.941,
+      "Y": 1815.1899,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16292,
+    "Title": "Scream",
+    "Position": {
+      "X": 193.744,
+      "Y": 1827.66,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16292,
+    "Title": "Scream",
+    "Position": {
+      "X": 212.129,
+      "Y": 1812.23,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16292,
+    "Title": "Scream",
+    "Position": {
+      "X": 209.171,
+      "Y": 1846.04,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16292,
+    "Title": "Scream",
+    "Position": {
+      "X": 230.514,
+      "Y": 1796.8,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16294,
+    "Title": "Talisman Floor Summoner",
+    "Position": {
+      "X": 229.525,
+      "Y": 256.229,
+      "Z": 359.254,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16294,
+    "Title": "Talisman Floor Summoner",
+    "Position": {
+      "X": 261.967,
+      "Y": 235.827,
+      "Z": 359.216,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16294,
+    "Title": "Talisman Floor Summoner",
+    "Position": {
+      "X": 240.171,
+      "Y": 236.247,
+      "Z": 359.254,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16294,
+    "Title": "Talisman Floor Summoner",
+    "Position": {
+      "X": 241.916,
+      "Y": 277.89,
+      "Z": 359.255,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16294,
+    "Title": "Talisman Floor Summoner",
+    "Position": {
+      "X": 272.9,
+      "Y": 255.975,
+      "Z": 359.128,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16294,
+    "Title": "Talisman Floor Summoner",
+    "Position": {
+      "X": 262.717,
+      "Y": 273.451,
+      "Z": 359.162,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16295,
+    "Title": "Patrolling Oni",
+    "Position": {
+      "X": 829.299,
+      "Y": 1165.41,
+      "Z": 361.147,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16295,
+    "Title": "Patrolling Oni",
+    "Position": {
+      "X": 1146.16,
+      "Y": 749.287,
+      "Z": 327.128,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16296,
+    "Title": "Patrolling Oni",
+    "Position": {
+      "X": 1168.23,
+      "Y": 1225.76,
+      "Z": 358.232,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16297,
+    "Title": "Patrolling Oni",
+    "Position": {
+      "X": 732.753,
+      "Y": 996.675,
+      "Z": 326.834,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1041.83,
+      "Y": 863.631,
+      "Z": 356.27,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1031.41,
+      "Y": 855.157,
+      "Z": 356.27,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 924.336,
+      "Y": 1040.73,
+      "Z": 374.968,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 940.305,
+      "Y": 1040.3199,
+      "Z": 374.968,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1021.86,
+      "Y": 864.919,
+      "Z": 356.27,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1038.27,
+      "Y": 824.363,
+      "Z": 356.27,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1018.53,
+      "Y": 826.028,
+      "Z": 356.27,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1191.72,
+      "Y": 744.943,
+      "Z": 331.601,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 936.768,
+      "Y": 997.089,
+      "Z": 375.267,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16298,
+    "Title": "Silent Lantern",
+    "Position": {
+      "X": 1029.3199,
+      "Y": 835.073,
+      "Z": 356.27,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16299,
+    "Title": "Lit Lantern",
+    "Position": {
+      "X": 976.494,
+      "Y": 1296.73,
+      "Z": 346.494,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16299,
+    "Title": "Lit Lantern",
+    "Position": {
+      "X": 977.979,
+      "Y": 1297.6899,
+      "Z": 346.356,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16299,
+    "Title": "Lit Lantern",
+    "Position": {
+      "X": 1239.2,
+      "Y": 1209.9301,
+      "Z": 354.52,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16299,
+    "Title": "Lit Lantern",
+    "Position": {
+      "X": 1206.0601,
+      "Y": 1139.52,
+      "Z": 353.113,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16299,
+    "Title": "Lit Lantern",
+    "Position": {
+      "X": 1199.7,
+      "Y": 1143.54,
+      "Z": 353.113,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16299,
+    "Title": "Lit Lantern",
+    "Position": {
+      "X": 1233.0699,
+      "Y": 1203.46,
+      "Z": 354.236,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16300,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 1070.46,
+      "Y": 911.355,
+      "Z": 369.305,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16300,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 1031.6,
+      "Y": 803.942,
+      "Z": 356.191,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16300,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 770.257,
+      "Y": 1054.84,
+      "Z": 342.471,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16300,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 1331.91,
+      "Y": 946.616,
+      "Z": 364.51,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16301,
+    "Title": "Mischievous Oni",
+    "Position": {
+      "X": 1115.42,
+      "Y": 1291.4399,
+      "Z": 374.584,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16301,
+    "Title": "Mischievous Oni",
+    "Position": {
+      "X": 808.511,
+      "Y": 780.166,
+      "Z": 366.839,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16301,
+    "Title": "Mischievous Oni",
+    "Position": {
+      "X": 731.619,
+      "Y": 852.697,
+      "Z": 361.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1298.52,
+      "Y": 1010.9,
+      "Z": 353.472,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 731.65,
+      "Y": 1009.11,
+      "Z": 326.837,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1266.67,
+      "Y": 786.275,
+      "Z": 359.383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 926.326,
+      "Y": 744.319,
+      "Z": 328.272,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1313.14,
+      "Y": 1025.36,
+      "Z": 353.634,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1277.35,
+      "Y": 779.896,
+      "Z": 359.419,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 795.174,
+      "Y": 1164.75,
+      "Z": 361.085,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 837.749,
+      "Y": 1153.0699,
+      "Z": 361.422,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 802.856,
+      "Y": 784.439,
+      "Z": 358.196,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1024.05,
+      "Y": 732.087,
+      "Z": 349.859,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1303.05,
+      "Y": 1031.51,
+      "Z": 353.458,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1159.3101,
+      "Y": 1225.97,
+      "Z": 358.394,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1171.96,
+      "Y": 1234.08,
+      "Z": 358.601,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16308,
+    "Title": "Songstrung Courtesan",
+    "Position": {
+      "X": 1026.98,
+      "Y": 726.769,
+      "Z": 349.778,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16326,
+    "Title": "Censer",
+    "Position": {
+      "X": 274.512,
+      "Y": 1832.9301,
+      "Z": 380.034,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16335,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 1253.62,
+      "Y": 1151.16,
+      "Z": 352.378,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16335,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 861.059,
+      "Y": 1270.63,
+      "Z": 344.548,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16335,
+    "Title": "Sentry Lantern",
+    "Position": {
+      "X": 929.165,
+      "Y": 745.176,
+      "Z": 328.272,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16337,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 162.61,
+      "Y": 1821.21,
+      "Z": 367.706,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16337,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 225.96,
+      "Y": 1764.65,
+      "Z": 367.731,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16337,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 199.406,
+      "Y": 1774.34,
+      "Z": 367.832,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16337,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 266.017,
+      "Y": 1786.88,
+      "Z": 367.765,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16338,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 188.615,
+      "Y": 1781.9301,
+      "Z": 368.029,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16338,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 163.775,
+      "Y": 1807.37,
+      "Z": 367.742,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16338,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 210.684,
+      "Y": 1765.27,
+      "Z": 367.778,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16338,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 176.522,
+      "Y": 1798.34,
+      "Z": 367.316,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16339,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 176.657,
+      "Y": 1859.36,
+      "Z": 367.735,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16339,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 160.73,
+      "Y": 1827.34,
+      "Z": 367.925,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16339,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 239.489,
+      "Y": 1765.85,
+      "Z": 367.702,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16339,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 184.939,
+      "Y": 1787,
+      "Z": 367.765,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16340,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 184.789,
+      "Y": 1791.27,
+      "Z": 367.316,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16340,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 196.883,
+      "Y": 1776.48,
+      "Z": 367.83,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16340,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 166.322,
+      "Y": 1802.53,
+      "Z": 367.773,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16340,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 222.846,
+      "Y": 1764.36,
+      "Z": 367.741,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16341,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 163.603,
+      "Y": 1812.83,
+      "Z": 367.678,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16341,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 185.784,
+      "Y": 1784.39,
+      "Z": 368.017,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16341,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 174.271,
+      "Y": 1856.55,
+      "Z": 367.739,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16341,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 236.119,
+      "Y": 1765.53,
+      "Z": 367.713,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16342,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 191.433,
+      "Y": 1781.25,
+      "Z": 367.806,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16342,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 262.444,
+      "Y": 1782.63,
+      "Z": 367.765,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16342,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 160.622,
+      "Y": 1831.14,
+      "Z": 367.879,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16342,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 245.053,
+      "Y": 1766.41,
+      "Z": 367.679,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16343,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 162.983,
+      "Y": 1817.15,
+      "Z": 367.711,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16343,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 177.254,
+      "Y": 1793.01,
+      "Z": 367.821,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16343,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 214.514,
+      "Y": 1763.78,
+      "Z": 367.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16343,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 196.167,
+      "Y": 1781.98,
+      "Z": 367.316,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16344,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 229,
+      "Y": 1764.79,
+      "Z": 367.747,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16344,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 159.987,
+      "Y": 1836.98,
+      "Z": 367.888,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16344,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 204.603,
+      "Y": 1774.53,
+      "Z": 367.316,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16344,
+    "Title": "Audience Member",
+    "Position": {
+      "X": 179.323,
+      "Y": 1791.29,
+      "Z": 367.82,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 225.067,
+      "Y": 277.948,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 220.6,
+      "Y": 256.147,
+      "Z": 366.938,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 225.595,
+      "Y": 233.011,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 277.099,
+      "Y": 278.398,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 252.696,
+      "Y": 222.296,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 251.656,
+      "Y": 289.742,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 284.213,
+      "Y": 256.16,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16345,
+    "Title": "Sojung's Talisman Location",
+    "Position": {
+      "X": 277.462,
+      "Y": 234.386,
+      "Z": 366.902,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16346,
+    "Title": "Aria",
+    "Position": {
+      "X": 240.234,
+      "Y": 1845.6899,
+      "Z": 369.766,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16348,
+    "Title": "Messenger",
+    "Position": {
+      "X": 238.064,
+      "Y": 1843.14,
+      "Z": 369.766,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16354,
+    "Title": "Floor",
+    "Position": {
+      "X": 221.128,
+      "Y": 1822.95,
+      "Z": 366.477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 930.443,
+      "Y": 726.892,
+      "Z": 328.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1086.17,
+      "Y": 1302.11,
+      "Z": 354.345,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1237.39,
+      "Y": 1152.04,
+      "Z": 352.782,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1150.1,
+      "Y": 754.261,
+      "Z": 327.017,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 866.094,
+      "Y": 1257.97,
+      "Z": 344.541,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 847.113,
+      "Y": 1185.71,
+      "Z": 359.741,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 868.769,
+      "Y": 1274.85,
+      "Z": 344.376,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1311.84,
+      "Y": 1005.6,
+      "Z": 353.391,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 717.29,
+      "Y": 984.176,
+      "Z": 326.861,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1029.8199,
+      "Y": 749.753,
+      "Z": 348.55,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1150.73,
+      "Y": 744.563,
+      "Z": 327.111,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 943.391,
+      "Y": 767.502,
+      "Z": 328.06,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 835.494,
+      "Y": 770.224,
+      "Z": 345.028,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 720.156,
+      "Y": 896.819,
+      "Z": 338.243,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16364,
+    "Title": "Mistsong Shadehunter",
+    "Position": {
+      "X": 1252.8101,
+      "Y": 1135.9301,
+      "Z": 352.313,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1305.51,
+      "Y": 1019.41,
+      "Z": 353.054,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1029.49,
+      "Y": 1274.46,
+      "Z": 350.157,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1270.25,
+      "Y": 867.497,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 925.403,
+      "Y": 747.147,
+      "Z": 328.207,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 824.251,
+      "Y": 1167.49,
+      "Z": 360.908,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1131.77,
+      "Y": 749.17,
+      "Z": 327.128,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1161.01,
+      "Y": 930.651,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 901.256,
+      "Y": 931.979,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1169.65,
+      "Y": 1221.52,
+      "Z": 358.238,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 810.161,
+      "Y": 879.343,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 864.345,
+      "Y": 1272.42,
+      "Z": 344.268,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 730.44,
+      "Y": 995.818,
+      "Z": 326.858,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1029.54,
+      "Y": 1214.9301,
+      "Z": 356.494,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 877.378,
+      "Y": 866.369,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1215.61,
+      "Y": 899.046,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1255.15,
+      "Y": 1151.02,
+      "Z": 352.328,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1029.52,
+      "Y": 1155.53,
+      "Z": 364.329,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16365,
+    "Title": "442117 DO NOT TRANSLATE",
+    "Position": {
+      "X": 1025.6,
+      "Y": 724.971,
+      "Z": 348.581,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 931.606,
+      "Y": 775.316,
+      "Z": 329.722,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 925.928,
+      "Y": 727.158,
+      "Z": 328.986,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1317.41,
+      "Y": 830.018,
+      "Z": 366.044,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1056.97,
+      "Y": 1038.8101,
+      "Z": 382.081,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 830.77,
+      "Y": 1148,
+      "Z": 361.242,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1166.1801,
+      "Y": 1189.5,
+      "Z": 363.111,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1058.5601,
+      "Y": 725.259,
+      "Z": 352.068,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1332.4,
+      "Y": 856.046,
+      "Z": 365.987,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1299.99,
+      "Y": 1140.1,
+      "Z": 356.981,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 813.797,
+      "Y": 1238.42,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 855.549,
+      "Y": 1298.75,
+      "Z": 346.758,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1314.84,
+      "Y": 825.553,
+      "Z": 366.261,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 823.362,
+      "Y": 1146.89,
+      "Z": 360.974,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 942.237,
+      "Y": 772.335,
+      "Z": 329.718,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1311.88,
+      "Y": 820.191,
+      "Z": 365.975,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 810.8,
+      "Y": 1237.28,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1170.17,
+      "Y": 1191.8199,
+      "Z": 363.292,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1129.6801,
+      "Y": 770.949,
+      "Z": 329.37,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 744.854,
+      "Y": 988.058,
+      "Z": 327.407,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 807.776,
+      "Y": 1239.49,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1151.22,
+      "Y": 1247.29,
+      "Z": 360.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 814.284,
+      "Y": 1241.91,
+      "Z": 362.951,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 825.828,
+      "Y": 1146.96,
+      "Z": 361.003,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1173.8101,
+      "Y": 1193.63,
+      "Z": 363.259,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1329.72,
+      "Y": 851.479,
+      "Z": 365.867,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 931.389,
+      "Y": 773.6,
+      "Z": 329.725,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1273.85,
+      "Y": 1193.47,
+      "Z": 374.958,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 944.556,
+      "Y": 771.926,
+      "Z": 329.763,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1040.1801,
+      "Y": 976.262,
+      "Z": 384.545,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 746.238,
+      "Y": 986.703,
+      "Z": 327.423,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 853.048,
+      "Y": 1298.38,
+      "Z": 346.755,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 807.941,
+      "Y": 1242.33,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1002.22,
+      "Y": 739.023,
+      "Z": 348.851,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1057.8,
+      "Y": 720.528,
+      "Z": 352.068,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 811.388,
+      "Y": 1244.12,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 932.35,
+      "Y": 779.228,
+      "Z": 329.878,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1147.78,
+      "Y": 1244.85,
+      "Z": 360.912,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1116.64,
+      "Y": 768.733,
+      "Z": 329.37,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 932.128,
+      "Y": 777.816,
+      "Z": 329.84,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1118.99,
+      "Y": 769.193,
+      "Z": 329.37,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1132.03,
+      "Y": 771.408,
+      "Z": 329.37,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1326.9,
+      "Y": 846.525,
+      "Z": 365.789,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1272.21,
+      "Y": 1185.76,
+      "Z": 364.484,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 828.284,
+      "Y": 1147.3,
+      "Z": 361.15,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16379,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 746.957,
+      "Y": 988.34,
+      "Z": 327.099,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1276.74,
+      "Y": 1184.61,
+      "Z": 364.484,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1333.53,
+      "Y": 848.004,
+      "Z": 367.589,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1114.85,
+      "Y": 768.427,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1332.65,
+      "Y": 846.49,
+      "Z": 367.498,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 883.804,
+      "Y": 1101.7,
+      "Z": 360.796,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 810.021,
+      "Y": 1240.84,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1120.63,
+      "Y": 769.59,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1319.05,
+      "Y": 822.616,
+      "Z": 367.588,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 882.536,
+      "Y": 1102.47,
+      "Z": 361.241,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 849.601,
+      "Y": 916.073,
+      "Z": 364.21,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1015.55,
+      "Y": 750.382,
+      "Z": 348.696,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 846.264,
+      "Y": 914.773,
+      "Z": 362.08,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1317.05,
+      "Y": 816.543,
+      "Z": 367.589,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1322.72,
+      "Y": 828.655,
+      "Z": 367.551,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1133.67,
+      "Y": 771.805,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 701.113,
+      "Y": 1005.31,
+      "Z": 333.731,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1249.45,
+      "Y": 757.282,
+      "Z": 344.042,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1267.38,
+      "Y": 1187.42,
+      "Z": 364.484,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1330.92,
+      "Y": 842.543,
+      "Z": 367.503,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1320.03,
+      "Y": 824.313,
+      "Z": 367.588,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1337.24,
+      "Y": 852.024,
+      "Z": 367.588,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1146.37,
+      "Y": 1243.86,
+      "Z": 360.923,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 949.478,
+      "Y": 788.463,
+      "Z": 346.225,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1317.9399,
+      "Y": 820.863,
+      "Z": 367.589,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1174.0601,
+      "Y": 1187.05,
+      "Z": 367.499,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 954.166,
+      "Y": 786.507,
+      "Z": 346.225,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 881.688,
+      "Y": 1103.77,
+      "Z": 360.876,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1020.58,
+      "Y": 1115.87,
+      "Z": 375.208,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 778.868,
+      "Y": 1273.04,
+      "Z": 369.814,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1275.3101,
+      "Y": 1190.67,
+      "Z": 368.632,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 940.491,
+      "Y": 772.809,
+      "Z": 329.834,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1334.53,
+      "Y": 849.604,
+      "Z": 367.588,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1127.89,
+      "Y": 770.642,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 812.024,
+      "Y": 1240.49,
+      "Z": 362.95,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 946.322,
+      "Y": 771.802,
+      "Z": 329.821,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1272.1899,
+      "Y": 1191.45,
+      "Z": 368.63,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1149.8101,
+      "Y": 1246.29,
+      "Z": 360.923,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16380,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 843.602,
+      "Y": 912.598,
+      "Z": 364.21,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16382,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1320.4,
+      "Y": 834.87,
+      "Z": 366.291,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16382,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1065.26,
+      "Y": 684.941,
+      "Z": 343.496,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16382,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1324.71,
+      "Y": 862.211,
+      "Z": 364.488,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16383,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1292.14,
+      "Y": 1035.71,
+      "Z": 353.034,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16383,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1293.55,
+      "Y": 1037.5,
+      "Z": 353.034,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16383,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 784.935,
+      "Y": 1272.63,
+      "Z": 369.707,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16384,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1169.36,
+      "Y": 1201.65,
+      "Z": 358.282,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16384,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 743.998,
+      "Y": 981.679,
+      "Z": 328,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16384,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1174.14,
+      "Y": 1202.42,
+      "Z": 358.322,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16384,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1291.59,
+      "Y": 1038,
+      "Z": 353.027,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16385,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1324.21,
+      "Y": 842.046,
+      "Z": 366.12,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16385,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1301.28,
+      "Y": 821.713,
+      "Z": 364.488,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16385,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1192.45,
+      "Y": 1221.75,
+      "Z": 358.901,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16385,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1297.89,
+      "Y": 1038.22,
+      "Z": 353.012,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16385,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1023.93,
+      "Y": 807.04,
+      "Z": 355.182,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16385,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 740.785,
+      "Y": 981.145,
+      "Z": 327.655,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16386,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1164,
+      "Y": 1201.02,
+      "Z": 358.147,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16387,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1319.77,
+      "Y": 843.467,
+      "Z": 364.4,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16387,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1315.66,
+      "Y": 836.404,
+      "Z": 364.4,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16387,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 852.754,
+      "Y": 1134.51,
+      "Z": 361.542,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16387,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1163.16,
+      "Y": 1200.8101,
+      "Z": 358.084,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16388,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 739.728,
+      "Y": 981.28,
+      "Z": 327.391,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16388,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 784.812,
+      "Y": 1274.0699,
+      "Z": 369.823,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16388,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1303.0699,
+      "Y": 824.928,
+      "Z": 364.488,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16389,
+    "Title": "Pedestrian",
+    "Position": {
+      "X": 1174.7,
+      "Y": 1201.79,
+      "Z": 358.261,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16390,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 1041.73,
+      "Y": 999.84,
+      "Z": 386.179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16391,
+    "Title": "Rushing Visitor",
+    "Position": {
+      "X": 1037.97,
+      "Y": 1004.38,
+      "Z": 385.801,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16392,
+    "Title": "Irritated Visitor",
+    "Position": {
+      "X": 1038.12,
+      "Y": 1003.15,
+      "Z": 385.708,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16393,
+    "Title": "Daydreamer",
+    "Position": {
+      "X": 1037.09,
+      "Y": 999.523,
+      "Z": 385.781,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16394,
+    "Title": "Urgent Visitor",
+    "Position": {
+      "X": 1035.17,
+      "Y": 1000.42,
+      "Z": 385.869,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16395,
+    "Title": "Lost Visitor",
+    "Position": {
+      "X": 1029.1899,
+      "Y": 1012.48,
+      "Z": 385.727,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16396,
+    "Title": "Ghost Blade",
+    "Position": {
+      "X": 1027.13,
+      "Y": 1015.53,
+      "Z": 385.727,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16397,
+    "Title": "Ghost Blade",
+    "Position": {
+      "X": 1033.38,
+      "Y": 1015.1,
+      "Z": 385.727,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16398,
+    "Title": "Entranced Visitor",
+    "Position": {
+      "X": 1016.55,
+      "Y": 999.035,
+      "Z": 386.642,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16399,
+    "Title": "Angry Visitor",
+    "Position": {
+      "X": 1017.89,
+      "Y": 998.898,
+      "Z": 386.437,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16400,
+    "Title": "Quiet Courtesan",
+    "Position": {
+      "X": 1016.86,
+      "Y": 997.623,
+      "Z": 386.72,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16401,
+    "Title": "Young Courtesan",
+    "Position": {
+      "X": 1119.75,
+      "Y": 958.492,
+      "Z": 374.741,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16402,
+    "Title": "Mature Courtesan",
+    "Position": {
+      "X": 1116.5601,
+      "Y": 953.02,
+      "Z": 374.672,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16403,
+    "Title": "Hungry Visitor",
+    "Position": {
+      "X": 1029.08,
+      "Y": 1108.37,
+      "Z": 374.804,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16404,
+    "Title": "Excited Visitor",
+    "Position": {
+      "X": 1030.78,
+      "Y": 1107.84,
+      "Z": 374.804,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16405,
+    "Title": "Whispering Woman",
+    "Position": {
+      "X": 943.034,
+      "Y": 956.038,
+      "Z": 375.032,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16406,
+    "Title": "Whispering Woman",
+    "Position": {
+      "X": 945.143,
+      "Y": 955.635,
+      "Z": 374.804,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16407,
+    "Title": "Whispering Woman",
+    "Position": {
+      "X": 943.592,
+      "Y": 958.128,
+      "Z": 374.804,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16408,
+    "Title": "Charming Songstress",
+    "Position": {
+      "X": 1193.26,
+      "Y": 913.475,
+      "Z": 364.759,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16409,
+    "Title": "Vengeful Songstress",
+    "Position": {
+      "X": 1192.02,
+      "Y": 911.198,
+      "Z": 364.658,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16410,
+    "Title": "Ghost Blade Guardian",
+    "Position": {
+      "X": 1027.96,
+      "Y": 1185.73,
+      "Z": 361.506,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16411,
+    "Title": "Ghost Blade Guardian",
+    "Position": {
+      "X": 1031.52,
+      "Y": 1244.91,
+      "Z": 353.995,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16412,
+    "Title": "Officer's Wife",
+    "Position": {
+      "X": 865.773,
+      "Y": 908.537,
+      "Z": 363.461,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16413,
+    "Title": "Determined Officer",
+    "Position": {
+      "X": 865.499,
+      "Y": 906.873,
+      "Z": 363.461,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16414,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 1084.9,
+      "Y": 928.008,
+      "Z": 371.418,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16415,
+    "Title": "Courtesan",
+    "Position": {
+      "X": 934.738,
+      "Y": 995.715,
+      "Z": 374.981,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16416,
+    "Title": "Sommelier Courtesan",
+    "Position": {
+      "X": 1099.73,
+      "Y": 1076.49,
+      "Z": 366.952,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16417,
+    "Title": "Water Courtesan",
+    "Position": {
+      "X": 885.109,
+      "Y": 1106.24,
+      "Z": 362.367,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16418,
+    "Title": "Enthusiastic Fan",
+    "Position": {
+      "X": 1328.14,
+      "Y": 834.417,
+      "Z": 367.142,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16419,
+    "Title": "Fan",
+    "Position": {
+      "X": 1325.12,
+      "Y": 839.622,
+      "Z": 366.584,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16420,
+    "Title": "Fan",
+    "Position": {
+      "X": 1321.9301,
+      "Y": 839.406,
+      "Z": 366.043,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16421,
+    "Title": "Fan",
+    "Position": {
+      "X": 1321.64,
+      "Y": 832.845,
+      "Z": 365.431,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16422,
+    "Title": "Ghost Blade Sentry",
+    "Position": {
+      "X": 1027.03,
+      "Y": 1335.91,
+      "Z": 354.811,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16423,
+    "Title": "Dreadful Ghost Blade",
+    "Position": {
+      "X": 1032.01,
+      "Y": 1336.1801,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16424,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1035.55,
+      "Y": 1006.23,
+      "Z": 385.802,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16424,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1039.41,
+      "Y": 1004.09,
+      "Z": 385.744,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16424,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1034.9301,
+      "Y": 998.975,
+      "Z": 385.829,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16424,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1084.38,
+      "Y": 931.129,
+      "Z": 371.176,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16424,
+    "Title": "Visitor",
+    "Position": {
+      "X": 938.736,
+      "Y": 990.279,
+      "Z": 374.984,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16425,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1038.76,
+      "Y": 1005.6,
+      "Z": 385.8,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16425,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1033.29,
+      "Y": 998.513,
+      "Z": 385.787,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16425,
+    "Title": "Visitor",
+    "Position": {
+      "X": 934.297,
+      "Y": 992.259,
+      "Z": 375.092,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16425,
+    "Title": "Visitor",
+    "Position": {
+      "X": 941.316,
+      "Y": 994.006,
+      "Z": 374.984,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16425,
+    "Title": "Visitor",
+    "Position": {
+      "X": 1083.67,
+      "Y": 929.38,
+      "Z": 370.952,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16426,
+    "Title": "Petrified Victim",
+    "Position": {
+      "X": 734.386,
+      "Y": 823.634,
+      "Z": 356.531,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16427,
+    "Title": "Maid Courtesan",
+    "Position": {
+      "X": 738.617,
+      "Y": 824.641,
+      "Z": 356.075,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16428,
+    "Title": "Sad Courtesan",
+    "Position": {
+      "X": 735.902,
+      "Y": 827.997,
+      "Z": 356.497,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16431,
+    "Title": "Disguised Watchman Makihan",
+    "Position": {
+      "X": 1026.16,
+      "Y": 1039.91,
+      "Z": 387.806,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16432,
+    "Title": "Disguised Watchman Shahaar",
+    "Position": {
+      "X": 1040.15,
+      "Y": 1115.16,
+      "Z": 374.925,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16434,
+    "Title": "Disguised Watchman Minsha",
+    "Position": {
+      "X": 1031.67,
+      "Y": 1321.13,
+      "Z": 350.155,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16436,
+    "Title": "Disguised Namese",
+    "Position": {
+      "X": 730.561,
+      "Y": 839.17,
+      "Z": 356.142,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16437,
+    "Title": "Disguised Watchman Mawen",
+    "Position": {
+      "X": 1312.36,
+      "Y": 837.999,
+      "Z": 364.438,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16438,
+    "Title": "Shia",
+    "Position": {
+      "X": 1005.36,
+      "Y": 1025.86,
+      "Z": 384.162,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1685.11,
+      "Y": 1818.62,
+      "Z": 383.894,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1781.16,
+      "Y": 1765.41,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1731.4301,
+      "Y": 1715.67,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1669.66,
+      "Y": 1775.53,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1742.75,
+      "Y": 1727.09,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1741.91,
+      "Y": 1823.16,
+      "Z": 373.455,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1714.25,
+      "Y": 1820.02,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1766.22,
+      "Y": 1750.63,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1757.75,
+      "Y": 1807.42,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1683.62,
+      "Y": 1789.42,
+      "Z": 373.443,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16444,
+    "Title": "Dochul Teleporter",
+    "Position": {
+      "X": 1700.96,
+      "Y": 1741.62,
+      "Z": 373.442,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16466,
+    "Title": "Lahara",
+    "Position": {
+      "X": 933.675,
+      "Y": 964.073,
+      "Z": 374.967,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16467,
+    "Title": "Nuha",
+    "Position": {
+      "X": 1003.35,
+      "Y": 986.089,
+      "Z": 387.874,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16468,
+    "Title": "Disguised Watchman Sohon",
+    "Position": {
+      "X": 996.311,
+      "Y": 1024.04,
+      "Z": 382.347,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16476,
+    "Title": "Monna",
+    "Position": {
+      "X": 967.531,
+      "Y": 974.063,
+      "Z": 384.921,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16486,
+    "Title": "Flaming Sentry Lantern",
+    "Position": {
+      "X": 767.924,
+      "Y": 1312.74,
+      "Z": 359.324,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16487,
+    "Title": "Guarding Oni",
+    "Position": {
+      "X": 1218.46,
+      "Y": 903.978,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16487,
+    "Title": "Guarding Oni",
+    "Position": {
+      "X": 879.673,
+      "Y": 862.222,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16496,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 941.212,
+      "Y": 776.73,
+      "Z": 329.986,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16496,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 817.854,
+      "Y": 1242.3,
+      "Z": 363.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16496,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 854.895,
+      "Y": 1302.9301,
+      "Z": 346.914,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16497,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1121.5,
+      "Y": 765.364,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16497,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1134.54,
+      "Y": 767.58,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16497,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1130.42,
+      "Y": 766.748,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16497,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 945.13,
+      "Y": 776.226,
+      "Z": 329.777,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16497,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1117.39,
+      "Y": 764.532,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16497,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 818.345,
+      "Y": 1238.16,
+      "Z": 363.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16498,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 802.925,
+      "Y": 1239.79,
+      "Z": 363.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16499,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 803.878,
+      "Y": 1243.79,
+      "Z": 363.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16499,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 935.981,
+      "Y": 774.466,
+      "Z": 329.731,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16499,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 946.959,
+      "Y": 776.026,
+      "Z": 329.765,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16500,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1119.83,
+      "Y": 765.018,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16500,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 935.607,
+      "Y": 772.85,
+      "Z": 329.731,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16500,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1132.86,
+      "Y": 767.234,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16500,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 811.133,
+      "Y": 1249.78,
+      "Z": 363.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16500,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 852.482,
+      "Y": 1302.6,
+      "Z": 346.914,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16501,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1128.7,
+      "Y": 766.378,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16501,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 1115.66,
+      "Y": 764.163,
+      "Z": 329.222,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16501,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 942.777,
+      "Y": 776.484,
+      "Z": 329.986,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16501,
+    "Title": "Loiterer",
+    "Position": {
+      "X": 813.009,
+      "Y": 1249.55,
+      "Z": 363.037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1037.46,
+      "Y": 1331.99,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1015.53,
+      "Y": 1331.99,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1018.88,
+      "Y": 1346.26,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1022.08,
+      "Y": 1346.28,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1044,
+      "Y": 1346.28,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1018.88,
+      "Y": 1332.13,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1040.8,
+      "Y": 1332.13,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1022.08,
+      "Y": 1332.14,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1015.53,
+      "Y": 1346.12,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1037.46,
+      "Y": 1346.12,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1044,
+      "Y": 1332.14,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16502,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1040.8,
+      "Y": 1346.26,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1018.85,
+      "Y": 1335.61,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1015.4,
+      "Y": 1335.61,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1040.3199,
+      "Y": 1335.5601,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1037.38,
+      "Y": 1335.61,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1037.36,
+      "Y": 1342.6801,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1015.59,
+      "Y": 1342.6801,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1043.5,
+      "Y": 1335.5601,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1021.8,
+      "Y": 1335.5601,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1019.04,
+      "Y": 1342.6801,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1040.4399,
+      "Y": 1342.63,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1022.12,
+      "Y": 1342.63,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16503,
+    "Title": "Ghost Dagger",
+    "Position": {
+      "X": 1043.62,
+      "Y": 1342.63,
+      "Z": 354.315,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16512,
+    "Title": "Dochul",
+    "Position": {
+      "X": 1728.95,
+      "Y": 1775.35,
+      "Z": 355.25,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16513,
+    "Title": "Resting Courtesan",
+    "Position": {
+      "X": 714.992,
+      "Y": 965.199,
+      "Z": 327.373,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16513,
+    "Title": "Resting Courtesan",
+    "Position": {
+      "X": 729.942,
+      "Y": 1043.51,
+      "Z": 328.624,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16513,
+    "Title": "Resting Courtesan",
+    "Position": {
+      "X": 747.142,
+      "Y": 997.991,
+      "Z": 327.163,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16513,
+    "Title": "Resting Courtesan",
+    "Position": {
+      "X": 785.694,
+      "Y": 1141.59,
+      "Z": 361.057,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16513,
+    "Title": "Resting Courtesan",
+    "Position": {
+      "X": 1157.9399,
+      "Y": 1207.37,
+      "Z": 358.219,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16518,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1030.59,
+      "Y": 702.115,
+      "Z": 348.347,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16518,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1009.65,
+      "Y": 709.314,
+      "Z": 348.639,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16518,
+    "Title": "Musical Courtesan",
+    "Position": {
+      "X": 1008.6,
+      "Y": 743.754,
+      "Z": 348.531,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1122.3235,
+      "Y": 1093.7368,
+      "Z": 362.294,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 711.0344,
+      "Y": 949.92,
+      "Z": 330.028,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1029.4534,
+      "Y": 1217.5801,
+      "Z": 356.6047,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1212.8534,
+      "Y": 900.583,
+      "Z": 364.233,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 924.4243,
+      "Y": 1061.6333,
+      "Z": 365.0267,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1184.2134,
+      "Y": 777.8876,
+      "Z": 341.3493,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 798.0474,
+      "Y": 1280.3301,
+      "Z": 349.81,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 862.6257,
+      "Y": 774.1847,
+      "Z": 342.536,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1279.0533,
+      "Y": 1165.7966,
+      "Z": 351.041,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1392.3867,
+      "Y": 1004.4326,
+      "Z": 350.595,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 859.4897,
+      "Y": 890.5341,
+      "Z": 364.134,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16662,
+    "Title": "Porcelain Jar",
+    "Position": {
+      "X": 1034.48,
+      "Y": 796.0004,
+      "Z": 352.128,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16685,
+    "Title": "Dochul Detour Teleporter",
+    "Position": {
+      "X": 1210.89,
+      "Y": 1143.91,
+      "Z": 352.217,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16687,
+    "Title": "Aria Detour Teleporter",
+    "Position": {
+      "X": 1027.38,
+      "Y": 756.375,
+      "Z": 348.538,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16689,
+    "Title": "Sojung Detour Teleporter",
+    "Position": {
+      "X": 795.493,
+      "Y": 1128.96,
+      "Z": 361.22,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16718,
+    "Title": "Ice Oni",
+    "Position": {
+      "X": 903.776,
+      "Y": 927.916,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16718,
+    "Title": "Ice Oni",
+    "Position": {
+      "X": 807.698,
+      "Y": 883.408,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16718,
+    "Title": "Ice Oni",
+    "Position": {
+      "X": 1021.86,
+      "Y": 1158.2,
+      "Z": 364.329,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16718,
+    "Title": "Ice Oni",
+    "Position": {
+      "X": 899.156,
+      "Y": 935.925,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16719,
+    "Title": "Oni",
+    "Position": {
+      "X": 1163.98,
+      "Y": 935.168,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16719,
+    "Title": "Oni",
+    "Position": {
+      "X": 1037.24,
+      "Y": 1278.41,
+      "Z": 349.953,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16719,
+    "Title": "Oni",
+    "Position": {
+      "X": 1037.16,
+      "Y": 1158.15,
+      "Z": 364.329,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16719,
+    "Title": "Oni",
+    "Position": {
+      "X": 1267.49,
+      "Y": 862.784,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16772,
+    "Title": "Taris 2nd Phase Trigger",
+    "Position": {
+      "X": 980.122,
+      "Y": 2791.0601,
+      "Z": 342.953,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16834,
+    "Title": "Ice Oni",
+    "Position": {
+      "X": 1037.26,
+      "Y": 1218.25,
+      "Z": 357.031,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16834,
+    "Title": "Ice Oni",
+    "Position": {
+      "X": 875.042,
+      "Y": 870.37,
+      "Z": 364.448,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16835,
+    "Title": "Oni",
+    "Position": {
+      "X": 1021.96,
+      "Y": 1218.3101,
+      "Z": 357.031,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16835,
+    "Title": "Oni",
+    "Position": {
+      "X": 1212.87,
+      "Y": 894.313,
+      "Z": 364.733,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16853,
+    "Title": "Disguised Watchman Asoka",
+    "Position": {
+      "X": 1020.96,
+      "Y": 1009.01,
+      "Z": 385.705,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16856,
+    "Title": "Moving NPC",
+    "Position": {
+      "X": 974.289,
+      "Y": 2777.6899,
+      "Z": 340.5,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 16857,
+    "Title": "Watcher Lahara",
+    "Position": {
+      "X": 1355.48,
+      "Y": 1025.51,
+      "Z": 354.473,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  }
+]

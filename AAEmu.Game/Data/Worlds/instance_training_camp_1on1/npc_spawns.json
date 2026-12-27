@@ -1,1 +1,132 @@
-[]
+[
+  {
+    "Id": 0,
+    "UnitId": 13280,
+    "Title": "Servant of Pain",
+    "Position": {
+      "X": 1165.5601,
+      "Y": 505.353,
+      "Z": 198.626,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13280,
+    "Title": "Servant of Pain",
+    "Position": {
+      "X": 1160.34,
+      "Y": 422.743,
+      "Z": 198.622,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13319,
+    "Title": "Life Slave",
+    "Position": {
+      "X": 1121.66,
+      "Y": 456.312,
+      "Z": 198.626,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13319,
+    "Title": "Life Slave",
+    "Position": {
+      "X": 1201.5,
+      "Y": 473.287,
+      "Z": 198.626,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13335,
+    "Title": "Servant of Flame",
+    "Position": {
+      "X": 1133,
+      "Y": 476,
+      "Z": 215,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13335,
+    "Title": "Servant of Flame",
+    "Position": {
+      "X": 1191,
+      "Y": 452,
+      "Z": 215,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13352,
+    "Title": "Red Army Polestar",
+    "Position": {
+      "X": 1116.17,
+      "Y": 416.812,
+      "Z": 198.405,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 13353,
+    "Title": "Blue Army Polestar",
+    "Position": {
+      "X": 1211.26,
+      "Y": 515.348,
+      "Z": 198.252,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14168,
+    "Title": "Arena Manager",
+    "Position": {
+      "X": 1240.21,
+      "Y": 539.041,
+      "Z": 198.621,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14168,
+    "Title": "Arena Manager",
+    "Position": {
+      "X": 1091.61,
+      "Y": 390.974,
+      "Z": 198.614,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  }
+]

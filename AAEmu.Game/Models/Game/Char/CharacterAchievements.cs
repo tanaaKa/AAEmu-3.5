@@ -178,16 +178,8 @@ public sealed class CharacterAchievements
         lock (_sync)
             snapshot = _progress.Values.Select(progress => progress.Clone()).ToList();
 
-        using (var delete = connection.CreateCommand())
-        {
-            delete.Connection = connection;
-            delete.Transaction = transaction;
-            delete.CommandText = "DELETE FROM character_achievements WHERE `owner` = @owner";
-            delete.Parameters.AddWithValue("@owner", Owner.Id);
-            delete.ExecuteNonQuery();
-        }
-
-        MySqlRows.Write(connection, transaction, "INSERT INTO character_achievements (`owner`, `achievement_id`, `amount`, `completed_at`)",
+        MySqlRows.Rewrite(connection, transaction, "DELETE FROM character_achievements WHERE `owner`", Owner.Id,
+            "INSERT INTO character_achievements (`owner`, `achievement_id`, `amount`, `completed_at`)",
             snapshot.Select(progress => new object[]
             {
                 Owner.Id, progress.AchievementId, progress.Amount, progress.CompletedAtUtc.HasValue ? progress.CompletedAtUtc.Value : DBNull.Value

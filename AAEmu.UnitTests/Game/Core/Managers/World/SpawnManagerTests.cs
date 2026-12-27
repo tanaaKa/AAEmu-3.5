@@ -77,7 +77,9 @@ public class SpawnManagerTests
             await File.WriteAllTextAsync(Path.Combine(folder.FullName, "npc_spawns.json"), $$"""
                 [
                     { "Id": 0, "Count": 1, "UnitId": {{Guard}}, "Position": { "X": 100, "Y": 100, "Z": 10, "Yaw": 90 } },
+                    { "Id": 0, "Count": 1, "UnitId": {{Guard}}, "Position": { "X": 100, "Y": 100, "Z": 10, "Yaw": 0 } },
                     { "Id": 0, "Count": 1, "UnitId": {{Guard}}, "Position": { "X": 101, "Y": 101, "Z": 10, "Yaw": 90 } },
+                    { "Id": 0, "Count": 1, "UnitId": {{Guard}}, "Position": { "X": 100, "Y": 100, "Z": 20, "Yaw": 90 } },
                     { "Id": 0, "Count": 1, "UnitId": {{Smith}}, "Position": { "X": 101, "Y": 101, "Z": 10, "Yaw": 90 } },
                     { "Id": 0, "Count": 1, "UnitId": {{Unknown}}, "Position": { "X": 200, "Y": 200, "Z": 10, "Yaw": 90 } },
                     { "Id": 7, "Count": 1, "UnitId": {{Smith}}, "Position": { "X": 300, "Y": 300, "Z": 10, "Yaw": 90 } }
@@ -88,10 +90,11 @@ public class SpawnManagerTests
             typeof(SpawnManager).GetMethod("LoadNpcSpawns", Hidden)!.Invoke(manager, [folder.FullName]);
 
             var registered = Registered(manager);
-            // Two for the guard as it has two spawners, none for its neighbor at 101 and none for the unknown npc
-            await Assert.That(registered.Select(spawner => (spawner.UnitId, spawner.Position.X))).IsEquivalentTo(new[]
+            // Two for each guard as it has two spawners, none for the second entry on the same spot and none for the unknown npc
+            await Assert.That(registered.Select(spawner => (spawner.UnitId, spawner.Position.X, spawner.Position.Z))).IsEquivalentTo(new[]
             {
-                (Guard, 100f), (Guard, 100f), (Smith, 101f), (Smith, 300f)
+                (Guard, 100f, 10f), (Guard, 100f, 10f), (Guard, 101f, 10f), (Guard, 101f, 10f), (Guard, 100f, 20f), (Guard, 100f, 20f),
+                (Smith, 101f, 10f), (Smith, 300f, 10f)
             });
             await Assert.That(registered.TrueForAll(spawner => spawner.Template != null && spawner.SpawnableNpcs.Count > 0)).IsTrue();
         }
@@ -133,13 +136,15 @@ public class SpawnManagerTests
         var manager = CreateManager();
         manager.AddNpcSpawner(Place(Guard, 100f, 100f), isPlacement: true);
 
-        await Assert.That(manager.HasNpcSpawnerNear(Guard, 101f, 99f)).IsTrue();
-        await Assert.That(manager.HasNpcSpawnerNear(Guard, 103f, 100f)).IsFalse();
-        await Assert.That(manager.HasNpcSpawnerNear(Smith, 100f, 100f)).IsFalse();
+        await Assert.That(manager.HasNpcSpawnerNear(Guard, 100.05f, 100f, 10f)).IsTrue();
+        await Assert.That(manager.HasNpcSpawnerNear(Guard, 101f, 99f, 10f)).IsFalse();
+        await Assert.That(manager.HasNpcSpawnerNear(Guard, 100f, 100f, 20f)).IsFalse();
+        await Assert.That(manager.HasNpcSpawnerNear(Guard, 103f, 100f, 10f)).IsFalse();
+        await Assert.That(manager.HasNpcSpawnerNear(Smith, 100f, 100f, 10f)).IsFalse();
 
         await Assert.That(manager.TryRemoveNpcSpawnerNear(Guard, 100f, 100f)).IsTrue();
 
-        await Assert.That(manager.HasNpcSpawnerNear(Guard, 100f, 100f)).IsFalse();
+        await Assert.That(manager.HasNpcSpawnerNear(Guard, 100f, 100f, 10f)).IsFalse();
         await Assert.That(Registered(manager)).IsEmpty();
     }
 

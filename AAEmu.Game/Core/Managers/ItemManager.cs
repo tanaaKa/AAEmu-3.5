@@ -1650,11 +1650,7 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         }
 
         // Update Container Info
-        using (var command = connection.CreateCommand())
         {
-            command.Connection = connection;
-            command.Transaction = transaction;
-
             // A copy here too, mounts and logins ask for containers all the time
             ItemContainer[] containersToSave;
             lock (_allPersistentContainers)
@@ -1662,6 +1658,7 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                 containersToSave = _allPersistentContainers.Values.Where(c => c.IsDirty).ToArray();
             }
 
+            var containerRows = new List<(ItemContainer Container, object[] Row)>();
             foreach (var c in containersToSave)
             {
                 if (c.ContainerType == SlotType.None)
@@ -1673,38 +1670,21 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                 if (c.IsDirty == false)
                     continue;
 
-                command.CommandText = "REPLACE INTO item_containers (" +
-                                      "`container_id`,`container_type`,`slot_type`,`container_size`,`owner_id`,`mate_id`" +
-                                      ") VALUES ( " +
-                                      "@container_id, @container_type, @slot_type, @container_size, @owner_id, @mate_id" +
-                                      ")";
-
-                command.Parameters.Clear();
-                command.Parameters.AddWithValue("@container_id", c.ContainerId);
-                command.Parameters.AddWithValue("@container_type", c.ContainerTypeName());
-                command.Parameters.AddWithValue("@slot_type", (int)c.ContainerType);
-                command.Parameters.AddWithValue("@container_size", c.ContainerSize);
-                command.Parameters.AddWithValue("@owner_id", c.OwnerId);
-                command.Parameters.AddWithValue("@mate_id", c.MateId);
-                try
-                {
-                    var res = command.ExecuteNonQuery();
-                    containerUpdateCount += res;
-                    if (res > 0)
-                        c.IsDirty = false;
-                }
-                catch (Exception e)
-                {
-                    Logger.Error(e);
-                }
+                // Before the values are read, so that a change from now on counts for the next save
+                c.IsDirty = false;
+                containerRows.Add((c, [c.ContainerId, c.ContainerTypeName(), (int)c.ContainerType, c.ContainerSize, c.OwnerId, c.MateId]));
             }
+
+            containerUpdateCount = WriteRows(connection, transaction,
+                "REPLACE INTO item_containers (`container_id`,`container_type`,`slot_type`,`container_size`,`owner_id`,`mate_id`)",
+                containerRows, (container, e) =>
+                {
+                    container.IsDirty = true;
+                    Logger.Error(e, $"Error updating item container {container.ContainerId}");
+                });
         }
 
-        using (var command = connection.CreateCommand())
         {
-            command.Connection = connection;
-            command.Transaction = transaction;
-
             // A copy: items are made and removed all the time, and the registry must not stay locked for the whole save
             Item[] itemsToSave;
             lock (_allItems)
@@ -1713,6 +1693,7 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
             }
 
             {
+                var itemRows = new List<(Item Item, object[] Row)>();
                 foreach (var item in itemsToSave)
                 {
                     if (item == null)
@@ -1750,65 +1731,65 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                     if (!item.IsDirty)
                         continue;
 
-                    var details = WriteUserItemDetails(item);
-
-                    command.CommandText = "REPLACE INTO items (" +
-                        "`id`,`type`,`template_id`,`container_id`,`slot_type`,`slot`,`count`,`details`,`lifespan_mins`,`made_unit_id`," +
-                        "`unsecure_time`,`unpack_time`,`owner`,`created_at`,`grade`,`flags`,`ucc`," +
-                        "`expire_time`,`expire_online_minutes`,`charge_time`,`charge_count`" +
-                        ") VALUES ( " +
-                        "@id, @type, @template_id, @container_id, @slot_type, @slot, @count, @details, @lifespan_mins, @made_unit_id, " +
-                        "@unsecure_time,@unpack_time,@owner,@created_at,@grade,@flags,@ucc," +
-                        "@expire_time,@expire_online_minutes,@charge_time,@charge_count" +
-                        ")";
-
-                    command.Parameters.AddWithValue("@id", item.Id);
-                    command.Parameters.AddWithValue("@type", item.GetType().ToString());
-                    command.Parameters.AddWithValue("@template_id", item.TemplateId);
-                    command.Parameters.AddWithValue("@container_id", item.HoldingContainer?.ContainerId ?? 0);
-                    command.Parameters.AddWithValue("@slot_type", (int)item.SlotType);
-                    command.Parameters.AddWithValue("@slot", item.Slot);
-                    command.Parameters.AddWithValue("@count", item.Count);
-                    command.Parameters.AddWithValue("@details", details.GetBytes());
-                    command.Parameters.AddWithValue("@lifespan_mins", item.LifespanMins);
-                    command.Parameters.AddWithValue("@made_unit_id", item.MadeUnitId);
-                    command.Parameters.AddWithValue("@unsecure_time", item.UnsecureTime);
-                    command.Parameters.AddWithValue("@unpack_time", item.UnpackTime);
-                    command.Parameters.AddWithValue("@created_at", item.CreateTime);
-                    command.Parameters.AddWithValue("@owner", item.OwnerId);
-                    command.Parameters.AddWithValue("@grade", item.Grade);
-                    command.Parameters.AddWithValue("@flags", (byte)item.ItemFlags);
-                    command.Parameters.AddWithValue("@ucc", item.UccId);
-                    command.Parameters.AddWithValue("@expire_time", item.ExpirationTime);
-                    command.Parameters.AddWithValue("@expire_online_minutes", item.ExpirationOnlineMinutesLeft);
-                    command.Parameters.AddWithValue("@charge_time", item.ChargeStartTime);
-                    command.Parameters.AddWithValue("@charge_count", item.ChargeCount);
-
-                    try
-                    {
-                        if (command.ExecuteNonQuery() < 1)
-                        {
-                            Logger.Error($"Error updating items {item.Id} ({item.TemplateId}) !");
-                        }
-                        else
-                        {
-                            item.IsDirty = false;
-                            updateCount++;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Create a manual SQL string with the data provided
-                        var sqlString = $"REPLACE INTO items (id, type, template_id, container_id, slot_type, slot, count, details, lifespan_mins, made_unit_id, unsecure_time, unpack_time, owner, created_at, grade, flags, ucc, expire_time, expire_online_minutes, charge_time, charge_count) VALUES ({item.Id}, {item.GetType()}, {item.TemplateId}, {item.HoldingContainer?.ContainerId ?? 0}, {item.SlotType}, {item.Slot}, {item.Count}, {details.GetBytes()}, {item.LifespanMins}, {item.MadeUnitId}, {item.UnsecureTime}, {item.UnpackTime}, {item.CreateTime}, {item.OwnerId}, {item.Grade}, {(byte)item.ItemFlags}, {item.UccId}, {item.ExpirationTime}, {item.ExpirationOnlineMinutesLeft}, {item.ChargeStartTime}, {item.ChargeCount})";
-
-                        Logger.Error($"Error: {ex.Message}\nSQL Query: {sqlString}\n");
-                    }
-                    command.Parameters.Clear();
+                    // Before the values are read, so that a change from now on counts for the next save
+                    item.IsDirty = false;
+                    itemRows.Add((item,
+                    [
+                        item.Id, item.GetType().ToString(), item.TemplateId, item.HoldingContainer?.ContainerId ?? 0, (int)item.SlotType, item.Slot,
+                        item.Count, WriteUserItemDetails(item).GetBytes(), item.LifespanMins, item.MadeUnitId, item.UnsecureTime, item.UnpackTime,
+                        item.OwnerId, item.CreateTime, item.Grade, (byte)item.ItemFlags, item.UccId, item.ExpirationTime,
+                        item.ExpirationOnlineMinutesLeft, item.ChargeStartTime, item.ChargeCount
+                    ]));
                 }
+
+                updateCount = WriteRows(connection, transaction,
+                    "REPLACE INTO items (" +
+                    "`id`,`type`,`template_id`,`container_id`,`slot_type`,`slot`,`count`,`details`,`lifespan_mins`,`made_unit_id`," +
+                    "`unsecure_time`,`unpack_time`,`owner`,`created_at`,`grade`,`flags`,`ucc`," +
+                    "`expire_time`,`expire_online_minutes`,`charge_time`,`charge_count`)",
+                    itemRows, (item, e) =>
+                    {
+                        item.IsDirty = true;
+                        Logger.Error(e, $"Error updating item {item.Id} ({item.TemplateId}) of {item.OwnerId}, {item.Count} in slot {item.SlotType} {item.Slot}");
+                    });
             }
         }
 
         return (updateCount, deleteCount, containerUpdateCount);
+    }
+
+    /// <summary>
+    /// Writes many rows with one command. When the database refuses one, only the entry it belongs to stays behind.
+    /// </summary>
+    /// <returns>How many entries were written</returns>
+    private static int WriteRows<T>(MySqlConnection connection, MySqlTransaction transaction, string insert, List<(T Entry, object[] Row)> rows, Action<T, Exception> refused)
+    {
+        var written = 0;
+        foreach (var part in rows.Chunk(MySqlRows.RowsPerCommand))
+        {
+            try
+            {
+                MySqlRows.Write(connection, transaction, insert, part.Select(row => row.Row));
+                written += part.Length;
+            }
+            catch (Exception)
+            {
+                foreach (var (entry, row) in part)
+                {
+                    try
+                    {
+                        MySqlRows.Write(connection, transaction, insert, [row]);
+                        written++;
+                    }
+                    catch (Exception e)
+                    {
+                        refused(entry, e);
+                    }
+                }
+            }
+        }
+
+        return written;
     }
 
     public SlotType GetContainerSlotTypeByContainerId(ulong dbId)

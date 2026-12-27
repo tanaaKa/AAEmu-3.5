@@ -1277,6 +1277,18 @@ public partial class Buffs : IBuffs
             }
         }
 
+        if (MySqlBatch.Current != null)
+        {
+            MySqlRows.Rewrite(connection, transaction, "DELETE FROM character_active_buffs WHERE character_id", characterId,
+                InsertBuffWithSourceSql, rows.Select(row => BuffValues(row, characterId, true)));
+            return;
+        }
+
+        WriteActiveBuffs(connection, transaction, characterId, rows);
+    }
+
+    private static void WriteActiveBuffs(MySqlConnection connection, MySqlTransaction transaction, uint characterId, List<PersistedBuff> rows)
+    {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
 

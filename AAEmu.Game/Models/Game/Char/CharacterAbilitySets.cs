@@ -380,18 +380,6 @@ public sealed class CharacterAbilitySets
         }
     }
 
-    public void Save(MySqlConnection connection, MySqlTransaction transaction)
-    {
-        using var command = connection.CreateCommand();
-        command.Connection = connection;
-        command.Transaction = transaction;
-        command.CommandText =
-            "UPDATE characters SET `usable_abil_set_slot_count` = @usable WHERE `id` = @owner";
-        command.Parameters.AddWithValue("@usable", UsableSlotCount);
-        command.Parameters.AddWithValue("@owner", Owner.Id);
-        command.ExecuteNonQuery();
-    }
-
     private void PersistCharacterColumns()
     {
         try

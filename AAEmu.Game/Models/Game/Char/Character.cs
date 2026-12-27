@@ -2664,7 +2664,8 @@ public partial class Character : Unit, ICharacter
 
     public bool SaveDirectlyToDatabase()
     {
-        using var saveScope = Expedition != null ? SaveManager.Instance.SaveLock.EnterScope() : default;
+        // A running save may already have taken older values of this character and must not write them afterwards
+        using var saveScope = SaveManager.Instance.SaveLock.EnterScope();
         // Try to save New Character
         bool saved;
         using (var sqlConnection = MySQL.CreateConnection())
@@ -2695,6 +2696,8 @@ public partial class Character : Unit, ICharacter
         return saved;
     }
 
+    private readonly MySqlSavedParts _savedParts = new();
+
     public bool Save(MySqlConnection connection, MySqlTransaction transaction)
     {
         var savingContribution = false;
@@ -2707,127 +2710,68 @@ public partial class Character : Unit, ICharacter
             var quests = Quests;
             var completion = quests?.CaptureCompletionSaveState();
 
+            // Rows written on the spot are unknown to the next gathered save
+            var batch = MySqlBatch.Current;
+            if (batch == null)
+                _savedParts.Forget();
+            else
+                batch.Owner = _savedParts;
+
             Updated = DateTime.UtcNow; // обновим время записи информации
 
             // Guild removal updates the membership row before the character row as well.
-            if (completion is { ContributionPoint: > 0 } completed)
+            if (completion is { ContributionPoint: > 0 } gathered && batch != null)
+            {
+                batch.Defer((batchConnection, batchTransaction) =>
+                    gathered.Member.SaveContributionPoint(batchConnection, batchTransaction, gathered.ContributionPoint));
+            }
+            else if (completion is { ContributionPoint: > 0 } completed)
             {
                 ExecuteContributionSavepoint(connection, transaction, "SAVEPOINT character_contribution");
                 savingContribution = true;
                 completed.Member.SaveContributionPoint(connection, transaction, completed.ContributionPoint);
             }
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                // ----
-                command.CommandText =
-                    "REPLACE INTO `characters` " +
-                    "(`id`,`account_id`,`name`,`access_level`,`race`,`gender`,`unit_model_params`,`level`,`experience`,`heir_exp`,`recoverable_exp`,`penaltied_exp`," +
-                    "`hp`,`mp`,`consumed_lp`,`ability1`,`ability2`,`ability3`," +
-                    "`world_id`,`zone_id`,`x`,`y`,`z`,`roll`,`pitch`,`yaw`," +
-                    "`faction_id`,`faction_name`,`expedition_id`,`family`,`dead_count`,`dead_time`,`rez_wait_duration`,`rez_time`,`rez_penalty_duration`,`leave_time`," +
-                    "`money`,`money2`,`honor_point`,`vocation_point`,`crime_point`,`crime_record`,`jury_point`," +
-                    "`hostile_faction_kills`,`pvp_honor`,`died_in_pvp`,`died_in_pvp_war_zone`," +
-                    "`delete_request_time`,`transfer_request_time`,`delete_time`,`auto_use_aapoint`,`prev_point`,`point`,`gift`," +
-                    "`num_inv_slot`,`num_bank_slot`,`expanded_expert`,`slots`,`created_at`,`updated_at`,`return_district`,`online_time`" +
-                    ") VALUES (" +
-                    "@id,@account_id,@name,@access_level,@race,@gender,@unit_model_params,@level,@experience,@heir_exp,@recoverable_exp,@penaltied_exp," +
-                    "@hp,@mp,@consumed_lp,@ability1,@ability2,@ability3," +
-                    "@world_id,@zone_id,@x,@y,@z,@yaw,@pitch,@roll," +
-                    "@faction_id,@faction_name,@expedition_id,@family,@dead_count,@dead_time,@rez_wait_duration,@rez_time,@rez_penalty_duration,@leave_time," +
-                    "@money,@money2,@honor_point,@vocation_point,@crime_point,@crime_record,@jury_point," +
-                    "@hostile_faction_kills,@pvp_honor,@died_in_pvp,@died_in_pvp_war_zone," +
-                    "@delete_request_time,@transfer_request_time,@delete_time,@auto_use_aapoint,@prev_point,@point,@gift," +
-                    "@num_inv_slot,@num_bank_slot,@expanded_expert,@slots,@created_at,@updated_at,@return_district,@online_time)";
-
-                command.Parameters.AddWithValue("@id", Id);
-                command.Parameters.AddWithValue("@account_id", AccountId);
-                command.Parameters.AddWithValue("@name", Name);
-                command.Parameters.AddWithValue("@access_level", AccessLevel);
-                command.Parameters.AddWithValue("@race", (byte)Race);
-                command.Parameters.AddWithValue("@gender", (byte)Gender);
-                command.Parameters.AddWithValue("@unit_model_params", unitModelParams);
-                command.Parameters.AddWithValue("@level", progression.Level);
-                command.Parameters.AddWithValue("@experience", progression.Experience);
-                command.Parameters.AddWithValue("@heir_exp", progression.HeirExp);
-                command.Parameters.AddWithValue("@recoverable_exp", progression.RecoverableExp);
-                command.Parameters.AddWithValue("@penaltied_exp", progression.PenaltiedExp);
-                command.Parameters.AddWithValue("@hp", Hp);
-                command.Parameters.AddWithValue("@mp", Mp);
-                command.Parameters.AddWithValue("@consumed_lp", ConsumedLaborPower);
-                command.Parameters.AddWithValue("@ability1", (byte)Ability1);
-                command.Parameters.AddWithValue("@ability2", (byte)Ability2);
-                command.Parameters.AddWithValue("@ability3", (byte)Ability3);
-                command.Parameters.AddWithValue("@world_id", ServerId);
-                // Position saving rule (portal / small world fix):
-                // MainWorldPosition is set when a player enters a system instance (dungeon /
-                // small world) and is used as the return point. The stock code preferred
-                // MainWorldPosition whenever it was non-null. The problem: MainWorldPosition
-                // stays non-null AFTER leaving an instance (it is reused by Return/portal
-                // logic), so once a player had visited an instance, every later save wrote the
-                // stale instance-return position instead of the player's real current position
-                // -- which teleported the player back to the exit portal on reconnect.
-                //
-                // Fix: only fall back to MainWorldPosition when the player is *currently* inside
-                // a non-default instance. When back in the main world, always save the live
-                // Transform.
-                var saveFromInstanceReturn =
-                    MainWorldPosition != null &&
-                    Transform.InstanceId != WorldManager.DefaultInstanceId;
-                command.Parameters.AddWithValue("@zone_id", saveFromInstanceReturn ? MainWorldPosition.ZoneId : Transform.ZoneId);
-                command.Parameters.AddWithValue("@x", saveFromInstanceReturn ? MainWorldPosition.World.Position.X : Transform.World.Position.X);
-                command.Parameters.AddWithValue("@y", saveFromInstanceReturn ? MainWorldPosition.World.Position.Y : Transform.World.Position.Y);
-                command.Parameters.AddWithValue("@z", saveFromInstanceReturn ? MainWorldPosition.World.Position.Z : Transform.World.Position.Z);
-                command.Parameters.AddWithValue("@roll", saveFromInstanceReturn ? MainWorldPosition.World.Rotation.X : Transform.World.Rotation.X);
-                command.Parameters.AddWithValue("@pitch", saveFromInstanceReturn ? MainWorldPosition.World.Rotation.Y : Transform.World.Rotation.Y);
-                command.Parameters.AddWithValue("@yaw", saveFromInstanceReturn ? MainWorldPosition.World.Rotation.Z : Transform.World.Rotation.Z);
-                command.Parameters.AddWithValue("@faction_id", Faction.Id);
-                command.Parameters.AddWithValue("@faction_name", FactionName);
-                command.Parameters.AddWithValue("@expedition_id", Expedition?.Id ?? 0);
-                command.Parameters.AddWithValue("@family", Family);
-                command.Parameters.AddWithValue("@dead_count", DeadCount);
-                command.Parameters.AddWithValue("@dead_time", DeadTime);
-                command.Parameters.AddWithValue("@rez_wait_duration", RezWaitDuration);
-                command.Parameters.AddWithValue("@rez_time", RezTime);
-                command.Parameters.AddWithValue("@rez_penalty_duration", RezPenaltyDuration);
-                command.Parameters.AddWithValue("@leave_time", LeaveTime);
-                command.Parameters.AddWithValue("@money", money);
-                command.Parameters.AddWithValue("@money2", Money2);
-                command.Parameters.AddWithValue("@honor_point", HonorPoint);
-                command.Parameters.AddWithValue("@vocation_point", VocationPoint);
-                command.Parameters.AddWithValue("@crime_point", CrimePoint);
-                command.Parameters.AddWithValue("@crime_record", CrimeRecord);
-                command.Parameters.AddWithValue("@jury_point", JuryPoint);
-                command.Parameters.AddWithValue("@hostile_faction_kills", HostileFactionKills);
-                command.Parameters.AddWithValue("@pvp_honor", HonorGainedInCombat);
-                command.Parameters.AddWithValue("@died_in_pvp", DiedInPvp);
-                command.Parameters.AddWithValue("@died_in_pvp_war_zone", DiedInPvpWarZone);
-                command.Parameters.AddWithValue("@delete_request_time", DeleteRequestTime);
-                command.Parameters.AddWithValue("@transfer_request_time", TransferRequestTime);
-                command.Parameters.AddWithValue("@delete_time", DeleteTime);
-                command.Parameters.AddWithValue("@auto_use_aapoint", AutoUseAAPoint);
-                command.Parameters.AddWithValue("@prev_point", PrevPoint);
-                command.Parameters.AddWithValue("@point", Point);
-                command.Parameters.AddWithValue("@gift", Gift);
-                command.Parameters.AddWithValue("@num_inv_slot", NumInventorySlots);
-                command.Parameters.AddWithValue("@num_bank_slot", NumBankSlots);
-                command.Parameters.AddWithValue("@expanded_expert", ExpandedExpert);
-                command.Parameters.AddWithValue("@slots", GetActionSlotsAsBlob());
-                command.Parameters.AddWithValue("@created_at", Created);
-                command.Parameters.AddWithValue("@updated_at", Updated);
-                command.Parameters.AddWithValue("@return_district", ReturnDistrictId);
-                command.Parameters.AddWithValue("@online_time", OnlineTime.TotalSeconds);
-                command.ExecuteNonQuery();
-            }
+            // Position saving rule (portal / small world fix):
+            // MainWorldPosition is set when a player enters a system instance (dungeon /
+            // small world) and is used as the return point. The stock code preferred
+            // MainWorldPosition whenever it was non-null. The problem: MainWorldPosition
+            // stays non-null AFTER leaving an instance (it is reused by Return/portal
+            // logic), so once a player had visited an instance, every later save wrote the
+            // stale instance-return position instead of the player's real current position
+            // -- which teleported the player back to the exit portal on reconnect.
+            //
+            // Fix: only fall back to MainWorldPosition when the player is *currently* inside
+            // a non-default instance. When back in the main world, always save the live
+            // Transform.
+            var saveFromInstanceReturn =
+                MainWorldPosition != null &&
+                Transform.InstanceId != WorldManager.DefaultInstanceId;
+            var place = saveFromInstanceReturn ? MainWorldPosition : Transform;
+            MySqlRows.Write(connection, transaction,
+                "REPLACE INTO `characters`(" +
+                "`id`,`account_id`,`name`,`access_level`,`race`,`gender`,`unit_model_params`,`level`,`experience`,`heir_exp`," +
+                "`recoverable_exp`,`penaltied_exp`,`hp`,`mp`,`consumed_lp`,`ability1`,`ability2`,`ability3`,`world_id`,`zone_id`,`x`,`y`," +
+                "`z`,`roll`,`pitch`,`yaw`,`faction_id`,`faction_name`,`expedition_id`,`family`,`dead_count`,`dead_time`,`rez_wait_duration`," +
+                "`rez_time`,`rez_penalty_duration`,`leave_time`,`money`,`money2`,`honor_point`,`vocation_point`,`crime_point`," +
+                "`crime_record`,`jury_point`,`hostile_faction_kills`,`pvp_honor`,`died_in_pvp`,`died_in_pvp_war_zone`,`delete_request_time`," +
+                "`transfer_request_time`,`delete_time`,`auto_use_aapoint`,`prev_point`,`point`,`gift`,`num_inv_slot`,`num_bank_slot`," +
+                "`expanded_expert`,`slots`,`created_at`,`updated_at`,`return_district`,`online_time`,`usable_abil_set_slot_count`)",
+                [[
+                    Id, AccountId, Name, AccessLevel, (byte)Race, (byte)Gender, unitModelParams, progression.Level, progression.Experience,
+                    progression.HeirExp, progression.RecoverableExp, progression.PenaltiedExp, Hp, Mp, ConsumedLaborPower, (byte)Ability1, (byte)Ability2,
+                    (byte)Ability3, ServerId, place.ZoneId, place.World.Position.X, place.World.Position.Y, place.World.Position.Z, place.World.Rotation.Z,
+                    place.World.Rotation.Y, place.World.Rotation.X, Faction.Id, FactionName, Expedition?.Id ?? 0, Family, DeadCount, DeadTime, RezWaitDuration,
+                    RezTime, RezPenaltyDuration, LeaveTime, money, Money2, HonorPoint, VocationPoint, CrimePoint, CrimeRecord, JuryPoint, HostileFactionKills,
+                    HonorGainedInCombat, DiedInPvp, DiedInPvpWarZone, DeleteRequestTime, TransferRequestTime, DeleteTime, AutoUseAAPoint, PrevPoint, Point,
+                    Gift, NumInventorySlots, NumBankSlots, ExpandedExpert, GetActionSlotsAsBlob(), Created, Updated, ReturnDistrictId, OnlineTime.TotalSeconds,
+                    AbilitySetsState?.UsableSlotCount ?? (byte)1
+                ]]);
 
             MySqlRows.Write(connection, transaction, "REPLACE INTO `options` (`key`,`value`,`owner`)",
                 _options.Select(pair => new object[] { pair.Key, pair.Value, Id }));
 
             // Inventory?.Save(connection, transaction);
             Abilities?.Save(connection, transaction);
-            AbilitySetsState?.Save(connection, transaction);
             BlessUthstin?.Save(connection, transaction);
             Actability?.Save(connection, transaction);
             Appellations?.Save(connection, transaction);

@@ -120,16 +120,8 @@ public sealed class CharacterRecords
         lock (_sync)
             snapshot = new Dictionary<uint, int>(_values);
 
-        using (var delete = connection.CreateCommand())
-        {
-            delete.Connection = connection;
-            delete.Transaction = transaction;
-            delete.CommandText = "DELETE FROM character_records WHERE `owner` = @owner";
-            delete.Parameters.AddWithValue("@owner", Owner.Id);
-            delete.ExecuteNonQuery();
-        }
-
-        MySqlRows.Write(connection, transaction, "INSERT INTO character_records (`owner`, `record_id`, `value`)",
+        MySqlRows.Rewrite(connection, transaction, "DELETE FROM character_records WHERE `owner`", Owner.Id,
+            "INSERT INTO character_records (`owner`, `record_id`, `value`)",
             snapshot.Select(record => new object[] { Owner.Id, record.Key, record.Value }));
     }
 }
