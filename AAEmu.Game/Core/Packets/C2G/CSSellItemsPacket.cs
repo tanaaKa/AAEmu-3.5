@@ -19,6 +19,7 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
 
         var num = stream.ReadByte();
         var items = new List<Item>();
+        var missing = 0;
 
         for (var i = 0; i < num; i++)
         {
@@ -26,7 +27,11 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
             var slot = stream.ReadByte();
 
             var itemId = stream.ReadUInt64();
-            var unkId = stream.ReadUInt32();
+            _ = stream.ReadUInt32(); // stack
+            _ = stream.ReadDateTime(); // removeReservationTime
+            _ = stream.ReadUInt32(); // type
+            _ = stream.ReadUInt32(); // dbSlaveId
+            _ = stream.ReadUInt32(); // type
 
             Item item = null;
             if (slotType == SlotType.Equipment)
@@ -35,9 +40,14 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
                 item = Connection.ActiveChar.Inventory.Bag.GetItemBySlot(slot);
             //                else if (slotType == SlotType.Bank)
             //                    item = Connection.ActiveChar.Inventory.Bank[slot];
-            if (item != null && item.Id == itemId)
+            if (item == null || item.Id != itemId)
+                missing++;
+            else if (!items.Contains(item))
                 items.Add(item);
         }
+
+        if (missing > 0)
+            Logger.Warn($"{missing} of {num} items {Connection.ActiveChar.Name} wants to sell are not in their slots, packet {Convert.ToHexString(stream.GetBytes())}");
 
         //var tasks = new List<ItemTask>();
         var money = 0;
@@ -49,12 +59,11 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
             if (!Connection.ActiveChar.BuyBackItems.AddOrMoveExistingItem(ItemTaskType.StoreSell, item))
             {
                 Logger.Warn($"Failed to move sold itemId {item.Id} ({item.TemplateId}) to BuyBack ItemContainer for {Connection.ActiveChar.Name}");
+                continue;
             }
-            else
-            {
-                // The buyback container is never saved, so the old row would bring the item back at the next login
-                ItemManager.Instance.MarkItemForDbDeletion(item.Id);
-            }
+
+            // The buyback container is never saved, so the old row would bring the item back at the next login
+            ItemManager.Instance.MarkItemForDbDeletion(item.Id);
             money += (int)(item.Template.Refund * ItemManager.Instance.GetGradeTemplate(item.Grade).RefundMultiplier / 100f) *
                      item.Count;
         }

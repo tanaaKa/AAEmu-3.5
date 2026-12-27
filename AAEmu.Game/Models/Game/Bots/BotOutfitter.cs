@@ -524,6 +524,10 @@ public class BotOutfitter(Bot bot)
                 stream.Write((byte)SlotType.Inventory);
                 stream.Write((byte)item.Slot);
                 stream.Write(item.Id);
+                stream.Write((uint)item.Count);
+                stream.Write(DateTime.MinValue);
+                stream.Write(0u);
+                stream.Write(0u);
                 stream.Write(0u);
             }
         });
