@@ -278,24 +278,22 @@ public partial class QuestManager
     /// Triggers emote related quest events
     /// </summary>
     /// <param name="owner"></param>
-    /// <param name="emotionId"></param>
+    /// <param name="animId">Animation of the emote</param>
     /// <param name="characterObjId">User</param>
-    /// <param name="npcObjId">Target</param>
-    public void DoOnExpressFireEvents(ICharacter owner, uint emotionId, uint characterObjId, uint npcObjId)
+    /// <param name="npcObjId">Target, some quests need none</param>
+    public void DoOnExpressFireEvents(ICharacter owner, uint animId, uint characterObjId, uint npcObjId)
     {
         if (owner.ObjId != characterObjId)
         {
             Logger.Warn($"DoOnExpressFireEvents seems to have a invalid characterObjId referenced, Got:{characterObjId}, Expected:{owner.ObjId} ({owner.Name})");
             return;
         }
-        var npc = ((Character)owner).ParentWorld.GetNpc(npcObjId);
-        if (npc == null)
-            return;
+        var npc = ((Character)owner).ParentWorld?.GetNpc(npcObjId);
 
         owner.Events?.OnExpressFire(owner, new OnExpressFireArgs
         {
-            NpcId = npc.TemplateId,
-            EmotionId = emotionId
+            NpcId = npc?.TemplateId ?? 0,
+            EmotionId = animId
         });
     }
 

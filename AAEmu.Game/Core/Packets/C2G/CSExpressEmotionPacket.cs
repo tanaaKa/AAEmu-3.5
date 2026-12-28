@@ -21,8 +21,9 @@ public class CSExpressEmotionPacket() : GamePacket(CSOffsets.CSExpressEmotionPac
         //Task.Run(() => QuestManager.Instance.DoOnExpressFireEvents(Connection.ActiveChar, emotionId, characterObjId, npcObjId));
         if (Connection != null)
         {
+            // Quests name the animation of the emote (express_key_id) and not its id
             var animId = ExpressTextManager.Instance.GetExpressAnimId(emotionId);
-            QuestManager.Instance.DoOnExpressFireEvents(Connection.ActiveChar, emotionId, characterObjId, npcObjId);
+            QuestManager.Instance.DoOnExpressFireEvents(Connection.ActiveChar, animId, characterObjId, npcObjId);
 
             // npc_emotion achievements name the NPC and the express text id.
             if (Connection.ActiveChar is { } character &&

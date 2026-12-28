@@ -5,6 +5,7 @@ using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Quests.Templates;
+using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Tasks.Quests;
 
 namespace AAEmu.UnitTests.Game.Core.Managers;
@@ -28,6 +29,20 @@ public class QuestManagerTests
         var result = manager.GetTemplate(999);
 
         await Assert.That(result).IsNull();
+    }
+
+    [Test]
+    public async Task DoOnExpressFireEvents_WithoutTarget_PassesTheAnimation()
+    {
+        var character = new Character(new UnitCustomModelParams()) { Id = 1, ObjId = 5 };
+        OnExpressFireArgs received = null;
+        character.Events.OnExpressFire += (_, args) => received = args;
+
+        CreateManager().DoOnExpressFireEvents(character, 121, 5, 0);
+
+        await Assert.That(received).IsNotNull();
+        await Assert.That(received.EmotionId).IsEqualTo(121u);
+        await Assert.That(received.NpcId).IsEqualTo(0u);
     }
 
     [Test]
