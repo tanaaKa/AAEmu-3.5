@@ -299,6 +299,10 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
         // Ось луча — на высоту шага выше точки спавна: кисть стоит на полу, а точка спавна обычно на её поверхности.
         var below = reference - NearBandMetres;
         var onBrush = geometry.TryFloor(template, zoneKey, spawnX, spawnY, reference + StepUpMetres + BrushRestOffsetMetres, below, out var brush);
+        // A surface buried under the terrain only counts for a spawn that is nearer to it than to the terrain
+        if (onBrush && TerrainHeight(template, spawnX, spawnY, out var terrain) && brush + BrushRestOffsetMetres < terrain
+            && MathF.Abs(terrain - spawnZ) <= MathF.Abs(brush + BrushRestOffsetMetres - spawnZ))
+            onBrush = false;
         var floor = onBrush
             ? brush + BrushRestOffsetMetres
             : BrushOrTerrain(template, zoneKey, spawnX, spawnY, reference, navHeight, out _);

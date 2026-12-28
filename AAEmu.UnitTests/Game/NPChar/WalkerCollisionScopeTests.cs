@@ -1,3 +1,5 @@
+using System.Reflection;
+
 using AAEmu.Game.Models.Game.AI.v2.AiCharacters;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Physics.Static;
@@ -22,6 +24,24 @@ public sealed class WalkerCollisionScopeTests
         npc.IsInPatrol = true;
         await Assert.That(npc.AppliesWalkerCollision()).IsFalse();
         await Assert.That(npc.IsWalkerStuck()).IsFalse();
+    }
+
+    [Test]
+    [Arguments(500, false)]
+    [Arguments(1500, true)]
+    public async Task SqueezePastWall_LetsGoOnlyAfterTheMonsterWasHeld(int heldMs, bool expected)
+    {
+        if (!WalkerCollision.Enabled)
+            return;
+
+        var npc = new Npc { Hp = 1 };
+        npc.RecordWalkerStep(true, 0f, 0.5f);
+        typeof(Npc).GetField("_walkerBlockedSinceUtc", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(npc, DateTime.UtcNow.AddMilliseconds(-heldMs));
+
+        await Assert.That(npc.SqueezePastWall()).IsEqualTo(expected);
+        await Assert.That(npc.AppliesWalkerCollision()).IsEqualTo(!expected);
+        await Assert.That(npc.SqueezePastWall()).IsFalse();
     }
 
     [Test]

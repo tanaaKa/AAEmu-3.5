@@ -113,7 +113,8 @@ public static class VegetationCollision
         if (!groups.TryGetValue(instance.Group, out var group) || string.IsNullOrWhiteSpace(group.Model))
             return null;
         var mesh = cache.Get(source, AssetPath(group.Model));
-        return mesh != null && Radius(source, group.Model) * Scale(instance) >= MinSize ? mesh : null;
+        // Grass, weeds and leaves ship without a physics shape and are never solid
+        return mesh is { DrawnOnly: false } && Radius(source, group.Model) * Scale(instance) >= MinSize ? mesh : null;
     }
 
     /// <summary>

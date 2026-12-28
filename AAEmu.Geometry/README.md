@@ -80,7 +80,8 @@ if (collision.TryFloor(x, y, above: z + 3f, below: z - 3f, out var floor))
 
 The native dedicate physicalises the proxy, not the render mesh, so `ProxyThenRender` is what matches the
 game while keeping assets that ship no proxy (`ndeco_common_straw01`, `ndeco_backpack_l`, `grass_weed_a_brown`,
-`waterweed_b` in cell `010_015` alone). `Render` exists for A/B and diagnostics;
+`waterweed_b` in cell `010_015` alone). A mesh that comes from this fallback is `DrawnOnly`: it can carry a unit but is
+never a wall, and plants of this kind are left out. The client lets players walk through them. `Render` exists for A/B and diagnostics;
 `AAEMU_GEOMETRY_PHYSICS_SOURCE=proxy|render|proxy-then-render` overrides the mode.
 
 See `Docs/Reports/2026-11-15-p1-proxy-vs-render.md` for the 30-asset table.

@@ -46,6 +46,11 @@ public class PathNode
     public Queue<Vector3> FoundPath { get; set; } = [];
 
     /// <summary>
+    /// The last route came from the navigation triangles. Every point of it is a corner that has to be walked around.
+    /// </summary>
+    public bool RouteHasCorners { get; set; }
+
+    /// <summary>
     /// The coordinates of the point on the map. And the coordinates of the point on the map where the Npc goes.
     /// </summary>
     public Vector3 Position { get; set; }
@@ -80,6 +85,7 @@ public class PathNode
     public List<Vector3> FindPath(WorldInstance world, Vector3 start, Vector3 goal)
     {
         EndPointPos = goal;
+        RouteHasCorners = false;
         if (NavMeshGround.IsEnabled && world.Template is { } template)
         {
             var nav = new NavMeshGround(template);
@@ -97,7 +103,10 @@ public class PathNode
                 var list = waypoints.ToList();
                 list[0] = start with { Z = list[0].Z };
                 list[^1] = goal with { Z = list[^1].Z };
-                list = AiGeoDataManager.DouglasPeuckerReduction(list, 2.0);
+                // The planner leaves only corners, and leaving out one more leads through what it goes around
+                RouteHasCorners = AppConfiguration.Instance.World.NpcChaseRouteFixes;
+                if (!RouteHasCorners)
+                    list = AiGeoDataManager.DouglasPeuckerReduction(list, 2.0);
                 if (list.Count > 0)
                 {
                     Position = list[0];
@@ -209,6 +218,7 @@ public class PathNode
 
         Position = start;
         CurrentTargetPos = Vector3.Zero;
+        RouteHasCorners = AppConfiguration.Instance.World.NpcChaseRouteFixes;
         return [start, .. route.Points];
     }
 

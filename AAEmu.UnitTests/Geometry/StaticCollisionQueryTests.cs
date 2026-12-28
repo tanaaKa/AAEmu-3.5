@@ -104,6 +104,22 @@ public class StaticCollisionQueryTests
     }
 
     [Test]
+    public async Task ObjectWithoutPhysicsShape_CarriesButDoesNotStop()
+    {
+        var files = new MemoryFiles(new()
+        {
+            ["game/worlds/main_world/cells/000_000/client/object.dat"] = ObjectDat.WithBoxBrushes("game/objects/straw.cgf", [new Vector3(100f, 100f, 10f)]),
+            ["game/objects/straw.cgf"] = CgfFixture.WithRenderOnly()
+        });
+        var collision = StaticCollision.Load(files, [new StaticCollisionCell("main_world", 0, 0, 0f)], new CollisionAssetCache());
+
+        await Assert.That(collision.TryFloor(100.2f, 100.2f, above: 50f, below: 0f, out var z)).IsTrue();
+        await Assert.That(z).IsEqualTo(10f).Within(0.01f);
+        await Assert.That(collision.Raycast(new Vector3(100.2f, 100.2f, 50f), new Vector3(100.2f, 100.2f, 0f), out _, out _)).IsFalse();
+        await Assert.That(collision.AnyBoxOverlaps(new Vector3(99f, 99f, 9f), new Vector3(101f, 101f, 11f))).IsFalse();
+    }
+
+    [Test]
     public async Task AnyBoxOverlaps_AnswersForANearbyBoxOnly()
     {
         var collision = TwoBoxes();

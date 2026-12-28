@@ -55,6 +55,12 @@ public sealed class CollisionMesh
     public int Surface { get; internal set; }
 
     /// <summary>
+    /// The asset ships no physics shape and these are the triangles that are drawn. The client lets a unit walk through
+    /// grass, water and straw of this kind, so they are never a wall.
+    /// </summary>
+    public bool DrawnOnly { get; internal set; }
+
+    /// <summary>
     /// Builds the hierarchy over <paramref name="triangles"/> (3 indices each into <paramref name="vertices"/>). Degenerate
     /// triangles are dropped and only the vertices the rest use are kept, renumbered in leaf order: a CryPhysics trimesh
     /// carries its welded duplicates (the cave gate: 9 520 vertices, 1 244 used).

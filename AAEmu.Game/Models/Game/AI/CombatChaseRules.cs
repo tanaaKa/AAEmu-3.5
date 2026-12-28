@@ -19,6 +19,9 @@ public static class CombatChaseRules
     /// <summary>Промежуточная точка chase-маршрута (как return / patrol advance).</summary>
     public const float ChaseWaypointArrivalMetres = 0.8f;
 
+    /// <summary>How near a corner of the route a chasing monster has to come, below the distance at which it counts as reached</summary>
+    public const float CornerToleranceMetres = 0.1f;
+
     /// <summary>Нужен ли новый <c>FindPath</c> к <paramref name="goal"/>.</summary>
     public static bool ShouldReplanPath(bool approachMoving, DateTime lastPlanUtc, Vector3 lastPlanTarget, Vector3 goal)
     {

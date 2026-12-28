@@ -118,7 +118,7 @@ public static class AiUtils
             list.Add(endPoint);
 
         IEnumerable<Vector3> waypoints = list;
-        if (PathPlanningRules.UseLegacyGeoPathSimplify && world.Template.GeoData is { } geoData)
+        if (PathPlanningRules.UseLegacyGeoPathSimplify && !ai.PathNode.RouteHasCorners && world.Template.GeoData is { } geoData)
             waypoints = geoData.ReducePath(list, 10);
 
         var queue = new Queue<Vector3>();

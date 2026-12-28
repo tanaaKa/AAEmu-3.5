@@ -192,12 +192,25 @@ public abstract class BaseCombatBehavior : Behavior
             if (Ai.PathNode is { FoundPath.Count: > 0 } && !Ai.PathNode.FoundPath.Peek().Equals(Vector3.Zero))
             {
                 var nextPathPoint = AiUtils.SnapPathPoint(Ai, Ai.PathNode.FoundPath.Peek());
-                var distToWaypoint = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, nextPathPoint, true);
+                // The height of a corner can be some metres off on a slope, so it counts as reached without it
+                var distToWaypoint = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, nextPathPoint, !Ai.PathNode.RouteHasCorners);
                 if (distToWaypoint < CombatChaseRules.ChaseWaypointArrivalMetres)
                 {
                     Ai.PathNode.FoundPath.Dequeue();
                     if (Ai.PathNode.FoundPath.TryPeek(out var peek) && !peek.Equals(Vector3.Zero))
                         nextPathPoint = AiUtils.SnapPathPoint(Ai, peek);
+                }
+
+                if (Ai.PathNode.RouteHasCorners)
+                {
+                    Ai.Owner.SqueezePastWall();
+                    // Only the target is met at weapon range, a corner has to be reached before the next one is due
+                    if (Ai.PathNode.FoundPath.Count > 1)
+                    {
+                        Ai.Owner.MoveTowards(nextPathPoint, (float)speed, moveFlags, CombatChaseRules.CornerToleranceMetres);
+                        Ai.CombatApproachMoving = true;
+                        return;
+                    }
                 }
 
                 distanceToTarget = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, nextPathPoint, true);

@@ -115,13 +115,15 @@ public class NpcGroundResolverTests
     }
 
     /// <summary>Терраса: карта высот вокруг (100, 100) стоит на 100 м, остальное «нет данных».</summary>
-    private static WorldTemplate TemplateWithTerrainAt100()
+    private static WorldTemplate TemplateWithTerrainAt100() => TemplateWithTerrainAt(100f);
+
+    private static WorldTemplate TemplateWithTerrainAt(float metres)
     {
         var template = Template();
         template.CellX = template.CellY = 1;
         var cell = new WorldCell(0, 0, template);
         var samples = new ushort[WorldManager.CELL_HMAP_RESOLUTION, WorldManager.CELL_HMAP_RESOLUTION];
-        samples[50, 50] = ushort.MaxValue; // 100 m with the coefficient below
+        samples[50, 50] = (ushort)(ushort.MaxValue * metres / 100f);
         typeof(WorldCell).GetProperty(nameof(WorldCell.HeightMap), BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cell, samples);
         typeof(WorldCell).GetProperty(nameof(WorldCell.HeightCoefficient))!.SetValue(cell, ushort.MaxValue / 100f);
         typeof(WorldCell).GetProperty(nameof(WorldCell.HasHeightMap))!.SetValue(cell, true);
@@ -300,6 +302,24 @@ public class NpcGroundResolverTests
         var z = resolver.SettledZ(template, 137, 100f, 100f, 12f, worldZ: 10.5f);
 
         await Assert.That(z).IsEqualTo(11f).Within(0.01f);
+    }
+
+    /// <summary>The brush floor of these tests is at 11 m and the terrain covers it at 13 m.</summary>
+    [Test]
+    [Arguments(13.02f, 13.06f)]
+    [Arguments(13.6f, 13.06f)]
+    [Arguments(12.8f, 13.06f)]
+    [Arguments(11.2f, 11f)]
+    public async Task SettledZ_WithABrushBuriedUnderTheTerrain_TakesTheSurfaceNearerToTheSpawn(float spawnZ, float expected)
+    {
+        var geometry = NewManager();
+        var template = TemplateWithTerrainAt(13f);
+        await geometry.EnsureZoneAsync(template, 137);
+        var resolver = new NpcGroundResolver(geometry);
+
+        var z = resolver.SettledZ(template, 137, 100f, 100f, spawnZ);
+
+        await Assert.That(z).IsEqualTo(expected).Within(0.02f);
     }
 
     [Test]

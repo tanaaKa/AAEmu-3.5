@@ -80,9 +80,10 @@ public class ExpeditionManagerTests
 
         await Assert.That(received[0]).IsTypeOf<SCExpeditionRolePolicyListPacket>();
         await Assert.That(received.Count(packet => packet is SCExpeditionMemberListPacket)).IsEqualTo(lists);
-        await Assert.That(received[^1]).IsTypeOf<SCExpeditionMemberListEndPacket>();
-        await Assert.That(received[^1].TypeId).IsEqualTo((ushort)0x2BD);
-        await Assert.That(Convert.ToHexString(received[^1].Write(new PacketStream()).GetBytes())).IsEqualTo($"{members:X2}000000D2040000");
+        await Assert.That(received[^2]).IsTypeOf<SCExpeditionMemberListEndPacket>();
+        await Assert.That(received[^2].TypeId).IsEqualTo((ushort)0x2BD);
+        await Assert.That(Convert.ToHexString(received[^2].Write(new PacketStream()).GetBytes())).IsEqualTo($"{members:X2}000000D2040000");
+        await Assert.That(received[^1]).IsTypeOf<SCExpeditionDescReceivedPacket>();
     }
 
     [Test]

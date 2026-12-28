@@ -321,7 +321,8 @@ public sealed class StaticCollision
     /// <summary>
     /// Nearest hit of the segment <paramref name="from"/> → <paramref name="to"/>: the fraction along it (0..1) and the
     /// world normal of the triangle hit (unnormalised). <paramref name="minUpNormal"/> &gt; 0 ignores triangles whose
-    /// normal is steeper than that (|n.z| / |n| below it: walls, for floor queries).
+    /// normal is steeper than that (|n.z| / |n| below it: walls, for floor queries). Without it, objects that are
+    /// <see cref="CollisionMesh.DrawnOnly"/> are passed through.
     /// </summary>
     public bool Raycast(Vector3 from, Vector3 to, out float fraction, out Vector3 normal, float minUpNormal = 0f)
     {
@@ -357,6 +358,9 @@ public sealed class StaticCollision
             for (var i = first; i < first + count; i++)
             {
                 var instance = _instances[i];
+                // What is only drawn can carry a unit but not stop it
+                if (instance.Mesh.DrawnOnly && minUpNormal <= 0f)
+                    continue;
                 var localFrom = Vector3.Transform(from, instance.ToLocal);
                 var localDirection = Vector3.TransformNormal(direction, instance.ToLocal);
                 var t = best;
@@ -404,6 +408,8 @@ public sealed class StaticCollision
 
             for (var i = first; i < first + count; i++)
             {
+                if (_instances[i].Mesh.DrawnOnly)
+                    continue;
                 var box = _instances[i].Box;
                 if (box.Min.X <= max.X && box.Max.X >= min.X && box.Min.Y <= max.Y && box.Max.Y >= min.Y && box.Min.Z <= max.Z && box.Max.Z >= min.Z)
                     return true;

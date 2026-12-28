@@ -129,6 +129,35 @@ public class CollisionAssetCacheTests
 
         await Assert.That(mesh).IsNotNull();
         await Assert.That(mesh!.TriangleCount).IsEqualTo(12);
+        await Assert.That(mesh.DrawnOnly).IsFalse();
+    }
+
+    [Test]
+    [Arguments(GeometryPhysicsSource.ProxyThenRender, true)]
+    [Arguments(GeometryPhysicsSource.Render, false)]
+    public async Task DrawnOnly_MarksOnlyTheFallback(GeometryPhysicsSource source, bool expected)
+    {
+        var files = new MemoryFiles(new() { ["grass.cgf"] = CgfFixture.WithRenderOnly() });
+
+        var mesh = new CollisionAssetCache().Get(files, "grass.cgf", source);
+
+        await Assert.That(mesh!.DrawnOnly).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Vegetation_IsSolidOnlyWithAPhysicsShape(bool physicsShape)
+    {
+        // The name differs between the cases since the radius of a model is remembered by its path
+        var model = $"objects/plant_{physicsShape}.cgf";
+        var files = new MemoryFiles(new() { ["game/" + model] = CgfFixture.Plant(physicsShape) });
+        var groups = new Dictionary<int, VegetationCollision.Group> { [7] = new(7, "plant", model, false) };
+        var plant = new VegetationCollision.Instance(0, default, 1f, 7, 0, 0, 0);
+
+        var mesh = VegetationCollision.Colliding(files, plant, groups, new CollisionAssetCache());
+
+        await Assert.That(mesh != null).IsEqualTo(physicsShape);
     }
 }
 
@@ -219,6 +248,21 @@ internal static class CgfFixture
         // Stream ids must not collide with the mesh chunk's own id: a repeated id is dropped by the chunk map.
         var mesh = Mesh(physicsId: 0, positionsId: 4, indicesId: 5);
         return Header([(ChunkMesh, 3, mesh), (ChunkStream, 4, positions), (ChunkStream, 5, indices)]);
+    }
+
+    /// <summary>A plant two metres across that is drawn, with or without a physics shape.</summary>
+    public static byte[] Plant(bool physicsShape)
+    {
+        var mesh = new byte[132];
+        Mesh(physicsShape ? 2 : 0, positionsId: 4, indicesId: 5).CopyTo(mesh, 0);
+        for (var axis = 0; axis < 3; axis++)
+        {
+            Write(mesh, 108 + 4 * axis, -1f);
+            Write(mesh, 120 + 4 * axis, 1f);
+        }
+        var positions = FloatStream(0, [0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f]);
+        var indices = UShortStream(5, [0, 1, 2]);
+        return Header([(ChunkMesh, 1, mesh), (ChunkPhysics, 2, BoxPhysics()), (ChunkStream, 4, positions), (ChunkStream, 5, indices)]);
     }
 
     private static byte[] Header(List<(uint Type, int Id, byte[] Body)> chunks)

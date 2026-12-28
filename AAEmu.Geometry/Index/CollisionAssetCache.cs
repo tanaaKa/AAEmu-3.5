@@ -116,6 +116,7 @@ public sealed class CollisionAssetCache
             {
                 render.Material = MaterialFile.PathOf(Path.GetFileNameWithoutExtension(key), Path.GetDirectoryName(key));
                 render.Surface = SurfaceOf(source, render, surfaces);
+                render.DrawnOnly = mode == GeometryPhysicsSource.ProxyThenRender;
                 return render;
             }
 

@@ -4,6 +4,13 @@ public class ExpeditionConfig
 {
     public ExpeditionConfigCreate Create { get; set; }
     public string NameRegex { get; set; }
+
+    /// <summary>
+    /// Sends the level and the experience to the guild window.
+    /// Off is for a client that loses the connection because of this packet.
+    /// </summary>
+    public bool SendDescription { get; set; } = true;
+
     public ExpeditionRolePolicy[] RolePolicies { get; set; }
 }
 

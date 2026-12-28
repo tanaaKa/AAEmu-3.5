@@ -15,6 +15,11 @@ public sealed class ExpeditionProgress
     public uint DailyExp { get; private set; }
     public DateTime UpdatedAt { get; private set; } = DateTime.UnixEpoch;
 
+    /// <summary>
+    /// Experience of that day, 0 when the last one came earlier
+    /// </summary>
+    public uint DailyExpOn(DateTime now) => UpdatedAt.Date == now.Date ? DailyExp : 0;
+
     public void Restore(uint level, uint exp, uint dailyExp, DateTime updatedAt)
     {
         lock (_lock)

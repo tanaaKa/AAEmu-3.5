@@ -568,6 +568,13 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         }
 
         character.SendPacket(new SCExpeditionMemberListEndPacket((uint)members.Count, (uint)id));
+        SendExpeditionDescription(character);
+    }
+
+    public static void SendExpeditionDescription(Character character)
+    {
+        if (character?.Expedition is { } expedition && AppConfiguration.Instance.Expedition is not { SendDescription: false })
+            character.SendPacket(new SCExpeditionDescReceivedPacket(expedition));
     }
 
     public static void Save(Expedition expedition)

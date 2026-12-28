@@ -25,7 +25,28 @@ public partial class Npc
     /// Обрезка шага стеной для roam, straight return-home, combat chase (Zones <c>WalkerClip</c>); не патруль, не planned return.
     /// </summary>
     public bool AppliesWalkerCollision() =>
-        !CanFly && WalkerCollision.Enabled && !IsInPatrol && !ReturningOnPlannedRoute;
+        !CanFly && WalkerCollision.Enabled && !IsInPatrol && !ReturningOnPlannedRoute && DateTime.UtcNow >= _squeezesUntil;
+
+    /// <summary>How long a chasing monster goes on without the wall test after it hung on an edge beside its route</summary>
+    private static readonly TimeSpan s_squeezeTime = TimeSpan.FromSeconds(1);
+
+    private DateTime _squeezesUntil;
+
+    /// <summary>
+    /// Lets a monster that a wall has held for <see cref="WalkerCollision.StuckEndMs"/> get past it.
+    /// Only for a route from the navigation data, which leads around walls and not through them.
+    /// </summary>
+    /// <returns>True when the monster was held and is let go now</returns>
+    public bool SqueezePastWall()
+    {
+        var now = DateTime.UtcNow;
+        if (_walkerBlockedSinceUtc is not { } since || (now - since).TotalMilliseconds < WalkerCollision.StuckEndMs)
+            return false;
+
+        ResetWalkerProgress();
+        _squeezesUntil = now + s_squeezeTime;
+        return true;
+    }
 
     /// <summary>Последний шаг укоротила стена (<see cref="WalkerCollision"/>).</summary>
     public bool LastWalkerStepBlocked { get; private set; }

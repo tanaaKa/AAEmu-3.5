@@ -111,13 +111,23 @@ public class Expedition : SystemFaction
     public void AddExp(int amount)
     {
         var added = Progress.AddExp(amount, DateTime.UtcNow, GroupLevelGameData.Instance.ExpeditionLevels);
-        if (added > 0)
-            SendPacket(new SCExpeditionExpAddReceivedPacket(added));
+        if (added == 0)
+            return;
+
+        // The first packet only shows the message
+        SendPacket(new SCExpeditionExpAddReceivedPacket(added));
+        SendDescription();
+    }
+
+    private void SendDescription()
+    {
+        if (AppConfiguration.Instance.Expedition is not { SendDescription: false })
+            SendPacket(new SCExpeditionDescReceivedPacket(this));
     }
 
     /// <summary>
     /// The guild goes up a level when it has the experience and its leader has the ribbon for it.
-    /// The button of the client for this needs a packet whose layout is not known.
+    /// This happens with the button of the guild window, after a finished quest and at login.
     /// </summary>
     public void HandInRibbon(Character character)
     {
@@ -135,6 +145,7 @@ public class Expedition : SystemFaction
         if (GroupLevelGameData.Instance.GetExpeditionLevel(level) is not { } next || !Progress.TryRaise(next, isExpNeeded))
             return false;
 
+        SendDescription();
         ExpeditionMember[] members;
         lock (_membershipLock)
             members = Members.ToArray();
