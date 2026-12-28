@@ -315,7 +315,7 @@ public class BotExpeditions(Bot bot)
             // A question the game data has an answer to is always answered, that is what a guild is for
             if (config.ChatAnswerQuestions && BotKnowledge.TryAnswer(sender, message, out var answer))
             {
-                listeners[random.Next(listeners.Count)].Social.Chatter.Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), type, null, answer);
+                listeners[random.Next(listeners.Count)].Social.Chatter.Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), type, null, answer, true);
                 Interlocked.Increment(ref s_replies);
                 BotExpeditionsKeeper.CountLine();
                 return;

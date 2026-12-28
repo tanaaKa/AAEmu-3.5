@@ -28,11 +28,6 @@ public class BotTrader(Bot bot)
 
     private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan s_mailInterval = TimeSpan.FromMinutes(5);
-    private static readonly string[] s_adverts =
-    [
-        "wts {0}, its on the auction house", "selling {0} on ah", "{0} up on the auction house, cheap", "put some {0} on the ah if anyone needs it",
-        "wts {0}", "{0} on ah, go go go", "who needs {0}? check the auction house"
-    ];
 
     private static volatile Dictionary<uint, long> s_market = [];
     private static long s_marketAt;
@@ -285,8 +280,8 @@ public class BotTrader(Bot bot)
 
         if (Config.Chatter && !string.IsNullOrWhiteSpace(name) && random.Next(100) < Config.AuctionAdvertPercent)
         {
-            var advert = string.Format(s_adverts[random.Next(s_adverts.Length)], name);
-            bot.Social.Chatter.Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(random.Next(5, 30)), ChatType.Trade, null, advert);
+            var slots = new Dictionary<string, string> { ["item"] = name, ["price"] = BotChatLines.FormatPrice(buyout), ["day"] = BotChatLines.DayName(DateTime.Now) };
+            bot.Social.Chatter.Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(random.Next(5, 30)), ChatType.Trade, null, BotChatLines.Pick(BotDialogueLines.Adverts, slots, random));
         }
 
         return true;
@@ -402,6 +397,7 @@ public class BotTrader(Bot bot)
         Bid(character, best, best.DirectMoney);
         Interlocked.Increment(ref s_bought);
         BotPopulationRules.CountGearFromAuction();
+        bot.Social.Chatter.Note(character, BotStory.GearBought, what: LocalizationManager.Instance.Get("items", "name", best.Item.Template.Id, best.Item.Template.Name), price: best.DirectMoney);
         Logger.Info($"Bot {bot.Name} bought gear at the auction house, lot {best.Id} (item {best.Item.Template.Id}) from {best.ClientName} for {best.DirectMoney}");
         return true;
     }

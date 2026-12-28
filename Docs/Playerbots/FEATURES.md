@@ -125,9 +125,16 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - Pass on world events while they happen (`ChatWorldEvents`). A rift that opens soon, opens, gets to a new wave, is won or runs out of time. A zone that heats up, goes to war or gets peace. A world boss that dies or is back. Fights between players, who is on a roll, and who just killed the bot. They tell their own faction, and a bot in the zone shouts about it as well. Everything is taken from the server, so it is really going on.
 - Talk about such things in general at any time (`ChatEventTalkPercent`, 30 by default, of the talk about the game). Rifts, open world fights, honor, pirates, the Kraken, the Red Dragon, castles.
 - Mutter about the war or the rift around them when a player is near.
-- Lines vary. Many have parts that change each time, and half of a list has to be used before a line comes back.
-- Answer players' greetings, questions, group requests and whispers.
-- Each bot has its own typing style: lowercase, capitalized, proper, or loud.
+- Lines vary. Many have parts or words that change each time, and half of a list has to be used before a line comes back. That goes for answers to players too.
+- **Personalities** (`ChatPersonalities`). Each bot is a grumpy veteran, a newbie, a trader, a roleplayer, a joker, a fighter, a helper or a quiet one, which its name decides for good. It has subjects, greetings, answers and reactions of its own, and some kinds talk more than others.
+- **Conversations that go back and forth**. Some are written out from start to end (`ChatDialoguePercent`, 40 by default). In the others two or three bots agree, ask on or argue. Some openers get no answer (`ChatBanterPercent`) and some get one a minute late.
+- **Stories** (`ChatStoryPercent`, 30 by default). A bot tells what it went through in the last 40 minutes, such as a death, a fight with a player, a boss, a dungeon, a sold pack, a house, new gear or a duel. Bots that were there join in. A kind of story comes up again after 12 minutes at the earliest.
+- **Each channel has its own talk**. Offers and haggling in trade chat (`ChatTradeIntervalSeconds`), calls in the channel for groups (`ChatGroupFindIntervalSeconds`), 0 turns either off. These offers are only talk and are settled within the conversation. What a bot puts on the auction house for real it still advertises separately.
+- **Party and raid chat** in groups with a player (`ChatPartyPercent`, `ChatPartyIntervalSeconds`). Remarks about pulls, low mana, low health, a fallen member, a won fight and rolls, and small talk between fights. Lines that are no orders get an answer now and then.
+- **Players are remembered** (`ChatRememberPlayers`) until the server stops. A bot greets a player by what they did together last, a group, a trade or a duel. Bots notice when a player is back after more than ten minutes or gains a level.
+- **Rhythm of the day** (`ChatDailyRhythm`) by the clock of the server. Busy in the evening, quiet at night and in the morning, and livelier for a few minutes after a big event.
+- Answer players' greetings, questions, group requests and whispers. They also react now and then to a sentence about nothing in particular. A call for a group works in the channel for groups as well.
+- Each bot has its own typing style: lowercase, capitalized, proper, or loud. Some shorten words, trail off, send a sentence in two messages or make typing mistakes and correct them (`ChatTypingHabits`). Answers from the game data are always typed correctly.
 - Trash talk, meme lines and kill taunts.
 - Event lines for duels (accepted, declined, won, lost, draw), party join and leave, close calls, level-ups, finished quests and deaths.
 - Answer "where is X", "what drops X" and "who gives X" from the server's own game data, with direction and distance.

@@ -14,7 +14,7 @@ namespace AAEmu.Game.Models.Game.Bots;
 /// players who say something. What is said comes from <see cref="BotChatLines"/>. Bots stay quiet while no
 /// player is online, there would be nobody to read it.
 /// </summary>
-public class BotChatter(Bot bot)
+public partial class BotChatter(Bot bot)
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
@@ -30,14 +30,11 @@ public class BotChatter(Bot bot)
     /// <summary>How often a remark near a player is about the war or the rift around them, in percent</summary>
     private const int EventMutterPercent = 40;
 
-    /// <summary>How often a bot that has nothing to do with a conversation throws a line in, in percent</summary>
-    private const int BystanderPercent = 15;
-
-    /// <summary>How often the bot that started a conversation has the last word, in percent</summary>
-    private const int ClosingPercent = 30;
-
     private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan s_minGap = TimeSpan.FromSeconds(3);
+
+    /// <summary>The second part of a sentence follows faster than a new one</summary>
+    private static readonly TimeSpan s_partGap = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan s_playerCountInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan s_greetAgainAfter = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan s_sameLineWindow = TimeSpan.FromSeconds(4);
@@ -47,7 +44,6 @@ public class BotChatter(Bot bot)
     private static readonly BotChatMemory s_memory = new();
     private static readonly Queue<IReadOnlyList<BotChatThread>> s_recentSubjects = new();
     private static readonly Dictionary<(uint Sender, string Message), DateTime> s_heard = [];
-    private static DateTime s_nextWorldAt;
     private static DateTime s_nextReplyAt;
     private static DateTime s_playersCountedAt;
     private static int s_playersOnline;
@@ -55,8 +51,13 @@ public class BotChatter(Bot bot)
     private static int s_saidWorld;
     private static int s_saidReplies;
 
+    /// <summary>A line the bot is about to say</summary>
+    /// <param name="IsExact">Whether every word has to be right, as in an answer from the game data</param>
+    /// <param name="IsTyped">Whether it is the rest of a line that was typed already</param>
+    private readonly record struct PendingLine(DateTime At, ChatType Type, string Target, string Text, bool IsExact, bool IsTyped);
+
     private readonly object _lock = new();
-    private readonly List<(DateTime At, ChatType Type, string Target, string Text)> _pending = [];
+    private readonly List<PendingLine> _pending = [];
     private readonly Dictionary<uint, DateTime> _greeted = [];
     private DateTime _nextCheck;
     private DateTime _nextLocalAt;
@@ -86,6 +87,9 @@ public class BotChatter(Bot bot)
         _lastMob = null;
         _lastTarget = null;
         _nextLocalAt = default;
+        _foughtAt = default;
+        _diary.Clear();
+        _party.Reset();
     }
 
     /// <summary>
@@ -114,15 +118,16 @@ public class BotChatter(Bot bot)
     /// <summary>
     /// Has the bot say a line at a later moment, the way a person needs a few seconds to type
     /// </summary>
-    public void Schedule(DateTime at, ChatType type, string target, string text)
+    /// <param name="isExact">Whether every word has to be right, no typing mistakes then</param>
+    public void Schedule(DateTime at, ChatType type, string target, string text, bool isExact = false)
     {
         if (string.IsNullOrWhiteSpace(text))
             return;
 
         lock (_lock)
         {
-            if (_pending.Count < 4)
-                _pending.Add((at, type, target, text));
+            if (_pending.Count < 6)
+                _pending.Add(new PendingLine(at, type, target, text, isExact, false));
         }
     }
 
@@ -137,8 +142,13 @@ public class BotChatter(Bot bot)
             return;
         _nextCheck = now + s_checkInterval;
 
+        if (bot.Brain.Target != null)
+            _foughtAt = now;
+
         if (!Config.Chatter || character.IsDead)
         {
+            if (character.IsDead && !_wasDead && _lastMob != null && now - _foughtAt < s_foeMemory && bot.Brain.Target is not Character)
+                Note(character, BotStory.Died, _lastMob);
             _wasDead = character.IsDead;
             return;
         }
@@ -161,6 +171,9 @@ public class BotChatter(Bot bot)
         _lastLevel = character.Level;
         _lastQuestsDone = bot.Brain.QuestsCompleted;
         _wasDead = false;
+
+        if (leveledUp)
+            Note(character, BotStory.LevelUp, what: character.Level.ToString());
 
         if (!anyPlayers)
             return;
@@ -190,19 +203,24 @@ public class BotChatter(Bot bot)
         }
 
         UpdateLocal(character, now, slots);
-        UpdateWorld(now);
+        _party.Update(character, now);
+        UpdateChannels(now);
     }
 
     private void SayDueLine(DateTime now)
     {
-        (DateTime At, ChatType Type, string Target, string Text) due = default;
+        PendingLine due;
         lock (_lock)
         {
-            if (_pending.Count == 0 || now - _lastSaidAt < s_minGap)
+            var gap = now - _lastSaidAt;
+            if (_pending.Count == 0 || gap < s_partGap)
                 return;
 
-            var index = _pending.FindIndex(line => line.At <= now);
-            if (index < 0)
+            // Nothing comes between the two parts of a sentence
+            var index = _pending.FindIndex(line => line.IsTyped);
+            if (index < 0 && gap >= s_minGap)
+                index = _pending.FindIndex(line => line.At <= now);
+            if (index < 0 || _pending[index].At > now)
                 return;
 
             due = _pending[index];
@@ -210,7 +228,25 @@ public class BotChatter(Bot bot)
         }
 
         _lastSaidAt = now;
-        Send(due.Type, due.Target, due.Text);
+        if (due.IsTyped)
+        {
+            Send(due.Type, due.Target, due.Text);
+            return;
+        }
+
+        var text = BotChatLines.ApplyStyle(due.Text, BotChatLines.StyleOf(bot.Name), Random.Shared);
+        List<string> messages = due.IsExact || !Config.ChatTypingHabits ? [text] : BotChatTyping.Type(text, bot.Name, Random.Shared);
+        Send(due.Type, due.Target, messages[0]);
+
+        var at = now;
+        lock (_lock)
+        {
+            foreach (var rest in messages.Skip(1))
+            {
+                at += TimeSpan.FromSeconds(1.2 + rest.Length / 14.0);
+                _pending.Add(due with { At = at, Text = rest, IsTyped = true });
+            }
+        }
     }
 
     /// <summary>
@@ -236,7 +272,7 @@ public class BotChatter(Bot bot)
         if (!_greeted.TryGetValue(player.Id, out var greetedAt) || now - greetedAt > s_greetAgainAfter)
         {
             _greeted[player.Id] = now;
-            Speak(now, ChatType.White, BotChatLines.Greet, Slots(character, player.Name), 1, 4);
+            Speak(now, ChatType.White, GreetingFor(player, BotChatLines.Greet), Slots(character, player.Name), 1, 4);
             return;
         }
 
@@ -253,51 +289,18 @@ public class BotChatter(Bot bot)
 
         if (random.Next(100) < LocalTalkPercent)
         {
-            var online = OnlineBots();
-            if (online.Any(other => other != bot && CanHear(other.Character, character, ChatType.White)))
-            {
-                StartTalk(now, ChatType.White, character, online, PickSubject(BotChatLines.Zone));
+            var near = OnlineBots().Where(other => CanHear(other.Character, character, ChatType.White)).ToList();
+            if (near.Exists(other => other != bot) && Converse(now, ChatType.White, near, BotChatLines.Zone, speaker: bot))
                 return;
-            }
         }
 
-        Speak(now, ChatType.White, random.Next(100) < Config.ChatOffTopicPercent ? BotChatTopicLines.Mutter : BotChatLines.Ambient, slots, 0, 3);
-    }
-
-    /// <summary>
-    /// All bots together start a conversation in a channel every so often. Whichever bot's turn it is when the
-    /// time comes picks a random bot to speak, so it is not always the same one, and some others to answer.
-    /// </summary>
-    private static void UpdateWorld(DateTime now)
-    {
-        var interval = Math.Max(10, Config.ChatWorldIntervalSeconds);
-        lock (s_lock)
+        var lines = random.Next(100) switch
         {
-            if (s_nextWorldAt == default)
-            {
-                s_nextWorldAt = now + TimeSpan.FromSeconds(Random.Shared.Next(10, interval));
-                return;
-            }
-
-            if (now < s_nextWorldAt)
-                return;
-            s_nextWorldAt = now + TimeSpan.FromSeconds(interval * (0.3 + Random.Shared.NextDouble() * 1.7));
-        }
-
-        var random = Random.Shared;
-        var online = OnlineBots();
-        if (online.Count == 0)
-            return;
-
-        var speaker = online[random.Next(online.Count)];
-        var speakerCharacter = speaker.Character;
-        if (speakerCharacter == null)
-            return;
-
-        // One in four conversations is a shout in the speaker's zone, the rest go to the whole faction
-        var inZone = random.Next(4) == 0;
-        speaker.Social.Chatter.StartTalk(now, inZone ? ChatType.Shout : ChatType.Ally, speakerCharacter, online,
-            PickSubject(inZone ? BotChatLines.Zone : BotChatLines.World));
+            < 25 => BotDialogueLines.Surroundings,
+            < 50 when Persona is { } persona => BotPersonaLines.All[persona].Mutter,
+            _ => random.Next(100) < Config.ChatOffTopicPercent ? BotChatTopicLines.Mutter : BotChatLines.Ambient
+        };
+        Speak(now, ChatType.White, lines, Slots(character, null, true), 0, 3);
     }
 
     /// <summary>
@@ -319,62 +322,6 @@ public class BotChatter(Bot bot)
         }
     }
 
-    /// <summary>
-    /// Has the bot start a conversation, and others that can hear it answer
-    /// </summary>
-    /// <param name="now">When the first line is said</param>
-    /// <param name="facts">Values the lines can mention on top of what the bot knows by itself, such as where a rift is</param>
-    /// <returns>False when no conversation fits</returns>
-    public bool StartTalk(DateTime now, ChatType type, Character character, List<Bot> online, IReadOnlyList<BotChatThread> threads,
-        IReadOnlyDictionary<string, string> facts = null)
-    {
-        var random = Random.Shared;
-        var slots = Slots(character, null);
-        foreach (var (key, value) in facts ?? new Dictionary<string, string>())
-            slots[key] = value;
-
-        var thread = BotChatLines.PickThread(threads, slots, random, s_memory, out var opener);
-        if (thread == null)
-            return false;
-
-        Schedule(now, type, null, opener);
-        CountLine(type);
-
-        if (random.Next(100) >= Config.ChatBanterPercent)
-            return true;
-
-        // The answers are about the same zone and monster as the first line
-        slots["name"] = character.Name;
-        var others = online.Where(other => other != bot && CanHear(other.Character, character, type)).ToList();
-        var answers = BotChatLines.PickAnswers(thread, slots, random);
-        if (random.Next(100) < BystanderPercent && BotChatLines.PickFresh(BotChatTopicLines.Bystander, slots, random, s_memory) is { } remark)
-            answers.Add(remark);
-
-        var delay = 0;
-        string answeredBy = null;
-        foreach (var answer in answers)
-        {
-            if (others.Count == 0)
-                break;
-
-            var other = others[random.Next(others.Count)];
-            others.Remove(other);
-            answeredBy = other.Name;
-            delay += random.Next(3, 12);
-            other.Social.Chatter.Schedule(now + TimeSpan.FromSeconds(delay), type, null, answer);
-            CountLine(type);
-        }
-
-        if (answeredBy == null || random.Next(100) >= ClosingPercent)
-            return true;
-
-        slots["name"] = answeredBy;
-        var closing = BotChatLines.PickFresh(BotChatTopicLines.Closing, slots, random, s_memory);
-        Schedule(now + TimeSpan.FromSeconds(delay + random.Next(4, 12)), type, null, closing);
-        CountLine(type);
-        return true;
-    }
-
     private static void CountLine(ChatType type)
     {
         if (type == ChatType.White)
@@ -382,6 +329,8 @@ public class BotChatter(Bot bot)
         else
             Interlocked.Increment(ref s_saidWorld);
     }
+
+    private static bool IsGroupChat(ChatType type) => type is ChatType.Party or ChatType.Raid or ChatType.RaidLeader;
 
     /// <summary>
     /// Whether a bot would see a line that someone said in a channel
@@ -395,7 +344,8 @@ public class BotChatter(Bot bot)
         {
             ChatType.Ally => listener.Faction?.MotherId == speaker.Faction?.MotherId,
             ChatType.Region => listener.Race == speaker.Race,
-            ChatType.Shout => listener.Transform.ZoneId == speaker.Transform.ZoneId,
+            ChatType.Shout or ChatType.Trade or ChatType.GroupFind => GroupOf(listener) != 0 && GroupOf(listener) == GroupOf(speaker),
+            ChatType.Party or ChatType.Raid or ChatType.RaidLeader => AreTogether(listener, speaker, type == ChatType.Party),
             ChatType.White => listener.Transform.InstanceId == speaker.Transform.InstanceId
                               && Distance(listener, speaker) <= LocalRadius,
             _ => false
@@ -410,7 +360,8 @@ public class BotChatter(Bot bot)
     {
         if (!Config.Chatter)
             return;
-        if (type is not (ChatType.White or ChatType.Shout or ChatType.Ally or ChatType.Region or ChatType.Whisper))
+        if (type is not (ChatType.White or ChatType.Shout or ChatType.Ally or ChatType.Region or ChatType.Whisper or ChatType.Trade or ChatType.GroupFind)
+            && !IsGroupChat(type))
             return;
 
         var sender = WorldManager.Instance.GetCharacterById(senderId);
@@ -434,16 +385,14 @@ public class BotChatter(Bot bot)
 
             if (Config.ChatAnswerQuestions && BotKnowledge.TryAnswer(sender, message, out var known))
             {
-                Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), ChatType.Whisper, sender.Name, known);
+                Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), ChatType.Whisper, sender.Name, known, true);
                 Interlocked.Increment(ref s_saidReplies);
                 return;
             }
 
             // A whisper is meant for this bot alone, so it always gets an answer
-            var lines = topic != BotChatTopic.None && BotChatLines.Replies.TryGetValue(topic, out var forTopic)
-                ? forTopic
-                : BotChatLines.WhisperFallback;
-            var text = BotChatLines.Pick(lines, Slots(character, sender.Name), random);
+            var text = BotChatLines.PickFresh(ReplyLines(topic, sender) ?? BotChatLines.WhisperFallback, Slots(character, sender.Name), random, s_memory);
+            Met(character, sender, BotBond.Talked);
             Schedule(now + TimeSpan.FromSeconds(random.Next(2, 6)), ChatType.Whisper, sender.Name, text);
             if (text != null)
                 Interlocked.Increment(ref s_saidReplies);
@@ -461,7 +410,7 @@ public class BotChatter(Bot bot)
         }
 
         // A call for a group gets a bot that walks over, on top of whatever is said in the channel
-        if (topic == BotChatTopic.Group && Config.GroupFinder && TeamManager.Instance.GetActiveTeamByUnit(sender.Id) is not { Members.Length: >= 5, IsParty: true })
+        if (topic == BotChatTopic.Group && !IsGroupChat(type) && Config.GroupFinder && TeamManager.Instance.GetActiveTeamByUnit(sender.Id) is not { Members.Length: >= 5, IsParty: true })
         {
             var faction = sender.Faction?.MotherId ?? 0;
             var joiner = OnlineBots()
@@ -482,9 +431,9 @@ public class BotChatter(Bot bot)
             if (helpers.Count > 0)
             {
                 // In a channel many people talk at once, so the answer says who it is for
-                if (type != ChatType.White)
+                if (type != ChatType.White && !IsGroupChat(type))
                     answer = $"{sender.Name}: {answer}";
-                helpers[random.Next(helpers.Count)].Social.Chatter.Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), type, null, answer);
+                helpers[random.Next(helpers.Count)].Social.Chatter.Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), AnswerChannel(type), null, answer, true);
                 Interlocked.Increment(ref s_saidReplies);
             }
 
@@ -493,40 +442,59 @@ public class BotChatter(Bot bot)
 
         lock (s_lock)
         {
-            if (topic == BotChatTopic.None || now < s_nextReplyAt)
+            if (now < s_nextReplyAt || (topic == BotChatTopic.None && !IsSentence(message)))
                 return;
 
-            // Bots standing next to the player answer more readily than a whole channel does
-            var chance = type == ChatType.White ? Config.ChatReplyChancePercent * 2 : Config.ChatReplyChancePercent;
+            // Bots next to the player and in the same group answer more readily than a whole channel does
+            var chance = type == ChatType.White || IsGroupChat(type) ? Config.ChatReplyChancePercent * 2 : Config.ChatReplyChancePercent;
+            if (topic == BotChatTopic.None)
+                chance /= 3;
             if (random.Next(100) >= chance)
                 return;
 
             s_nextReplyAt = now + s_replyGap;
         }
 
-        if (!BotChatLines.Replies.TryGetValue(topic, out var replies))
-            return;
-
         var listeners = OnlineBots().Where(other => CanHear(other.Character, sender, type)).ToList();
         var count = topic == BotChatTopic.Greeting && random.Next(3) == 0 ? 2 : 1;
         var delay = 0;
-        string previous = null;
 
-        for (var i = 0; i < count && listeners.Count > 0; i++)
+        // Those who know the player come first
+        var friends = PickSome(listeners.Where(other => BondOf(other, sender) != null).ToList(), type, count);
+        foreach (var other in friends.Concat(PickSome(listeners.Except(friends).ToList(), type, count - friends.Count)))
         {
-            var other = listeners[random.Next(listeners.Count)];
-            listeners.Remove(other);
-
-            var said = previous;
-            var text = BotChatLines.Pick(replies, other.Social.Chatter.Slots(other.Character, sender.Name), random, line => line == said);
+            var chatter = other.Social.Chatter;
+            var text = BotChatLines.PickFresh(chatter.ReplyLines(topic, sender) ?? BotPersonaLines.Reactions(chatter.Persona, BotReaction.Follow, random),
+                chatter.Slots(other.Character, sender.Name), random, s_memory);
             if (text == null)
                 continue;
 
-            previous = text;
             delay += random.Next(2, 6);
-            other.Social.Chatter.Schedule(now + TimeSpan.FromSeconds(delay), type, null, text);
+            chatter.Schedule(now + TimeSpan.FromSeconds(delay), AnswerChannel(type), null, text);
+            chatter.Met(other.Character, sender, BotBond.Talked);
             Interlocked.Increment(ref s_saidReplies);
         }
+    }
+
+    /// <summary>Only the leader of a raid can write in its own channel</summary>
+    private static ChatType AnswerChannel(ChatType type) => type == ChatType.RaidLeader ? ChatType.Raid : type;
+
+    /// <summary>
+    /// Whether a line that is about nothing in particular is long enough to react to
+    /// </summary>
+    internal static bool IsSentence(string message) => message is { Length: >= 10 } && message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 3;
+
+    /// <summary>
+    /// What the bot picks its answer from
+    /// </summary>
+    /// <returns>Null when there is nothing to say about the topic</returns>
+    private IReadOnlyList<string> ReplyLines(BotChatTopic topic, Character sender)
+    {
+        if (!BotChatLines.Replies.TryGetValue(topic, out var usual))
+            return null;
+        if (topic == BotChatTopic.Greeting)
+            return GreetingFor(sender, usual);
+        return topic == BotChatTopic.Question && Persona is { } persona && Random.Shared.Next(100) < 45 ? BotPersonaLines.All[persona].Question : usual;
     }
 
     private void SpeakNearPlayer(Character character, DateTime now, IReadOnlyList<string> lines, Dictionary<string, string> slots, int chancePercent)
@@ -549,8 +517,6 @@ public class BotChatter(Bot bot)
 
     private void Send(ChatType type, string target, string text)
     {
-        text = BotChatLines.ApplyStyle(text, BotChatLines.StyleOf(bot.Name), Random.Shared);
-
         // Field order of CSSendChatMessagePacket
         bot.Send<CSSendChatMessagePacket>(stream =>
         {
@@ -567,7 +533,8 @@ public class BotChatter(Bot bot)
     /// <summary>
     /// The values a line can mention. Anything the game data has no name for is left out, lines that need it are then skipped.
     /// </summary>
-    private Dictionary<string, string> Slots(Character character, string addressee)
+    /// <param name="withSurroundings">Whether to look around for someone who stands there</param>
+    private Dictionary<string, string> Slots(Character character, string addressee, bool withSurroundings = false)
     {
         var slots = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -577,6 +544,12 @@ public class BotChatter(Bot bot)
 
         try
         {
+            if (withSurroundings)
+            {
+                slots["hour"] = HourName(TimeManager.Instance.GetTime);
+                slots["npc"] = NameNearby(character);
+            }
+
             var zoneId = character.Transform.ZoneId;
             var zone = ZoneManager.Instance.GetZoneByKey(zoneId) ?? ZoneManager.Instance.GetZoneById(zoneId);
             if (zone != null)
@@ -609,7 +582,12 @@ public class BotChatter(Bot bot)
                 if (!string.IsNullOrWhiteSpace(wareName))
                 {
                     slots["item"] = wareName;
-                    slots["price"] = BotChatLines.FormatPrice(BotTrader.FairValue(ware.Refund, ware.Price));
+                    var worth = BotTrader.FairValue(ware.Refund, ware.Price);
+                    slots["price"] = BotChatLines.FormatPrice(worth);
+
+                    // What somebody else would rather pay, when that is another price at all
+                    if (BotChatLines.FormatPrice(worth * 4 / 5) is var less && less != slots["price"])
+                        slots["less"] = less;
                 }
             }
         }
@@ -664,14 +642,18 @@ public class BotChatter(Bot bot)
 
     private static int PlayersOnline(DateTime now)
     {
+        List<Character> players;
         lock (s_lock)
         {
             if (now - s_playersCountedAt < s_playerCountInterval)
                 return s_playersOnline;
 
             s_playersCountedAt = now;
-            s_playersOnline = WorldManager.Instance.GetAllCharacters().Count(player => !BotManager.IsBot(player));
-            return s_playersOnline;
+            players = WorldManager.Instance.GetAllCharacters().Where(player => !BotManager.IsBot(player)).ToList();
+            s_playersOnline = players.Count;
         }
+
+        WatchPlayers(players, now);
+        return players.Count;
     }
 }

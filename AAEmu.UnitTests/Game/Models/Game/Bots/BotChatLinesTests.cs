@@ -186,17 +186,16 @@ public class BotChatLinesTests
     }
 
     [Test]
-    public async Task PickAnswers_AnswersWithSlots_AreFilledLikeTheOpener()
+    public async Task Answer_AnswersWithSlots_AreFilledLikeTheOpener()
     {
         // Bots used to say the slot itself, "the {mob} disagree"
         var thread = new BotChatThread("fear me", "the {mob} disagree", "nice try {name}", "not in {zone}");
-        var slots = new Dictionary<string, string> { ["mob"] = "Gray Wolf", ["name"] = "Mirabel" };
+        var slots = new Dictionary<string, string> { ["mob"] = "Gray Wolf" };
 
         for (var seed = 0; seed < 50; seed++)
         {
-            var answers = BotChatLines.PickAnswers(thread, slots, new Random(seed));
-            await Assert.That(answers.Count).IsBetween(1, 2);
-            await Assert.That(answers.All(answer => answer is "the Gray Wolf disagree" or "nice try Mirabel")).IsTrue();
+            var answer = BotConversation.Answer(thread, [new("Mirabel", null), new("Bren", null)], slots, new Random(seed), new BotChatMemory())[0];
+            await Assert.That(answer.Text is "the Gray Wolf disagree" or "nice try Mirabel").IsTrue();
         }
     }
 

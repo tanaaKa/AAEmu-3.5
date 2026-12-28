@@ -205,6 +205,7 @@ public class BotSavings(Bot bot)
         Interlocked.Increment(ref s_reached[(int)goal.Kind]);
         var title = TitleOf(goal);
         Logger.Info($"Bot {bot.Name} saved up for {title} and bought it");
+        bot.Social.Chatter.Note(character, BotStory.GoalReached, what: title);
         bot.Social.Chatter.React(character, BotChatEvent.GoalReached, title, Config.SavingsChatPercent);
     }
 

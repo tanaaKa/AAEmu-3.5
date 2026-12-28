@@ -470,6 +470,7 @@ public class BotPet(Bot bot)
             return null;
 
         Logger.Info($"Bot {bot.Name} got a battle pet: item {templateId} \"{LocalizationManager.Instance.Get("items", "name", templateId)}\"");
+        bot.Social.Chatter.Note(character, BotStory.PetGot, what: LocalizationManager.Instance.Get("items", "name", templateId));
         return character.Inventory.Bag.Items.FirstOrDefault(bagItem => bagItem != null && bagItem.TemplateId == templateId);
     }
 

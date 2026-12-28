@@ -1270,6 +1270,7 @@ public class BotPackRunner(Bot bot)
                     + $"after {(now - _startedAt).TotalMinutes:F1} minutes, about {expected} {(_trader.PaysCoins ? "copper" : "in items")} "
                     + $"comes by mail in {delay:F0} minutes");
         Interlocked.Increment(ref s_sold);
+        bot.Social.Chatter.Note(character, BotStory.PackSold);
         if (HasLoad)
         {
             State = BotPackRunState.Unload;

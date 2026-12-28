@@ -519,6 +519,8 @@ public class BotPvp(Bot bot)
         {
             Interlocked.Increment(ref s_kills);
             Say(KillLines, player.Name, ChatPercent);
+            bot.Social.Chatter.Note(character, BotStory.PlayerKilled, player.Name);
+            bot.Social.Chatter.Met(character, player, BotBond.BeatPlayer);
         }
 
         Reset();
@@ -540,6 +542,8 @@ public class BotPvp(Bot bot)
 
                 Interlocked.Increment(ref s_deaths);
                 Say(DeathLines, player.Name, ChatPercent);
+                bot.Social.Chatter.Note(character, BotStory.KilledByPlayer, player.Name);
+                bot.Social.Chatter.Met(character, player, BotBond.LostToPlayer);
                 return;
             }
         }

@@ -44,7 +44,7 @@ public class BotWorldNewsTests
         foreach (var threads in BotWorldEventLines.All)
         {
             foreach (var thread in threads)
-                await Assert.That(BotChatLines.PickAnswers(thread, new Dictionary<string, string>(), new Random(2)).Count).IsGreaterThanOrEqualTo(1);
+                await Assert.That(thread.Answers.Any(answer => BotChatLines.TryFill(BotChatLines.Expand(answer, new Random(2)), null, out _))).IsTrue();
         }
     }
 

@@ -438,6 +438,8 @@ public class BotOutfitter(Bot bot)
             {
                 Interlocked.Increment(ref s_equipped);
                 Logger.Info($"Bot {bot.Name} put on {template.Name} ({template.Id}) in slot {slot.Value}");
+                if (item.Grade >= (byte)ItemGrade.Rare)
+                    bot.Social.Chatter.Note(character, BotStory.GearFound, what: LocalizationManager.Instance.Get("items", "name", template.Id, template.Name));
             }
             else
             {

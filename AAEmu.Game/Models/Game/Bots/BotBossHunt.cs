@@ -93,6 +93,8 @@ public sealed class BotBossHunt(Bot bot, BotBoss boss, int partySize) : BotOutin
                     boss.AbsentUntil = now + boss.Respawn;
                     Interlocked.Increment(ref s_killed);
                     Logger.Info($"Bot {Bot.Name} and {Bot.Party.Members(character).Count} others killed {boss.Name}, {_deaths} deaths of the leader");
+                    Bot.Social.Chatter.Note(character, BotStory.BossDown, what: boss.Name);
+                    BotChatRhythm.Excite(DateTime.UtcNow);
                     StopTravel();
                     Go(Phase.Looting, now);
                     return true;

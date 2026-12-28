@@ -682,6 +682,7 @@ public class BotLand(Bot bot)
         if (house.CurrentStep == -1)
         {
             Interlocked.Increment(ref s_housesBuilt);
+            bot.Social.Chatter.Note(character, BotStory.HouseBuilt);
             Logger.Info($"Bot {bot.Name} finished building its house \"{house.Name}\"");
             _stage = Stage.None;
             return false;

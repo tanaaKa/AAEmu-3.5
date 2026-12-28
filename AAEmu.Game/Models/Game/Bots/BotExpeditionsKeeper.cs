@@ -645,8 +645,6 @@ public static class BotExpeditionsKeeper
         }
     }
 
-    private static readonly BotChatMemory s_talkMemory = new();
-
     /// <summary>
     /// Every so often one bot of the group starts a bit of small talk and some others answer
     /// </summary>
@@ -662,33 +660,10 @@ public static class BotExpeditionsKeeper
 
         if (now < watch.NextTalkAt)
             return;
-        watch.NextTalkAt = now + TimeSpan.FromSeconds(interval * (0.4 + random.NextDouble() * 1.2));
+        watch.NextTalkAt = now + BotChatter.NextTalk(interval, now);
 
-        var speaker = speakers[random.Next(speakers.Count)];
-        var slots = BotExpeditionsLines.Slots(null, speaker.Character.Level, guild);
-        slots["day"] = BotChatLines.DayName(DateTime.Now);
-        var subject = BotChatTopicLines.PickSubject(threads, Config.ChatOffTopicPercent, DateTime.Now, random);
-        subject = BotWorldEventLines.OrTalk(subject, threads, Config.ChatEventTalkPercent, random);
-        var thread = BotChatLines.PickThread(subject, slots, random, s_talkMemory, out var opener);
-        if (thread == null)
-            return;
-
-        Say(speaker, now, type, opener);
-        if (random.Next(100) >= Config.ChatBanterPercent)
-            return;
-
-        var others = speakers.Where(bot => bot != speaker).ToList();
-        var delay = 0;
-        foreach (var answer in BotChatLines.PickAnswers(thread, slots, random))
-        {
-            if (others.Count == 0)
-                return;
-
-            var other = others[random.Next(others.Count)];
-            others.Remove(other);
-            delay += random.Next(4, 10);
-            Say(other, now + TimeSpan.FromSeconds(delay), type, answer);
-        }
+        var facts = guild == null ? null : new Dictionary<string, string> { ["guild"] = guild };
+        BotChatter.Converse(now, type, speakers.Select(speaker => speaker.Bot).ToList(), threads, facts);
     }
 
     /// <summary>

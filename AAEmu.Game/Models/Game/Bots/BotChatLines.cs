@@ -940,10 +940,13 @@ public static class BotChatLines
     }
 
     /// <summary>
-    /// Takes one of the options wherever a line has a choice such as [cat|dog]
+    /// Takes one of the options wherever a line has a choice such as [cat|dog], and a word wherever it names a pool of
+    /// <see cref="BotChatWords"/>
     /// </summary>
-    public static string Expand(string line, Random random)
+    /// <param name="kept">Words that stay the same through a conversation</param>
+    public static string Expand(string line, Random random, Dictionary<string, string> kept = null)
     {
+        line = BotChatWords.Fill(line, random, kept);
         var start = line.IndexOf('[');
         while (start >= 0)
         {
@@ -1028,32 +1031,6 @@ public static class BotChatLines
         }
 
         return used;
-    }
-
-    /// <summary>
-    /// Picks what others answer in a conversation, mostly one or two lines and now and then up to four
-    /// </summary>
-    /// <param name="slots">The values the first line was filled with, so that everyone talks about the same thing</param>
-    public static List<string> PickAnswers(BotChatThread thread, IReadOnlyDictionary<string, string> slots, Random random)
-    {
-        var count = random.Next(100) switch
-        {
-            < 35 => 1,
-            < 70 => 2,
-            < 90 => 3,
-            _ => 4
-        };
-
-        var answers = new List<string>();
-        foreach (var answer in Shuffled(thread.Answers, random))
-        {
-            if (answers.Count >= count)
-                break;
-            if (TryFill(Expand(answer, random), slots, out var text) && !answers.Contains(text))
-                answers.Add(text);
-        }
-
-        return answers;
     }
 
     /// <summary>

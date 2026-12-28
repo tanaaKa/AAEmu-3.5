@@ -175,7 +175,11 @@ public class BotSocial(Bot bot)
                     break;
                 case SCLootDicePacket:
                     if (_rollsDueAt == default)
+                    {
                         _rollsDueAt = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+                        Chatter.OnRoll(character);
+                    }
+
                     break;
                 case SCTradeStartedPacket started:
                     OfferInTrade(character, started);
@@ -283,7 +287,10 @@ public class BotSocial(Bot bot)
             FollowLeader();
             Logger.Info($"Bot {bot.Name} now follows party leader {leader.Name}");
             if (!_inBotGroup)
+            {
                 Chatter.React(character, BotChatEvent.PartyJoined, leader.Name, 80);
+                Chatter.Met(character, leader, BotBond.Grouped);
+            }
         }
         else
         {
@@ -512,7 +519,10 @@ public class BotSocial(Bot bot)
         bot.Mover.PauseUntil(default);
         Logger.Info($"Bot {bot.Name}'s trade with {partner.Name} {(made ? "went through" : "was called off")}");
         if (made)
+        {
             Chatter.React(character, BotChatEvent.TradeDone, partner.Name, 100);
+            Chatter.Met(character, partner, BotBond.Traded);
+        }
     }
 
     /// <summary>
@@ -559,6 +569,12 @@ public class BotSocial(Bot bot)
             var opponent = WorldManager.Instance.GetCharacterById(firstId == character.Id ? secondId : firstId);
             Logger.Info($"Bot {bot.Name} finished a duel with {opponent?.Name ?? "someone"}: {outcome}");
             Chatter.React(character, outcome, opponent?.Name, 90);
+            if (outcome is BotChatEvent.DuelWon or BotChatEvent.DuelLost)
+            {
+                var hasWon = outcome == BotChatEvent.DuelWon;
+                Chatter.Note(character, hasWon ? BotStory.DuelWon : BotStory.DuelLost, opponent?.Name);
+                Chatter.Met(character, opponent, hasWon ? BotBond.BeatPlayer : BotBond.LostToPlayer);
+            }
         }
         catch (Exception e)
         {
@@ -641,7 +657,13 @@ public class BotSocial(Bot bot)
                 }
 
                 command = BotChatCommands.Parse(call.Order, out argument);
-                if (command == BotChatCommand.None || !call.IsFor(character.Name))
+                if (command == BotChatCommand.None)
+                {
+                    Chatter.Heard(character, type, senderId, message);
+                    return;
+                }
+
+                if (!call.IsFor(character.Name))
                     return;
 
                 isAnswering = call.IsSpeaker(character.Name) || call.IsAddressed && BotPartyCallRules.EveryoneAnswers(command);
@@ -666,9 +688,8 @@ public class BotSocial(Bot bot)
 
         if (command == BotChatCommand.None)
         {
-            // Not an order: a whisper is small talk, party and raid chat is left alone
-            if (type == ChatType.Whisper)
-                Chatter.Heard(character, type, senderId, message);
+            // Whatever is no order is small talk
+            Chatter.Heard(character, type, senderId, message);
             return;
         }
 

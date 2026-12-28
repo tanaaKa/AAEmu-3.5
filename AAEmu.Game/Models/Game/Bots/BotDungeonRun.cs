@@ -184,7 +184,10 @@ public sealed class BotDungeonRun(Bot bot, BotDungeonPlace dungeon, int partySiz
                     IsSuccess = _skipped * 2 <= _camps.Count;
                     Result = IsSuccess ? "cleared" : "found no way on";
                     if (IsSuccess)
+                    {
                         Interlocked.Increment(ref s_cleared);
+                        Bot.Social.Chatter.Note(character, BotStory.DungeonCleared, what: dungeon.Name);
+                    }
                 }
 
                 Logger.Info($"Bot {Bot.Name} is done with {dungeon.Name}, {Result}, {Progress}, {_skipped} out of reach, {_deaths} deaths");

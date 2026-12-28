@@ -519,6 +519,7 @@ public class BotCrafter(Bot bot)
 
         var name = LocalizationManager.Instance.Get("items", "name", product, "");
         Logger.Info($"Bot {bot.Name} made {made} x {name} ({product}) with recipe {craft.Id}, {(_ownUse ? "for itself" : "to sell")}");
+        bot.Social.Chatter.Note(character, BotStory.Crafted, what: name);
     }
 
     /// <summary>

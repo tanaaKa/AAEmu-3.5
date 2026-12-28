@@ -399,6 +399,7 @@ public static class BotWorldNews
             return;
 
         Interlocked.Increment(ref s_told);
+        BotChatRhythm.Excite(now);
         s_nextNews = now + TimeSpan.FromSeconds(Random.Shared.Next(25, 60));
     }
 
