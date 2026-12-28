@@ -38,6 +38,9 @@ public class TickManager : Singleton<TickManager>, ITickManager
     public void Stop()
     {
         DoTickLoop = false;
+        // A tick that is running gets a moment to finish
+        if (TickThread != Thread.CurrentThread)
+            TickThread?.Join(TimeSpan.FromSeconds(2));
     }
 
     public class TickEventEntity(TickEventHandler.OnTickEvent ev, TimeSpan tickRate, bool useAsync)

@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using AAEmu.Game.Core.Managers.Id;
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
@@ -34,6 +35,10 @@ public class PlotTree(uint plotId)
             byte lastEvent = 1;
             while (queue.Count > 0)
             {
+                // A skill has nobody left to work on when the server shuts down
+                if (WorldManager.WorldsStopped)
+                    return;
+
                 var nodeWatch = new Stopwatch();
                 nodeWatch.Start();
                 var item = queue.Dequeue();
@@ -260,7 +265,7 @@ public class PlotTree(uint plotId)
     {
 
         var packets = new CompressedGamePackets();
-        while (executeQueue.Count > 0)
+        while (executeQueue.Count > 0 && !WorldManager.WorldsStopped)
         {
             var item = executeQueue.Dequeue();
             state.CastingUsePercent = item.castingUsePercent;

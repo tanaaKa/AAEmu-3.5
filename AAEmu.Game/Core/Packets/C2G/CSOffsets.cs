@@ -214,7 +214,7 @@ public static class CSOffsets
     public const ushort CSAskRiskyTeamActionPacket = 0x153;
     public const ushort CSTeamAcceptHandOverOwnerPacket = 0x02C;
     public const ushort CSTeamAcceptOwnerOfferPacket = 0x072;
-    public const ushort CSTransferTelescopeUnitsPacket = 0x1AD;
+    public const ushort CSChangeDiceBidRulePacket = 0x1AD;
     public const ushort CSChangeLootingRulePacket = 0x110;
     public const ushort CSRenameCharacterPacket = 0x037;
     public const ushort CSUpdateActionSlotPacket = 0x17E;

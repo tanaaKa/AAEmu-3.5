@@ -501,7 +501,7 @@ public class LootingContainer(IBaseUnit owner)
         }
 
         // If a roll is required, then add all eligible players to the roll pool
-        if (rollMandatory && itemEntry.HighestRoller <= 0)
+        if (rollMandatory && itemEntry.HighestRoller <= 0 && !itemEntry.EveryonePassed)
         {
             foreach (var eligiblePlayer in EligiblePlayers)
             {
@@ -512,16 +512,39 @@ public class LootingContainer(IBaseUnit owner)
         //  If more than one person needs to roll, send out rolls to all players
         if (itemEntry.PlayerRolls.Count > 1)
         {
-            foreach (var (character, _) in itemEntry.PlayerRolls)
-            {
-                character.SendPacket(new SCLootDicePacket(itemEntry.Item));
-            }
-            return false;
+            StartRolling(itemEntry);
+            return itemEntry.HighestRoller == player.Id && !Items.ContainsKey(itemEntry.ItemIndex);
         }
 
         // TODO: Handle pickup limit, not sure if we should prevent looting/rolling in the first place, or just prevent adding to inventory
 
         return TryDistributeLootToPlayer(lootTarget, itemEntry, didLootAll);
+    }
+
+    /// <summary>
+    /// Asks everybody for a roll, members with an automatic bid type get their answer right away
+    /// </summary>
+    private void StartRolling(LootingContainerItemEntry itemEntry)
+    {
+        var automatic = new List<(Character Player, bool Roll)>();
+        foreach (var character in itemEntry.PlayerRolls.Keys)
+        {
+            switch (KillerTeam?.GetDiceBidRule(character.Id))
+            {
+                case DiceBidRuleKind.AutoAccept:
+                    automatic.Add((character, true));
+                    break;
+                case DiceBidRuleKind.AutoGiveUp:
+                    automatic.Add((character, false));
+                    break;
+                default:
+                    character.SendPacket(new SCLootDicePacket(itemEntry.Item));
+                    break;
+            }
+        }
+
+        foreach (var (character, roll) in automatic)
+            DoPlayerRollLocked(character, itemEntry.ItemIndex, roll);
     }
 
     /// <summary>
@@ -558,6 +581,10 @@ public class LootingContainer(IBaseUnit owner)
     {
         var itemEntry = Items.GetValueOrDefault(itemIndex);
         if (itemEntry == null)
+            return;
+
+        // Only those who were asked can answer, and only once
+        if (!itemEntry.PlayerRolls.TryGetValue(player, out var earlierRoll) || earlierRoll != 0)
             return;
 
         var rollResult = !rollRequest
@@ -597,6 +624,7 @@ public class LootingContainer(IBaseUnit owner)
             if (picked == null)
             {
                 // Everybody passed or didn't answer, set it to public.
+                itemEntry.EveryonePassed = true;
                 itemEntry.PlayerRolls.Clear();
                 return;
             }

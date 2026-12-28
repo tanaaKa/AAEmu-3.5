@@ -68,6 +68,11 @@ public class WorldManager(
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
     /// <summary>
+    /// True once the server shuts down and its worlds are gone
+    /// </summary>
+    public static bool WorldsStopped { get; private set; }
+
+    /// <summary>
     /// Flags if WorldManager has finished loading
     /// </summary>
     private bool _loaded;
@@ -323,6 +328,7 @@ public class WorldManager(
             return;
 
         _worlds = new();
+        WorldsStopped = false;
         _worldIdByZoneKey = [];
         _worldInteractionGroups = [];
         _zoneKeysByWorldId = [];
@@ -763,7 +769,8 @@ public class WorldManager(
     {
         if (_worlds.TryGetValue(worldInstanceId, out var res))
             return res;
-        Logger.Fatal($"GetWorld: No such World Instance {worldInstanceId}");
+        if (!WorldsStopped)
+            Logger.Fatal($"GetWorld: No such World Instance {worldInstanceId}");
         return null;
     }
 
@@ -1563,6 +1570,7 @@ public class WorldManager(
     public void Stop()
     {
         tickManager.OnTick.UnSubscribe(ProcessNpcSpawnGrounding);
+        WorldsStopped = true;
         if (_worlds is not null)
         {
             foreach (var world in _worlds.Values)

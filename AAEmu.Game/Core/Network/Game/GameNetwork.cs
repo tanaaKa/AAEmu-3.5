@@ -169,6 +169,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSConvertToRaidTeamPacket, 5, typeof(CSConvertToRaidTeamPacket));
         RegisterPacket(CSOffsets.CSMoveTeamMemberPacket, 5, typeof(CSMoveTeamMemberPacket));
         RegisterPacket(CSOffsets.CSChangeLootingRulePacket, 5, typeof(CSChangeLootingRulePacket));
+        RegisterPacket(CSOffsets.CSChangeDiceBidRulePacket, 5, typeof(CSChangeDiceBidRulePacket));
         RegisterPacket(CSOffsets.CSDismissTeamPacket, 5, typeof(CSDismissTeamPacket));
         RegisterPacket(CSOffsets.CSSetTeamMemberRolePacket, 5, typeof(CSSetTeamMemberRolePacket));
         RegisterPacket(CSOffsets.CSSetOverHeadMarkerPacket, 5, typeof(CSSetOverHeadMarkerPacket));

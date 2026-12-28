@@ -101,7 +101,8 @@ public class Team : PacketMarshaler
     {
         foreach (var worldInstance in WorldManager.Instance.GetWorlds())
         {
-            var mate = worldInstance.MateManager.GetActiveMateByMateObjId(objId);
+            // A world that is still being created has no mates yet
+            var mate = worldInstance.MateManager?.GetActiveMateByMateObjId(objId);
             foreach (var member in Members)
                 if (member?.Character != null && (member.Character.ObjId == objId || mate?.OwnerObjId == member.Character.ObjId))
                     return true;
@@ -133,6 +134,17 @@ public class Team : PacketMarshaler
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// How the member with this id answers loot rolls. Somebody who left the team is asked every time.
+    /// </summary>
+    public DiceBidRuleKind GetDiceBidRule(uint id)
+    {
+        foreach (var member in Members)
+            if (member?.Character?.Id == id)
+                return member.DiceBidRule;
+        return DiceBidRuleKind.Default;
     }
 
     public (TeamMember member, int partyIndex) AddMember(Character unit)

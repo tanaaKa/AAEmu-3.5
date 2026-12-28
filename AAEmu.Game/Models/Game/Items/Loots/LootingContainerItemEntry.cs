@@ -25,6 +25,10 @@ public class LootingContainerItemEntry
     /// </summary>
     public uint HighestRoller { get; set; }
     /// <summary>
+    /// True after a roll that nobody wanted to win, the item needs no other roll then
+    /// </summary>
+    public bool EveryonePassed { get; set; }
+    /// <summary>
     /// The generated Item
     /// </summary>
     public Item Item { get; init; }

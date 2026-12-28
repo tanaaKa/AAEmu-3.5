@@ -553,6 +553,22 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
         activeTeam.BroadcastPacket(new SCTeamLootingRuleChangedPacket(teamId, activeTeam.LootingRule, flags));
     }
 
+    /// <summary>
+    /// Changes how a member answers loot rolls. Everybody can only do this for themselves.
+    /// </summary>
+    public void ChangeDiceBidRule(Character unit, uint teamId, uint memberId, DiceBidRuleKind rule)
+    {
+        if (!Enum.IsDefined(rule) || unit.Id != memberId)
+            return;
+
+        var member = GetActiveTeam(teamId)?.Members.FirstOrDefault(m => m?.Character?.Id == memberId);
+        if (member == null)
+            return;
+
+        member.DiceBidRule = rule;
+        unit.SendPacket(new SCDiceBidRuleChangePacket(teamId, memberId, rule));
+    }
+
     public void SetPingPos(Character unit, uint teamId, TeamPingState update)
     {
         var activeTeam = GetActiveTeam(teamId);

@@ -141,9 +141,10 @@ public sealed class GameService : IHostedService, IDisposable
         ItemManager.Instance.Save();
         */
         AIManager.Instance.Stop();
+        // Nothing may tick anymore when the worlds are taken away
+        TickManager.Instance.Stop();
         WorldManager.Instance.Stop();
 
-        TickManager.Instance.Stop();
         TimeManager.Instance.Stop();
 
         ClientFileManager.ClearSources();

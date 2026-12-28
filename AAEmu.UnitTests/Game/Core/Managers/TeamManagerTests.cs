@@ -43,4 +43,27 @@ public class TeamManagerTests
 
         await Assert.That(string.Join(" ", channel.Members.Select(member => member.Name))).IsEqualTo("Member1 Member2 Member3");
     }
+
+    [Test]
+    [Arguments(1u, DiceBidRuleKind.AutoAccept, DiceBidRuleKind.AutoAccept)]
+    [Arguments(1u, DiceBidRuleKind.AutoGiveUp, DiceBidRuleKind.AutoGiveUp)]
+    [Arguments(1u, (DiceBidRuleKind)7, DiceBidRuleKind.Default)]
+    [Arguments(2u, DiceBidRuleKind.AutoAccept, DiceBidRuleKind.Default)]
+    public async Task ChangeDiceBidRule_MemberId_ChangesOnlyTheOwnRule(uint memberId, DiceBidRuleKind rule, DiceBidRuleKind expected)
+    {
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(new ChatChannel { ChatType = ChatType.Party });
+        var mockTeamId = Mock.Of<ITeamIdManager>();
+        mockTeamId.GetNextId().Returns(150u);
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, mockTeamId.Object);
+        var leader = new Character(new UnitCustomModelParams()) { Id = 1, Name = "Leader" };
+        manager.CreateSoloTeam(leader, true);
+        var team = manager.GetActiveTeamByUnit(1);
+        team.AddMember(new Character(new UnitCustomModelParams()) { Id = 2, Name = "Member" });
+
+        manager.ChangeDiceBidRule(leader, team.Id, memberId, rule);
+
+        await Assert.That(team.GetDiceBidRule(1)).IsEqualTo(expected);
+        await Assert.That(team.GetDiceBidRule(2)).IsEqualTo(DiceBidRuleKind.Default);
+    }
 }

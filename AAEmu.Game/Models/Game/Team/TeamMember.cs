@@ -9,6 +9,7 @@ public class TeamMember(Character character = null) : PacketMarshaler
     public Character Character { get; set; } = character;
     public MemberRole Role { get; set; } = MemberRole.Undecided;
     public bool HasGoneRoundRobin { get; set; } = false;
+    public DiceBidRuleKind DiceBidRule { get; set; } = DiceBidRuleKind.Default;
 
     public override PacketStream Write(PacketStream stream)
     {
