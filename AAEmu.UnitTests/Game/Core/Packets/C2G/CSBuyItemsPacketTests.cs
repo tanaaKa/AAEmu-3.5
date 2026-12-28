@@ -71,6 +71,21 @@ public class CSBuyItemsPacketTests
     }
 
     [Test]
+    public async Task CoinOffer_FindsWhatTheObjectSellsForCoins()
+    {
+        var wagon = new DoodadFuncPurchase { ItemId = 19472, CoinItemId = 23633, CoinCount = 50 };
+        var boat = new DoodadFuncPurchase { ItemId = 6000, CoinItemId = 23633, CoinCount = 30 };
+        var chair = new DoodadFuncPurchase { ItemId = 8591 };
+
+        await Assert.That(CSBuyItemsPacket.CoinOffer([null, chair, wagon], 19472)).IsSameReferenceAs(wagon);
+        await Assert.That(CSBuyItemsPacket.CoinOffer([null, chair, wagon], 0)).IsSameReferenceAs(wagon);
+        await Assert.That(CSBuyItemsPacket.CoinOffer([wagon, boat], 6000)).IsSameReferenceAs(boat);
+        await Assert.That(CSBuyItemsPacket.CoinOffer([wagon, boat], 0)).IsNull();
+        await Assert.That(CSBuyItemsPacket.CoinOffer([chair, wagon], 8591)).IsNull();
+        await Assert.That(CSBuyItemsPacket.CoinOffer([chair], 0)).IsNull();
+    }
+
+    [Test]
     public async Task Sells_ObjectWithoutAShop_SellsNothing()
     {
         await Assert.That(CSBuyItemsPacket.Sells([new DoodadFuncUse()], 8591, (_, _) => true)).IsFalse();

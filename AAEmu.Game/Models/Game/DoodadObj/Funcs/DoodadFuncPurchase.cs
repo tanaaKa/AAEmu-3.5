@@ -25,13 +25,22 @@ public class DoodadFuncPurchase : DoodadFuncTemplate
             return;
         }
 
-        if (character.Inventory.Bag.ConsumeItem(ItemTaskType.DoodadInteraction, CoinItemId, CoinCount, null) <= 0)
+        var isPack = ItemManager.Instance.IsAutoEquipTradePack(ItemId);
+        character.Inventory.Bag.GetAllItemsByTemplate(CoinItemId, -1, out _, out var coins);
+        if (coins >= CoinCount && isPack && !character.Inventory.TakeoffBackpack(ItemTaskType.QuestSupplyItems, true))
+        {
+            character.SendErrorMessage(ErrorMessageType.BackpackOccupied);
+            return;
+        }
+
+        // Fewer coins than the price must not buy anything
+        if (!character.Inventory.Bag.TryConsumeExact(ItemTaskType.DoodadInteraction, CoinItemId, CoinCount))
         {
             character.SendErrorMessage(ErrorMessageType.NotEnoughItem);
             return;
         }
 
-        if (ItemManager.Instance.IsAutoEquipTradePack(ItemId))
+        if (isPack)
         {
             if (!character.Inventory.TryEquipNewBackPack(ItemTaskType.QuestSupplyItems, ItemId, Count))
             {
