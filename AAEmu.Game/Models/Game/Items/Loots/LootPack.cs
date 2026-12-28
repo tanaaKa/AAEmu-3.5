@@ -176,8 +176,13 @@ public class LootPack
     /// <param name="actabilityType">AbilityType used to initiate the loot generation (used to calculate bonus)</param>
     /// <param name="inheritedGrade">Grade to inherit (Optional)</param>
     /// <returns></returns>
-    public List<(uint itemId, int count, byte grade, uint lootGroupOrigin)> GeneratePackNewV2(float lootDropRate, float lootGoldRate, Character player, ActabilityType actabilityType, byte? inheritedGrade = null)
+    public List<(uint itemId, int count, byte grade, uint lootGroupOrigin)> GeneratePackNewV2(float lootDropRate, float lootGoldRate, Character player, ActabilityType actabilityType, byte? inheritedGrade = null,
+        IReadOnlyCollection<Character> looters = null)
     {
+        // In a party anyone's quest counts, not only the quests of whoever dealt the last blow
+        var checksQuests = player != null || looters is { Count: > 0 };
+        bool HasQuest(uint questId) => looters is { Count: > 0 } ? looters.Any(looter => looter.Quests?.HasQuest(questId) == true) : player.Quests.HasQuest(questId);
+
         var items = new List<(uint itemId, int count, byte grade, uint lootGroupOrigin)>();
 
         foreach (var (groupNo, groupLootList) in LootsByGroupNo)
@@ -194,10 +199,10 @@ public class LootPack
                 {
                     // Check for Quest loot drops
                     var itemTemplate = ItemManager.Instance.GetTemplate(loot.ItemId);
-                    if (itemTemplate?.LootQuestId > 0 && player != null)
+                    if (itemTemplate?.LootQuestId > 0 && checksQuests)
                     {
                         // Skip item if player does not have quest
-                        if (!player.Quests.HasQuest(itemTemplate.LootQuestId))
+                        if (!HasQuest(itemTemplate.LootQuestId))
                             continue;
                     }
 
@@ -227,10 +232,10 @@ public class LootPack
                     {
                         var itemTemplate = ItemManager.Instance.GetTemplate(loot.ItemId);
                         // Check for questS itemS in group
-                        if (itemTemplate?.LootQuestId > 0 && player != null)
+                        if (itemTemplate?.LootQuestId > 0 && checksQuests)
                         {
                             // Add item if player has quest
-                            if (player.Quests.HasQuest(itemTemplate.LootQuestId))
+                            if (HasQuest(itemTemplate.LootQuestId))
                             {
                                 // TODO Add Loot rate for quest items ???
                                 if (!tmpSelectedQuestItemsByGroup.ContainsKey(groupNo))
@@ -290,10 +295,13 @@ public class LootPack
                     if (tmpSelectedQuestItemsByGroup.Count > 0)
                         foreach (var loot in tmpSelectedQuestItemsByGroup[groupNo])
                         {
+                            // A group can consist of quest items only
+                            if (!selectedItemsByGroup.TryGetValue(loot.Group, out var selected))
+                                selectedItemsByGroup.Add(loot.Group, selected = []);
                             // Skip quest item if it was randomly selected
-                            if (selectedItemsByGroup[groupNo].Contains(loot))
+                            if (selected.Contains(loot))
                                 continue;
-                            selectedItemsByGroup[groupNo].Add(loot);
+                            selected.Add(loot);
                         }
                 }
             }

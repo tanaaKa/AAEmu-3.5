@@ -1418,7 +1418,6 @@ public partial class Character : Unit, ICharacter
         Breath = LungCapacity;
         ModelParams = modelParams;
         Subscribers = [];
-        ChargeLock = new object();
         // FishSchool = new FishSchool(this);
         //Events.OnDisconnect += OnDisconnect;
         //Events.OnCombatStarted += OnEnterCombat;

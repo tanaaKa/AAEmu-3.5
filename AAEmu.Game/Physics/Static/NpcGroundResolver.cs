@@ -287,6 +287,36 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
         return true;
     }
 
+    /// <summary>How far an NPC climbs onto a floor instead of falling below it</summary>
+    public const float LedgeMetres = 1.5f;
+
+    /// <summary>How far a floor may lie above an NPC that walks in underneath it</summary>
+    public const float RaisedFloorMetres = NearBandMetres + StepUpMetres;
+
+    /// <summary>
+    /// Keeps a walking NPC out of the space between the floor of a building and the terrain below it
+    /// </summary>
+    /// <param name="foot">The height the NPC comes from</param>
+    /// <param name="ground">What <see cref="Ground"/> found for the next step</param>
+    /// <param name="goal">The height of its target or home, when it has one</param>
+    /// <returns>The floor to stand on, or <paramref name="ground"/> when no floor is missed</returns>
+    public float StayOnFloor(WorldTemplate template, uint zoneKey, float x, float y, float foot, float ground, float? goal)
+    {
+        var falls = ground < foot - StepUpMetres;
+        var isBelowGoal = goal - ground is > 1f and <= RaisedFloorMetres;
+        if (!falls && !isBelowGoal)
+            return ground;
+
+        zoneKey = ZoneAt(template, zoneKey, x, y);
+        // The next room is a high step up
+        if (falls && geometry.TryFloor(template, zoneKey, x, y, foot + LedgeMetres, foot + StepUpMetres, out var ledge))
+            return ledge + BrushRestOffsetMetres;
+        // The way in over stairs is not in the navigation data
+        if (isBelowGoal && geometry.TryFloor(template, zoneKey, x, y, goal!.Value + StepUpMetres, goal.Value - 1f, out var raised) && raised > ground)
+            return raised + BrushRestOffsetMetres;
+        return ground;
+    }
+
     /// <summary>
     /// Высота, на которой НПЦ должен осесть при спавне: пол под точкой, но не телепорт через cliff.
     /// </summary>

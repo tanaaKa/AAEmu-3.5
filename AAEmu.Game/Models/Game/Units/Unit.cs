@@ -353,7 +353,6 @@ public class Unit : BaseUnit, IUnit
         GcdLock = new object();
         IsInBattle = false;
         Equipment = new EquipmentContainer(0, SlotType.Equipment, false, this);
-        ChargeLock = new object();
         Cooldowns = new UnitCooldowns();
         CharacterTagging = new Tagging(this); //Adding because Tagging works differently than Aggro
     }

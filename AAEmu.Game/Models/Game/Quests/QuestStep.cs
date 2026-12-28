@@ -99,10 +99,8 @@ public class QuestStep(QuestComponentKind step, Quest parent)
             }
         }
 
-        // Override result for score quests. In 10.0 data, ordinary quests often carry
-        // score=100 as a reward value; the score-threshold mechanics only apply to
-        // LetItDone score quests.
-        if (ThisStep == QuestComponentKind.Progress && Parent.Template.Score > 0 && Parent.Template.LetItDone)
+        // Override result for score quests
+        if (ThisStep == QuestComponentKind.Progress && Parent.Template.CountsPoints)
         {
             // Validate using Score combined from all components
             var score = 0;
@@ -111,7 +109,7 @@ public class QuestStep(QuestComponentKind step, Quest parent)
                 if (!questComponent.IsCurrentlyActive)
                     continue;
 
-                foreach (var questAct in questComponent.Acts)
+                foreach (var questAct in questComponent.Acts.Where(a => a.Template.ThisComponentObjectiveIndex != 0xFF))
                     score += questAct.GetObjective(Parent) * questAct.Template.Count;
             }
 

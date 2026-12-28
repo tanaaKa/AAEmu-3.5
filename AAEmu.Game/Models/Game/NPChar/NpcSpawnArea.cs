@@ -168,6 +168,22 @@ public sealed class NpcSpawnArea
         Create((int)population, spawner.AreaSpacing).Add(spawner, template, population);
     }
 
+    /// <summary>
+    /// Finds the height for a monster that wanders around. It can not hover some metres above the ground, unlike a cannon on a tower that the server does not know.
+    /// </summary>
+    /// <param name="template">The world that the place is in</param>
+    /// <param name="place">The point from the spawn file</param>
+    /// <returns>The height of the place itself when it is on a floor or far above everything</returns>
+    internal static float HeightForWanderer(WorldTemplate template, Vector3 place)
+    {
+        if (!template.TryGetHeight(place.X, place.Y, out var ground) || ground <= 0f || !IsHanging(place.Z - ground))
+            return place.Z;
+        if (!template.Floor.IsLoaded(place.X, place.Y))
+            return place.Z;
+        var floor = template.Floor.GetFloor(place.X, place.Y, place.Z);
+        return IsHanging(place.Z - floor) ? floor : place.Z;
+    }
+
     internal static bool IsHanging(float height) => height is > 1f and < HighestMiddle;
 
     private void Add(NpcSpawner spawner, NpcSpawnerTemplate template, uint population)

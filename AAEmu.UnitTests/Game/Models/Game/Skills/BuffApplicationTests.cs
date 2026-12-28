@@ -1313,6 +1313,47 @@ public class BuffApplicationTests
         await Assert.That(recorded.Applications).IsEqualTo(1);
     }
 
+    [Test]
+    public async Task Charge_OnAnEnemy_IsHeldByTheEnemyAndLeavesNothingBehind()
+    {
+        // Feral Mark puts Feral Aura on whoever the archer hits
+        var aura = Register(new BuffTemplate { Id = 11219, Kind = BuffKind.Bad, Duration = 4000, MaxStack = 30, MaxCharge = 60, StackRule = BuffStackRule.Multiple });
+        var archer = new TestUnit { ObjId = 1, Hp = 100 };
+        var victim = new TestUnit { ObjId = 2, Hp = 100 };
+
+        for (var round = 0; round < 3; round++)
+        {
+            for (var hit = 0; hit < 3; hit++)
+                ApplySpecial(SpecialType.Charge, archer, victim, 11219, 1, 1);
+
+            await Assert.That(archer.Buffs.GetEffectFromBuffId(11219)).IsNull();
+            var held = victim.Buffs.GetEffectFromBuffId(11219);
+            await Assert.That(held?.Stack).IsEqualTo(3);
+            held.Exit();
+
+            var bad = new List<Buff>();
+            archer.Buffs.GetAllBuffs([], bad, [], true);
+            victim.Buffs.GetAllBuffs([], bad, [], true);
+            await Assert.That(bad).IsEmpty();
+        }
+    }
+
+    [Test]
+    [Arguments(BuffStackRule.ChargeExtend)]
+    [Arguments(BuffStackRule.Refresh)]
+    public async Task Charge_OnOneself_AddsUpToTheMaximum(BuffStackRule rule)
+    {
+        Register(new BuffTemplate { Id = 864, Kind = BuffKind.Good, Duration = 60000, MaxStack = 1, MaxCharge = 120, StackRule = rule });
+        var unit = new TestUnit { ObjId = 1, Hp = 100 };
+
+        ApplySpecial(SpecialType.Charge, unit, unit, 864, 50, 50);
+        ApplySpecial(SpecialType.Charge, unit, unit, 864, 50, 50);
+        await Assert.That(unit.Buffs.GetEffectFromBuffId(864).Charge).IsEqualTo(100);
+
+        ApplySpecial(SpecialType.Charge, unit, unit, 864, 50, 50);
+        await Assert.That(unit.Buffs.GetEffectFromBuffId(864).Charge).IsEqualTo(120);
+    }
+
     private BuffTemplate Register(BuffTemplate template)
     {
         _templates.Add(template.Id, template);

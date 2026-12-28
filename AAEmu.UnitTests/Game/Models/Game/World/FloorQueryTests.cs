@@ -2,11 +2,14 @@
 using System.Numerics;
 using System.Reflection;
 
+using AAEmu.Game.Core.Managers.Bots.Navigation;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.World;
 using AAEmu.Game.Models.Game.World.Xml;
 using AAEmu.Game.Physics.Static;
 using AAEmu.Geometry.Abstractions;
+using AAEmu.UnitTests.Game.Core.Managers.Bots.Navigation;
 using AAEmu.UnitTests.Geometry;
 
 namespace AAEmu.UnitTests.Game.Models.Game.World;
@@ -68,6 +71,49 @@ public class FloorQueryTests
         await Assert.That(new FloorQuery(FlatWorld(50f)).PutOnFloor(null).Count).IsEqualTo(0);
     }
 
+    [Test]
+    [Arguments(4.6f, 9f)]
+    [Arguments(0.5f, 9.5f)]
+    [Arguments(14f, 23f)]
+    public async Task HeightForWanderer_AboveOpenGround_ComesDownFromAFewMetres(float above, float expected)
+    {
+        var template = FlatWorld(9f);
+        template.Floor = new FloorQuery(template);
+
+        await Assert.That(NpcSpawnArea.HeightForWanderer(template, new Vector3(50f, 100f, 9f + above))).IsEqualTo(expected).Within(0.01f);
+    }
+
+    [Test]
+    public async Task HeightForWanderer_AboveABuilding_IsItsFloorOnceItIsRead()
+    {
+        // The top of the box is at 11 meters
+        var template = FlatWorld(9f);
+        var geometry = new StaticGeometryManager(new MemoryFiles(new Dictionary<string, byte[]>
+        {
+            ["game/worlds/main_world/cells/000_000/client/object.dat"] = ObjectDat.WithBoxBrushes("game/objects/test_box.cgf", [new Vector3(100f, 100f, 10f)]),
+            ["game/objects/test_box.cgf"] = CgfFixture.WithBoxProxy()
+        }));
+        template.Floor = new FloorQuery(template, geometry);
+
+        // Asking for it starts the reading in the background, so the first answer comes from a zone that is not there
+        await Assert.That(template.Floor.IsLoaded(100f, 100f)).IsFalse();
+
+        await geometry.EnsureZoneAsync(template, 137);
+        await Assert.That(template.Floor.IsLoaded(100f, 100f)).IsTrue();
+        await Assert.That(NpcSpawnArea.HeightForWanderer(template, new Vector3(100f, 100f, 12.5f))).IsEqualTo(11f).Within(0.01f);
+        await Assert.That(NpcSpawnArea.HeightForWanderer(template, new Vector3(100f, 100f, 11.1f))).IsEqualTo(11.1f).Within(0.01f);
+    }
+
+    [Test]
+    public async Task TryGroundNear_WideTriangleOverAHollow_IsTheTerrain()
+    {
+        // The corners of the triangles are far away on higher ground
+        var cache = new NavCache(new OneBlock(new GridMesh(0, 0, 1) { Height = 17f }.Data()), 1 << 20, 0.1f);
+
+        await Assert.That(new NavMeshGround(FlatWorld(9f), cache).TryGroundNear(60f, 90f, 15f, out var height)).IsTrue();
+        await Assert.That(height).IsEqualTo(9f).Within(0.01f);
+    }
+
     private static WorldTemplate FlatWorld(float height)
     {
         var template = new WorldTemplate { Id = 1, Name = "main_world", CellX = 1, CellY = 1, HeightMaxCoefficient = ushort.MaxValue / 1024d };
@@ -97,6 +143,11 @@ public class FloorQueryTests
         typeof(WorldCell).GetProperty(nameof(WorldCell.Loaded))!.SetValue(cell, true);
         template.Cells[0, 0] = cell;
         return template;
+    }
+
+    private sealed class OneBlock(NavBlockData data) : INavBlockSource
+    {
+        public NavBlockData Load(string worldName, int blockX, int blockY) => data;
     }
 
     private sealed class MemoryFiles(Dictionary<string, byte[]> files) : IGeometryFileSource

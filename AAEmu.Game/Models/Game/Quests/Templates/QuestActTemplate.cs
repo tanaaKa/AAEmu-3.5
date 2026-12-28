@@ -118,8 +118,8 @@ public class QuestActTemplate(QuestComponentTemplate parentComponent)
     public virtual int MaxObjective()
     {
         var val = Count;
-        // If Score-base LetItDone quest, calculate max objective count needed to get score
-        if (ParentComponent.ParentQuestTemplate is { Score: > 0, LetItDone: true })
+        // If Score-base quest, calculate max objective count needed to get score
+        if (Count > 0 && ParentComponent.ParentQuestTemplate is { CountsPoints: true })
             val = ParentComponent.ParentQuestTemplate.Score / Count + 1;
         return val > 0 ? ParentQuestTemplate.LetItDone ? (int)Math.Ceiling(val * 3f / 2f) : val : 1;
     }

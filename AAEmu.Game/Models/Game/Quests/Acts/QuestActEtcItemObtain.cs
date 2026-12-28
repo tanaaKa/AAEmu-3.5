@@ -5,18 +5,17 @@ using AAEmu.Game.Models.Game.Units;
 namespace AAEmu.Game.Models.Game.Quests.Acts;
 
 /// <summary>
-/// Checks if a item has been obtained since the quest was started (does not require the item in the inventory)
+/// Names an item that helps with the task of the same component, like an ingredient or the yield of an object. It is only cleaned up when the quest ends.
 /// </summary>
 /// <param name="parentComponent"></param>
 public class QuestActEtcItemObtain(QuestComponentTemplate parentComponent) : QuestActTemplate(parentComponent)
 {
-    public override bool CountsAsAnObjective => true;
     public uint ItemId { get; set; }
     public uint HighlightDoodadId { get; set; }
     public bool Cleanup { get; set; }
 
     /// <summary>
-    /// Checks if the Objective count has been met
+    /// The real task next to it decides when the component is done
     /// </summary>
     /// <param name="quest"></param>
     /// <param name="questAct"></param>
@@ -24,31 +23,8 @@ public class QuestActEtcItemObtain(QuestComponentTemplate parentComponent) : Que
     /// <returns></returns>
     public override bool RunAct(Quest quest, QuestAct questAct, int currentObjectiveCount)
     {
-        Logger.Debug($"{QuestActTemplateName}({DetailId}).RunAct: Quest: {quest.TemplateId}, Owner {quest.Owner.Name} ({quest.Owner.Id}), ItemId {ItemId}, Count {currentObjectiveCount}/{Count}");
-        return currentObjectiveCount >= Count;
-    }
-
-    public override void InitializeAction(Quest quest, QuestAct questAct)
-    {
-        base.InitializeAction(quest, questAct);
-        quest.Owner.Events.OnItemGather += questAct.OnItemGather;
-    }
-
-    public override void FinalizeAction(Quest quest, QuestAct questAct)
-    {
-        quest.Owner.Events.OnItemGather -= questAct.OnItemGather;
-        base.FinalizeAction(quest, questAct);
-    }
-
-    public override void OnItemGather(QuestAct questAct, object sender, OnItemGatherArgs e)
-    {
-        // EtcItemObtain tracks items obtained after the quest started; consuming the item later
-        // must not reduce the objective.
-        if (questAct.Id != ActId || e.ItemId != ItemId || e.Count <= 0)
-            return;
-
-        Logger.Debug($"{QuestActTemplateName}({DetailId}).OnItemGather: Quest: {questAct.QuestComponent.Parent.Parent.TemplateId}, ItemId {ItemId}, Count {e.Count}");
-        AddObjective(questAct, (int)e.Count);
+        Logger.Debug($"{QuestActTemplateName}({DetailId}).RunAct: Quest: {quest.TemplateId}, Owner {quest.Owner.Name} ({quest.Owner.Id}), ItemId {ItemId}, Count {Count}");
+        return true;
     }
 
     public override void QuestCleanup(Quest quest)

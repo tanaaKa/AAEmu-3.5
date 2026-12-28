@@ -59,6 +59,39 @@ public class LootingContainerRollTests
         await Assert.That(entry.HighestRoller).IsEqualTo(0u);
     }
 
+    [Test]
+    public async Task TryTakeLoot_QuestItem_AsksOnlyMembersWithTheQuest()
+    {
+        var (container, entry, members) = CreateLoot(DiceBidRuleKind.Default, DiceBidRuleKind.Default, DiceBidRuleKind.Default);
+        entry.Item.Template.LootQuestId = 7;
+        GiveQuest(members[0], 7);
+        GiveQuest(members[2], 7);
+
+        container.TryTakeLoot(members[0], entry.ItemIndex, null, false);
+
+        await Assert.That(entry.PlayerRolls.Keys.Select(member => member.Id)).IsEquivalentTo(new[] { 1u, 3u });
+    }
+
+    [Test]
+    public async Task TryTakeLoot_OwnCopyAlreadyTaken_LeavesTheOthersTheirs()
+    {
+        var (container, entry, members) = CreateLoot(DiceBidRuleKind.Default, DiceBidRuleKind.Default);
+        entry.Item.Template.LootMulti = true;
+        entry.TakenBy.Add(members[0].Id);
+
+        var taken = container.TryTakeLoot(members[0], entry.ItemIndex, null, false);
+
+        await Assert.That(taken).IsFalse();
+        await Assert.That(entry.PlayerRolls.Count).IsEqualTo(0);
+        await Assert.That(container.Items.ContainsKey(entry.ItemIndex)).IsTrue();
+    }
+
+    private static void GiveQuest(Character character, uint questId)
+    {
+        character.Quests = new CharacterQuests(character);
+        character.Quests.ActiveQuests.TryAdd(questId, null);
+    }
+
     private static (LootingContainer, LootingContainerItemEntry, Character[]) CreateLoot(params DiceBidRuleKind[] rules)
     {
         var team = new Team();

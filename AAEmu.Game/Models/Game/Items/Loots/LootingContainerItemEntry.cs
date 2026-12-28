@@ -29,6 +29,10 @@ public class LootingContainerItemEntry
     /// </summary>
     public bool EveryonePassed { get; set; }
     /// <summary>
+    /// Everyone who has their own copy of an item that is there for each member of the party
+    /// </summary>
+    public HashSet<uint> TakenBy { get; } = [];
+    /// <summary>
     /// The generated Item
     /// </summary>
     public Item Item { get; init; }

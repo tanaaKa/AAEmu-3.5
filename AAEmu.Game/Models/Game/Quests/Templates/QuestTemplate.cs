@@ -25,6 +25,10 @@ public class QuestTemplate : IQuestTemplate
     public int Degree { get; set; }
     public bool UseQuestCamera { get; set; }
     public int Score { get; set; }
+    /// <summary>
+    /// Each objective gives points and any mix that reaches the score is enough. In the 3.5 data all quests with a score work like this, with or without LetItDone.
+    /// </summary>
+    public bool CountsPoints => Score > 0;
     public bool UseAcceptMessage { get; set; }
     public bool UseCompleteMessage { get; set; }
     public uint GradeId { get; set; }

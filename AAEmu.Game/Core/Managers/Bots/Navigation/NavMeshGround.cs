@@ -8,7 +8,7 @@ namespace AAEmu.Game.Core.Managers.Bots.Navigation;
 /// <summary>
 /// Triangle nav queries for a world via the shared <see cref="NavCache"/> (same stack as ArcheageZones bots).
 /// </summary>
-public sealed class NavMeshGround(WorldTemplate template)
+public sealed class NavMeshGround(WorldTemplate template, NavCache? cache = null)
 {
     private const float LayerEdgeSlack = 0.01f;
 
@@ -27,9 +27,14 @@ public sealed class NavMeshGround(WorldTemplate template)
             return false;
         }
 
-        z = block.HeightAt(triangle, x, y);
+        z = TerrainAt(x, y) ?? block.HeightAt(triangle, x, y);
         return true;
     }
+
+    /// <summary>
+    /// The corners of the triangles lie on the terrain, but wide triangles span hollows and craters many metres above the ground
+    /// </summary>
+    private float? TerrainAt(float x, float y) => _template.TryGetHeight(x, y, out var terrain) && terrain > 0f ? terrain : null;
 
     public bool TryGroundNear(float x, float y, float reference, out float z)
     {
@@ -57,7 +62,7 @@ public sealed class NavMeshGround(WorldTemplate template)
         if (float.IsPositiveInfinity(best))
             return false;
 
-        z = height;
+        z = TerrainAt(x, y) ?? height;
         return true;
     }
 
@@ -97,6 +102,6 @@ public sealed class NavMeshGround(WorldTemplate template)
     {
         var bx = (int)MathF.Floor(x / NavBlock.Size);
         var by = (int)MathF.Floor(y / NavBlock.Size);
-        return NavCache.Instance.Get(_template, bx, by);
+        return (cache ?? NavCache.Instance).Get(_template, bx, by);
     }
 }

@@ -249,7 +249,7 @@ public partial class Quest
             return QuestObjectiveStatus.QuestComplete;
 
         var questComponents = currentStep.Components.Values;
-        if (Template.Score > 0 && Template.LetItDone)
+        if (Template.CountsPoints)
         {
             // Use Score Handler
             var score = 0;
@@ -345,7 +345,7 @@ public partial class Quest
             return 1f;
 
         var questComponents = currentStep.Components.Values;
-        if (Template.Score > 0 && Template.LetItDone)
+        if (Template.CountsPoints)
         {
             // Use Score Handler
             var score = 0;

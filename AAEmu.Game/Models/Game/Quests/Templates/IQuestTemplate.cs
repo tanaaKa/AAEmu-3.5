@@ -12,6 +12,7 @@ public interface IQuestTemplate
     bool RestartOnFail { get; set; }
     bool Selective { get; set; }
     int Score { get; set; }
+    bool CountsPoints { get; }
     bool Successive { get; set; }
     IDictionary<uint, QuestComponentTemplate> Components { get; set; }
     QuestComponentTemplate GetFirstComponent(QuestComponentKind step);

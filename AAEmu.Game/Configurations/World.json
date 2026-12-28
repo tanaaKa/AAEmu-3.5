@@ -16,6 +16,7 @@
         "SkillStartDelayMs": 0,
         "NavMeshRoutes": true,
         "NpcChaseRouteFixes": true,
+        "NpcStaysOnFloor": true,
         "NpcLookIntervalMs": 400,
         "NpcUnwatchedPassDivider": 4,
         "UnloadEmptyPlacesMinutes": 5,

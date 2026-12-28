@@ -167,6 +167,12 @@ public class WorldConfig
     public bool NpcChaseRouteFixes { get; set; } = true;
 
     /// <summary>
+    /// NPCs that walk through a building step onto its floor where the floor data has a step or no stairs, and return to
+    /// the floor they were spawned on. With false they can end up on the terrain below the floor.
+    /// </summary>
+    public bool NpcStaysOnFloor { get; set; } = true;
+
+    /// <summary>
     /// How often an NPC that is not fighting looks around for enemies and for players to greet, in milliseconds.
     /// The emulator looked on every pass, ten times a second, which is most of the work of a busy world.
     /// With 0 NPCs look on every pass as the emulator had it.

@@ -232,7 +232,8 @@ public class ReturnStateBehavior : BaseCombatBehavior
         var here = AiUtils.SnapWalkTarget(Ai, Ai.Owner.Transform.World.Position);
         var flatHome = MathUtil.CalculateDistance(
             new Vector3(Ai.HomePosition.X, Ai.HomePosition.Y, here.Z), here, true);
-        if (flatHome <= ReturnMovementRules.HomeRadiusMetres * 2f)
+        // The height it arrived with may be that of the terrain below the floor and must not become its home
+        if (flatHome <= ReturnMovementRules.HomeRadiusMetres * 2f && !Ai.Owner.SettleAtHome())
         {
             Ai.HomePosition = Ai.HomePosition with { Z = here.Z };
             Ai.IdlePosition = here;

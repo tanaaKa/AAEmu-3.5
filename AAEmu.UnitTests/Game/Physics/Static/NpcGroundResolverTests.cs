@@ -322,6 +322,37 @@ public class NpcGroundResolverTests
         await Assert.That(z).IsEqualTo(expected).Within(0.02f);
     }
 
+    /// <summary>The brush floor of these tests is at 11 m, the terrain lies below it.</summary>
+    [Test]
+    [Arguments(10f, 8f, null, 11f)] // the next room is a metre higher
+    [Arguments(9f, 7f, null, 7f)] // two metres are too high to climb
+    [Arguments(8f, 8f, 11.2f, 11f)] // comes in from outside and its target stands on the floor
+    [Arguments(8f, 8f, 8.5f, 8f)] // the target is under the floor as well
+    [Arguments(6f, 6f, 11f, 6f)] // walks under a bridge
+    [Arguments(11f, 11f, 11f, 11f)]
+    public async Task StayOnFloor_DoesNotLeaveAnNpcBetweenFloorAndTerrain(float foot, float ground, float? goal, float expected)
+    {
+        var geometry = NewManager();
+        var template = Template();
+        await geometry.EnsureZoneAsync(template, 137);
+
+        var z = new NpcGroundResolver(geometry).StayOnFloor(template, 137, 100f, 100f, foot, ground, goal);
+
+        await Assert.That(z).IsEqualTo(expected).Within(0.01f);
+    }
+
+    [Test]
+    public async Task StayOnFloor_BesideTheFloor_FollowsTheTerrain()
+    {
+        var geometry = NewManager();
+        var template = Template();
+        await geometry.EnsureZoneAsync(template, 137);
+
+        var z = new NpcGroundResolver(geometry).StayOnFloor(template, 137, 110f, 100f, 10f, 8f, 11f);
+
+        await Assert.That(z).IsEqualTo(8f);
+    }
+
     [Test]
     public async Task SettledZ_WithoutAnyFloor_KeepsTheSpawnHeight()
     {

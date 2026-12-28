@@ -206,7 +206,7 @@ public class LootingContainer(IBaseUnit owner)
                 var lootPack = LootGameData.Instance.GetPack(lootPackDropping.LootPackId);
                 if (lootPack == null)
                     continue;
-                lootPackResults.AddRange(lootPack.GeneratePackNewV2(lootDropRate, lootGoldRate, killer as Character, ActabilityType.None));
+                lootPackResults.AddRange(lootPack.GeneratePackNewV2(lootDropRate, lootGoldRate, killer as Character, ActabilityType.None, looters: EligiblePlayers));
                 // var items = lootPack.GenerateNpcPackItems(ref baseId, killer, lootDropRate, lootGoldRate);
                 // RegisterItems(items);
             }
@@ -295,24 +295,12 @@ public class LootingContainer(IBaseUnit owner)
     }
 
     /// <summary>
-    /// Broadcasts packet to all players in the list of targets
-    /// </summary>
-    /// <param name="players"></param>
-    /// <param name="packet"></param>
-    private void SendPacketToPlayers(HashSet<Character> players, GamePacket packet)
-    {
-        foreach (var target in players)
-        {
-            target.SendPacket(packet);
-        }
-    }
-
-    /// <summary>
     /// Sends the SCLootableStatePacket to all involved players and updates despawn times if needed
     /// </summary>
     private void UpdateLootState()
     {
-        SendPacketToPlayers(EligiblePlayers, new SCLootableStatePacket(LootOwnerType, LootOwner.ObjId, Items.Count > 0));
+        foreach (var player in EligiblePlayers)
+            player.SendPacket(new SCLootableStatePacket(LootOwnerType, LootOwner.ObjId, HasAnythingFor(player)));
         // If no items left, then reduce the despawn timer if needed
         if (Items.Count <= 0)
         {
@@ -357,16 +345,9 @@ public class LootingContainer(IBaseUnit owner)
         // If LootAll is set, try to loot all items immediately
         if (lootAll)
         {
-            // Try to loot all items
-            var lootedItems = new List<ushort>();
-            foreach (var (itemIndex, itemEntry) in Items)
-            {
-                if (TryTakeLoot(player, itemIndex, itemEntry, true))
-                    lootedItems.Add(itemIndex);
-            }
-            // Remove actually looted items
-            foreach (var lootedItemIndex in lootedItems)
-                Items.Remove(lootedItemIndex);
+            // Try to loot all items, those that are gone are removed by that
+            foreach (var (itemIndex, itemEntry) in Items.Where(entry => IsFor(player, entry.Value)).ToArray())
+                TryTakeLoot(player, itemIndex, itemEntry, true);
         }
 
         // Send packet update of remaining items, or loot state if all has been looted already
@@ -377,14 +358,35 @@ public class LootingContainer(IBaseUnit owner)
         // else
         if (Items.Count > 0)
         {
-            var remainingItems = new List<Item>();
-            foreach (var (_, itemEntry) in Items)
+            foreach (var reader in OpenedBy)
             {
-                remainingItems.Add(itemEntry.Item);
+                var remainingItems = Items.Values.Where(entry => IsFor(reader, entry)).Select(entry => entry.Item).ToList();
+                if (remainingItems.Count > 0)
+                    reader.SendPacket(new SCLootBagDataPacket(remainingItems, lootAll));
             }
 
-            SendPacketToPlayers(OpenedBy, new SCLootBagDataPacket(remainingItems, lootAll));
+            HideWhenEmptyFor(player);
         }
+    }
+
+    private static bool HasQuestFor(Character player, Item item) =>
+        item.Template.LootQuestId == 0 || player.Quests?.HasQuest(item.Template.LootQuestId) == true;
+
+    /// <summary>
+    /// False for the quest item of somebody else and for an item of which the player already has their own copy
+    /// </summary>
+    private static bool IsFor(Character player, LootingContainerItemEntry itemEntry) =>
+        HasQuestFor(player, itemEntry.Item) && !itemEntry.TakenBy.Contains(player.Id);
+
+    private bool HasAnythingFor(Character player) => Items.Values.Any(itemEntry => IsFor(player, itemEntry));
+
+    /// <summary>
+    /// Takes the bag off the corpse for a player when only things for others are left in it
+    /// </summary>
+    private void HideWhenEmptyFor(Character player)
+    {
+        if (Items.Count > 0 && !HasAnythingFor(player))
+            player.SendPacket(new SCLootableStatePacket(LootOwnerType, LootOwner.ObjId, false));
     }
 
     /// <summary>
@@ -434,6 +436,10 @@ public class LootingContainer(IBaseUnit owner)
             }
         }
 
+        // Most quest items are there for each member of the party
+        if (itemEntry.Item.Template.LootMulti && EligiblePlayers.Contains(player) && itemEntry.Item.Template is not BackpackTemplate)
+            return TryTakeOwnCopy(player, itemEntry, didLootAll);
+
         // Check if we already have looting right, if so, try to loot again
         if (itemEntry.HighestRoller == player.Id)
         {
@@ -449,6 +455,9 @@ public class LootingContainer(IBaseUnit owner)
         // Do the Team looting rules require us to do a manual roll?
         var rollMandatory = (TeamLootingRule.MinimumGrade > 0 && itemEntry.Item.Grade >= TeamLootingRule.MinimumGrade) || (TeamLootingRule.RollForBindOnPickup && itemEntry.Item.Template.BindType == ItemBindType.BindOnPickup);
 
+        // A quest item only goes to someone who has the quest
+        var candidates = EligiblePlayers.Where(member => HasQuestFor(member, itemEntry.Item)).ToHashSet();
+
         // Check the other party/raid loot settings (if applicable)
         var allowLootingNow = false;
         switch (TeamLootingRule.LootMethod)
@@ -457,7 +466,7 @@ public class LootingContainer(IBaseUnit owner)
                 allowLootingNow = true;
                 break;
             case LootingRuleMethod.RotateWinner:
-                if (EligiblePlayers.Count <= 1)
+                if (candidates.Count <= 1)
                 {
                     // Only one possible player, so always allow 
                     allowLootingNow = true;
@@ -465,14 +474,25 @@ public class LootingContainer(IBaseUnit owner)
                 else if (KillerTeam != null)
                 {
                     // Kill credits go to a team, pick a winner at random
-                    var winner = KillerTeam.GetNextLootWinner(EligiblePlayers, itemEntry.Owner.LootOwner);
-                    itemEntry.HighestRoller = winner?.Id ?? 0;
-
-                    if (itemEntry.HighestRoller > 0)
+                    while (candidates.Count > 0)
                     {
-                        var res = TryDistributeLootToPlayer(winner, itemEntry, didLootAll);
-                        return winner == player && res;
+                        var winner = KillerTeam.GetNextLootWinner(candidates, itemEntry.Owner.LootOwner);
+                        if (winner == null)
+                            break;
+
+                        itemEntry.HighestRoller = winner.Id;
+                        if (TryDistributeLootToPlayer(winner, itemEntry, didLootAll))
+                            return winner == player;
+
+                        // The item waits for a player with a full bag, a bot never comes back for it
+                        if (!BotManager.IsBot(winner))
+                            return false;
+                        itemEntry.HighestRoller = 0;
+                        candidates.Remove(winner);
                     }
+
+                    allowLootingNow = true;
+                    rollMandatory = false;
                 }
                 else
                 {
@@ -487,6 +507,8 @@ public class LootingContainer(IBaseUnit owner)
             case LootingRuleMethod.LootMaster:
                 allowLootingNow = true;
                 lootTarget = WorldManager.Instance.GetCharacterById(TeamLootingRule.LootMaster) ?? player;
+                if (!HasQuestFor(lootTarget, itemEntry.Item))
+                    lootTarget = player;
                 // TODO: verify if looting range matters
                 break;
             case LootingRuleMethod.Public:
@@ -503,7 +525,7 @@ public class LootingContainer(IBaseUnit owner)
         // If a roll is required, then add all eligible players to the roll pool
         if (rollMandatory && itemEntry.HighestRoller <= 0 && !itemEntry.EveryonePassed)
         {
-            foreach (var eligiblePlayer in EligiblePlayers)
+            foreach (var eligiblePlayer in candidates)
             {
                 itemEntry.PlayerRolls.TryAdd(eligiblePlayer, 0);
             }
@@ -654,10 +676,58 @@ public class LootingContainer(IBaseUnit owner)
 
         // Mark winner
         itemEntry.HighestRoller = winner.Id;
-        TryDistributeLootToPlayer(winner, itemEntry, false);
+        if (TryDistributeLootToPlayer(winner, itemEntry, false) || !BotManager.IsBot(winner))
+            return;
+
+        // A bot that can not take its prize leaves it to the others
+        itemEntry.HighestRoller = 0;
+        itemEntry.EveryonePassed = true;
+        itemEntry.PlayerRolls.Clear();
+    }
+
+    /// <summary>
+    /// Gives a player their own copy, the item stays for the other members who can use it
+    /// </summary>
+    private bool TryTakeOwnCopy(Character player, LootingContainerItemEntry itemEntry, bool didLootAll)
+    {
+        if (itemEntry.TakenBy.Contains(player.Id) || !TryGiveItem(player, itemEntry, didLootAll))
+            return false;
+
+        itemEntry.TakenBy.Add(player.Id);
+        // Bots get theirs right away, so that the corpse does not wait for them
+        foreach (var bot in EligiblePlayers.Where(member => BotManager.IsBot(member) && IsFor(member, itemEntry)).ToArray())
+        {
+            itemEntry.TakenBy.Add(bot.Id);
+            TryGiveItem(bot, itemEntry, false);
+        }
+
+        if (EligiblePlayers.Any(member => IsFor(member, itemEntry)))
+            HideWhenEmptyFor(player);
+        else
+            RemoveEntry(itemEntry);
+        return true;
     }
 
     private bool TryDistributeLootToPlayer(Character player, LootingContainerItemEntry itemEntry, bool didLootAll)
+    {
+        if (!TryGiveItem(player, itemEntry, didLootAll))
+            return false;
+
+        RemoveEntry(itemEntry);
+        return true;
+    }
+
+    private void RemoveEntry(LootingContainerItemEntry itemEntry)
+    {
+        Items.Remove(itemEntry.ItemIndex);
+        if (Items.Count <= 0)
+            UpdateLootState();
+    }
+
+    /// <summary>
+    /// Puts the item into the bag of a player without taking it out of the loot
+    /// </summary>
+    private bool TryGiveItem(Character player, LootingContainerItemEntry itemEntry, bool didLootAll)
     {
         // Somebody else took it since the caller looked
         if (Items.GetValueOrDefault(itemEntry.ItemIndex) != itemEntry)
@@ -720,10 +790,6 @@ public class LootingContainer(IBaseUnit owner)
         }
         // TODO: check what packet this sends to others
         player.SendPacket(new SCLootItemTookPacket(itemEntry.Item.TemplateId, itemEntry.ItemIndex, LootOwnerType, LootOwner.ObjId, itemEntry.Item.Count));
-        Items.Remove(itemEntry.ItemIndex);
-
-        if (Items.Count <= 0)
-            UpdateLootState();
         return true;
     }
 

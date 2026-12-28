@@ -190,7 +190,9 @@ public class NpcSpawner : Spawner<Npc>
     /// </summary>
     public WorldSpawnPosition PickSpawnPosition()
     {
-        if (Placement == null || Template is not { TestRadiusNpc: > 0f })
+        if (Placement == null)
+            return PositionOnGround();
+        if (Template is not { TestRadiusNpc: > 0f })
             return Position;
 
         var isArea = Placement.AreaType == NpcSpawnAreaType.Area && Placement.Triangles.Count > 0;
@@ -232,6 +234,48 @@ public class NpcSpawner : Spawner<Npc>
         }
 
         return Position;
+    }
+
+    /// <summary>
+    /// The place from the spawn file, which for wandering monsters is often some metres above the ground
+    /// </summary>
+    private WorldSpawnPosition PositionOnGround()
+    {
+        var place = new Vector3(Position.X, Position.Y, Position.Z);
+        if (ParentWorld?.Template?.Floor == null || !IsWanderer() || ParentWorld.IsWater(place))
+            return Position;
+
+        var height = NpcSpawnArea.HeightForWanderer(ParentWorld.Template, place);
+        if (height == Position.Z)
+            return Position;
+
+        var lowered = Position.Clone();
+        lowered.Z = height;
+        return lowered;
+    }
+
+    private bool IsWanderer() =>
+        string.IsNullOrEmpty(FollowPath) && !CanFly() &&
+        NpcManager.Instance.GetTemplate(UnitId) is { } kind && RoamEligibilityRules.IsRoamingFamily(kind);
+
+    /// <summary>Longest wait for the buildings around a place</summary>
+    private static readonly TimeSpan s_longestWaitForFloor = TimeSpan.FromSeconds(30);
+
+    private DateTime _waitsForFloorSince;
+
+    /// <summary>
+    /// True for a place above the terrain until it is known whether a floor lies in between
+    /// </summary>
+    private bool WaitsForFloor()
+    {
+        if (Placement != null || CurrentSpawnCount > 0 || ParentWorld?.Template is not { Floor: not null } world ||
+            !world.TryGetHeight(Position.X, Position.Y, out var terrain) || !NpcSpawnArea.IsHanging(Position.Z - terrain) ||
+            (AreaIfHanging == null && Area == null && !IsWanderer()) || world.Floor.IsLoaded(Position.X, Position.Y))
+            return false;
+
+        if (_waitsForFloorSince == default)
+            _waitsForFloorSince = DateTime.UtcNow;
+        return DateTime.UtcNow - _waitsForFloorSince < s_longestWaitForFloor;
     }
 
     /// <summary>
@@ -385,7 +429,8 @@ public class NpcSpawner : Spawner<Npc>
                     didAction = true;
                 }
 
-                if (!didAction && CanSpawnNpcs())
+                // Asked first, a spawner that may spawn counts as used after CanSpawnNpcs
+                if (!didAction && !WaitsForFloor() && CanSpawnNpcs())
                 {
                     //Logger.Debug($"[SpawnerId={SpawnerId}, UnitId={UnitId}] Spawning NPCs...");
                     DoSpawn();

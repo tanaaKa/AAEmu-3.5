@@ -38,6 +38,23 @@ public sealed class FloorQuery(WorldTemplate template, StaticGeometryManager geo
     }
 
     /// <summary>
+    /// False while the buildings of the place are still being read. Until then their floors are missing and only the terrain is found.
+    /// </summary>
+    public bool IsLoaded(float x, float y)
+    {
+        if (geometry == null || !AppConfiguration.Instance.World.StaticGeometryEnabled)
+            return true;
+
+        var zoneKey = NpcGroundResolver.ZoneAt(template, 0, x, y);
+        if (zoneKey == 0 || geometry.IsZoneReady(template, zoneKey))
+            return true;
+
+        // Starts the reading
+        geometry.GetZone(template, zoneKey);
+        return false;
+    }
+
+    /// <summary>
     /// Puts the points of a route on the floor
     /// </summary>
     public Queue<Vector3> PutOnFloor(IEnumerable<Vector3> route)

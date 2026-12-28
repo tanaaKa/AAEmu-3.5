@@ -605,6 +605,13 @@ public class BotOutfitter(Bot bot)
         return $"Wearing {nameOf(item)} now";
     }
 
+    /// <summary>
+    /// Nobody buys an item of a quest that the character does not have, it can only be thrown away
+    /// </summary>
+    internal static bool IsForgottenQuestItem(Character character, Item item) =>
+        item.Template is { LootQuestId: not 0 } template && !character.Quests.HasQuest(template.LootQuestId) &&
+        !QuestItems(character).Contains(item.TemplateId);
+
     private void CleanBag(Character character)
     {
         var bag = character.Inventory.Bag;
@@ -614,6 +621,7 @@ public class BotOutfitter(Bot bot)
 
         var items = bag.Items.ToList();
         var candidates = JunkIn(character, items);
+        candidates.AddRange(items.Where(item => IsForgottenQuestItem(character, item)).Select(item => (item.Id, 0L)));
 
         var junk = PickJunk(candidates, free, Config.BagMinFreeSlots * 2, MaxDestroyedPerPass);
         foreach (var itemId in junk)

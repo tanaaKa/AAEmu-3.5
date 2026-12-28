@@ -27,7 +27,6 @@ public class BaseUnit : GameObject, IBaseUnit
     public SkillModifiers SkillModifiersCache { get; set; }
     public BuffModifiers BuffModifiersCache { get; set; }
     public CombatBuffs CombatBuffs { get; set; }
-    public object ChargeLock { get; set; }
 
     /// <summary>
     /// The loot container for items dropped by this unit

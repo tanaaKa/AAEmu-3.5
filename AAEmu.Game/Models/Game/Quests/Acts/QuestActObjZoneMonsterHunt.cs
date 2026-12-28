@@ -21,7 +21,7 @@ public class QuestActObjZoneMonsterHunt(QuestComponentTemplate parentComponent) 
     public override bool RunAct(Quest quest, QuestAct questAct, int currentObjectiveCount)
     {
         Logger.Debug($"{QuestActTemplateName}({DetailId}).RunAct: Quest: {quest.TemplateId}, Owner {quest.Owner.Name} ({quest.Owner.Id}), Zone {ZoneId}");
-        return quest.Template is { Score: > 0, LetItDone: true }
+        return quest.Template is { CountsPoints: true }
             ? currentObjectiveCount * Count >= quest.Template.Score
             : currentObjectiveCount >= Count;
     }

@@ -1,5 +1,7 @@
 using System.Numerics;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Models.Game.AI.v2.Behaviors.Common;
+using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
 using AAEmu.Game.Physics.Static;
 using AAEmu.Game.Utils;
@@ -71,6 +73,9 @@ public partial class Npc
                 ? WorldManager.Instance.GetZoneId(template, x, y)
                 : Transform.ZoneId;
             var ground = WorldManager.Instance.GetReferenceHeight(Ai, x, y, footZ, zoneKey);
+            if (!CanFly && AppConfiguration.Instance.World is { NpcStaysOnFloor: true, StaticGeometryEnabled: true } &&
+                ParentWorld?.Template is { } floors && WorldManager.Instance.NpcGroundResolver is { } resolver)
+                ground = resolver.StayOnFloor(floors, zoneKey, x, y, footZ, ground, WalkGoalZ());
             return NpcFootingRules.KeepUnseenFloor(UnseenFloorZ, footZ, ground) ?? ground;
         }
         var geo = ParentWorld?.Template?.GeoData;
@@ -89,6 +94,38 @@ public partial class Npc
         }
 
         return footZ;
+    }
+
+    /// <summary>The height of what this NPC walks to, null on a path</summary>
+    private float? WalkGoalZ()
+    {
+        if (Ai.GetCurrentBehavior() is ReturnStateBehavior)
+            return Ai.HomePosition.Z;
+        if (IsInBattle && CurrentTarget is Unit target)
+            return target.Transform.World.Position.Z;
+        return IsInPatrol ? null : Ai.IdlePosition.Z;
+    }
+
+    /// <summary>
+    /// Puts an NPC that came home on another level back on the floor it was spawned on
+    /// </summary>
+    /// <returns>False when it stands at the right height already</returns>
+    public bool SettleAtHome()
+    {
+        if (CanFly || !AppConfiguration.Instance.World.NpcStaysOnFloor || ParentWorld?.Template is not { } template ||
+            WorldManager.Instance.NpcGroundResolver is not { } resolver)
+            return false;
+
+        var home = Ai.HomePosition;
+        var z = resolver.SettledZ(template, ResolveZoneKeyAt(home.X, home.Y), home.X, home.Y, home.Z);
+        if (MathF.Abs(z - Transform.World.Position.Z) <= NpcGroundResolver.StepUpMetres)
+            return false;
+
+        Transform.Local.SetPosition(home.X, home.Y, z);
+        Ai.HomePosition = home with { Z = z };
+        Ai.IdlePosition = Ai.HomePosition;
+        StopMovement();
+        return true;
     }
 
     /// <summary>Конечная точка импульса (knockback, blink): P4 в пределах 5 м от исходного Z.</summary>
