@@ -162,6 +162,12 @@ public class ExperienceManager : Singleton<ExperienceManager>, IExperienceManage
     /// <returns>The total number of skill points for the given level, or 0 if the level is invalid.</returns>
     public int GetSkillPointsForLevel(byte level)
         => GetTemplateForLevel(level)?.SkillPoints ?? 0;
+
+    /// <summary>
+    /// Experience that a guild gets when one of its members reaches this level
+    /// </summary>
+    internal int GetExpeditionExpForLevel(byte level)
+        => GetTemplateForLevel(level)?.ExpeditionExp ?? 0;
     #endregion Level
 
     #region Heir Levels

@@ -2,8 +2,11 @@
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Faction;
+using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Actions;
 using MySql.Data.MySqlClient;
 
 namespace AAEmu.Game.Models.Game.Expeditions;
@@ -18,6 +21,7 @@ public class Expedition : SystemFaction
 
     public DateTime ProtectTime { get; set; }
     public bool isDisbanded { get; set; } = false;
+    public ExpeditionProgress Progress { get; } = new();
 
     internal void AddMember(ExpeditionMember member)
     {
@@ -46,6 +50,8 @@ public class Expedition : SystemFaction
 
         SendPacket(new SCExpeditionMemberStatusChangedPacket(member, 0));
         ChatManager.Instance.GetGuildChat(this).JoinChannel(character);
+        GroupLevelBuffs.Refresh(character);
+        HandInRibbon(character);
     }
 
     public void OnCharacterLogout(Character character)
@@ -100,6 +106,66 @@ public class Expedition : SystemFaction
             member.ContributionPoint += points;
             return member;
         }
+    }
+
+    public void AddExp(int amount)
+    {
+        var added = Progress.AddExp(amount, DateTime.UtcNow, GroupLevelGameData.Instance.ExpeditionLevels);
+        if (added > 0)
+            SendPacket(new SCExpeditionExpAddReceivedPacket(added));
+    }
+
+    /// <summary>
+    /// The guild goes up a level when it has the experience and its leader has the ribbon for it.
+    /// The button of the client for this needs a packet whose layout is not known.
+    /// </summary>
+    public void HandInRibbon(Character character)
+    {
+        if (character.Id != OwnerId || GroupLevelGameData.Instance.GetExpeditionLevel(Progress.Level + 1) is not { ItemId: > 0 } next ||
+            Progress.Exp < next.TotalExp || !character.Inventory.CheckItems(SlotType.Inventory, next.ItemId, next.ItemCount))
+            return;
+
+        if (character.Inventory.ConsumeItem([SlotType.Inventory], ItemTaskType.QuestRemoveSupplies, next.ItemId, next.ItemCount, null) > 0)
+            RaiseLevel(next.Level, true);
+    }
+
+    /// <returns>False when this is not the next level or the experience is missing</returns>
+    public bool RaiseLevel(uint level, bool isExpNeeded)
+    {
+        if (GroupLevelGameData.Instance.GetExpeditionLevel(level) is not { } next || !Progress.TryRaise(next, isExpNeeded))
+            return false;
+
+        ExpeditionMember[] members;
+        lock (_membershipLock)
+            members = Members.ToArray();
+        foreach (var member in members)
+        {
+            if (WorldManager.Instance.GetCharacterById(member.CharacterId) is not { } character)
+                continue;
+            GroupLevelBuffs.Refresh(character);
+            character.SendMessage($"{Name} has reached guild level {level}.");
+        }
+
+        return true;
+    }
+
+    /// <returns>False when nothing had to be saved</returns>
+    public bool SaveProgress(MySqlConnection connection, MySqlTransaction transaction)
+    {
+        if (isDisbanded || Progress.TakeChange() is not { } progress)
+            return false;
+
+        using var command = connection.CreateCommand();
+        command.Connection = connection;
+        command.Transaction = transaction;
+        command.CommandText = "UPDATE expeditions SET `level` = @level, `exp` = @exp, `daily_exp` = @daily_exp, `exp_updated_at` = @exp_updated_at WHERE `id` = @id";
+        command.Parameters.AddWithValue("@level", progress.Level);
+        command.Parameters.AddWithValue("@exp", progress.Exp);
+        command.Parameters.AddWithValue("@daily_exp", progress.DailyExp);
+        command.Parameters.AddWithValue("@exp_updated_at", progress.UpdatedAt);
+        command.Parameters.AddWithValue("@id", Id);
+        command.ExecuteNonQuery();
+        return true;
     }
 
     public void SendPacket(GamePacket packet)
@@ -177,7 +243,8 @@ public class Expedition : SystemFaction
                 command.Transaction = transaction;
 
                 command.CommandText =
-                    "REPLACE INTO expeditions(`id`,`owner`,`owner_name`,`name`,`mother`,`created_at`) VALUES (@id, @owner, @owner_name, @name, @mother, @created_at)";
+                    "INSERT INTO expeditions(`id`,`owner`,`owner_name`,`name`,`mother`,`created_at`) VALUES (@id, @owner, @owner_name, @name, @mother, @created_at) " +
+                    "ON DUPLICATE KEY UPDATE `owner` = @owner, `owner_name` = @owner_name, `name` = @name, `mother` = @mother, `created_at` = @created_at";
                 command.Parameters.AddWithValue("@id", this.Id);
                 command.Parameters.AddWithValue("@owner", this.OwnerId);
                 command.Parameters.AddWithValue("@owner_name", this.OwnerName);

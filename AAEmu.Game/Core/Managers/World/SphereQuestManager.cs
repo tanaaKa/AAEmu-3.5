@@ -20,7 +20,8 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
 
     private static Dictionary<uint, List<SphereQuest>> _sphereQuests;
 
-    private readonly List<SphereQuestTrigger> _sphereQuestTriggers = [];
+    // Replaced as a whole on every change, other threads read it
+    private volatile List<SphereQuestTrigger> _sphereQuestTriggers = [];
     private List<SphereQuestTrigger> _addQueue = [];
     private List<SphereQuestTrigger> _removeQueue = [];
     private readonly List<SphereQuestStarter> _questStartingSpheres = [];
@@ -46,7 +47,7 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
     {
         // Load sphere data
         if (_sphereQuests == null)
-            _sphereQuests = LoadQuestSpheres(parent.Template);
+            _sphereQuests = LoadAllQuestSpheres();
 
         // Link quest starters to spheres — build first, then swap atomically
         var newStartingSpheres = new List<SphereQuestStarter>();
@@ -61,7 +62,7 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
             if (sphereIdToAdd <= 0)
                 continue;
 
-            foreach (var sphereQuest in sphereQuestList)
+            foreach (var sphereQuest in sphereQuestList.Where(sphere => sphere.WorldId == parent.Template.Name))
             {
                 var newSphere = new SphereQuestStarter
                 {
@@ -85,6 +86,12 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
             _questStartingSpheres.AddRange(newStartingSpheres);
         }
     }
+
+    /// <summary>
+    /// The main world watches the areas of all quests, because players accept quests in one world and finish them in another
+    /// </summary>
+    public static SphereQuestManager ForActiveQuests(ICharacter owner) =>
+        (WorldManager.Instance.MainWorld ?? ((GameObject)owner).ParentWorld).SphereQuestManager;
 
     public void AddSphereQuestTrigger(SphereQuestTrigger trigger)
     {
@@ -132,6 +139,9 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
     /// <param name="questId">Quest to remove, use zero for all triggers of this player</param>
     public void RemoveSphereQuestTriggers(uint ownerId, uint questId)
     {
+        lock (_addLock)
+            _addQueue.RemoveAll(trigger => trigger.Owner.Id == ownerId && (questId == 0 || trigger.Quest.TemplateId == questId));
+
         foreach (var questTrigger in _sphereQuestTriggers)
         {
             if (questTrigger.Owner.Id == ownerId && (questId == 0 || questTrigger.Quest.TemplateId == questId))
@@ -148,6 +158,7 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
             {
                 if (_addQueue?.Count > 0)
                 {
+                    var triggers = _sphereQuestTriggers.ToList();
                     foreach (var addQuestSphereTrigger in _addQueue)
                     {
                         foreach (var sphereQuestTrigger in _sphereQuestTriggers)
@@ -157,8 +168,10 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
                                 break;
                         }
 
-                        _sphereQuestTriggers.Add(addQuestSphereTrigger);
+                        triggers.Add(addQuestSphereTrigger);
                     }
+
+                    _sphereQuestTriggers = triggers;
                 }
                 // Erase the list again for next tick
                 _addQueue = [];
@@ -174,9 +187,10 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
             // Remove player specific triggers
             lock (_remLock)
             {
-                foreach (var triggerToRemove in _removeQueue)
+                if (_removeQueue.Count > 0)
                 {
-                    _sphereQuestTriggers.Remove(triggerToRemove);
+                    var removed = _removeQueue.ToHashSet();
+                    _sphereQuestTriggers = _sphereQuestTriggers.Where(trigger => !removed.Contains(trigger)).ToList();
                 }
 
                 _removeQueue = [];
@@ -246,6 +260,21 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
     public List<SphereQuestTrigger> GetSphereQuestTriggers()
     {
         return _sphereQuestTriggers;
+    }
+
+    private static Dictionary<uint, List<SphereQuest>> LoadAllQuestSpheres()
+    {
+        var sphereQuests = new Dictionary<uint, List<SphereQuest>>();
+        foreach (var worldTemplate in WorldManager.Instance.GetAllWorldTemplates())
+        {
+            foreach (var (componentId, spheres) in LoadQuestSpheres(worldTemplate))
+            {
+                if (!sphereQuests.TryAdd(componentId, spheres))
+                    sphereQuests[componentId].AddRange(spheres);
+            }
+        }
+
+        return sphereQuests;
     }
 
     /// <summary>

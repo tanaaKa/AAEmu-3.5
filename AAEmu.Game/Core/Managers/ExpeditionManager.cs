@@ -17,6 +17,7 @@ using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Team;
 using AAEmu.Game.Models.StaticValues;
+using MySql.Data.MySqlClient;
 
 namespace AAEmu.Game.Core.Managers;
 
@@ -103,6 +104,8 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
                             AggroLink = false,
                             DiplomacyTarget = false
                         };
+
+                        expedition.Progress.Restore(reader.GetUInt32("level"), reader.GetUInt32("exp"), reader.GetUInt32("daily_exp"), reader.GetDateTime("exp_updated_at"));
 
                         _expeditions.Add(expedition.Id, expedition);
                     }
@@ -299,6 +302,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
 
         chatManager.GetGuildChat(expedition).JoinChannel(owner);
         AchievementManager.Instance.ReportEnrollment(owner, CharRecordKind.EnrollGuild);
+        GroupLevelBuffs.Refresh(owner);
         // owner.Save(); // Moved to SaveMananger
 
         foreach (var m in validMembers)
@@ -312,6 +316,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             invited.Expedition = expedition;
             expedition.AddMember(newMember);
             AchievementManager.Instance.ReportEnrollment(invited, CharRecordKind.EnrollGuild);
+            GroupLevelBuffs.Refresh(invited);
 
             invited.BroadcastPacket(
                 new SCUnitExpeditionChangedPacket(invited.ObjId, invited.Id, "", invited.Name, 0, (uint)expedition.Id, false),
@@ -423,6 +428,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             false
         );
         character.Expedition = null;
+        GroupLevelBuffs.Refresh(character);
         character.BroadcastPacket(changedPacket, true);
         expedition.SendPacket(changedPacket);
         Save(expedition);
@@ -451,6 +457,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         if (kickedChar is not null)
         {
             kickedChar.Expedition = null;
+            GroupLevelBuffs.Refresh(kickedChar);
             kickedChar.BroadcastPacket(changedPacket, true);
         }
         expedition.SendPacket(changedPacket);
@@ -536,6 +543,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
                 if (c.IsOnline)
                     c.SendPacket(new SCExpeditionDismissedPacket((uint)guild.Id, true));
                 c.Expedition = null;
+                GroupLevelBuffs.Refresh(c);
             }
             guild.RemoveMember(guild.Members[i]);
         }
@@ -571,6 +579,13 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             transaction.Commit();
         }
     }
+
+    /// <summary>
+    /// Saves the levels and the experience that changed since the last call
+    /// </summary>
+    /// <returns>How many guilds were saved</returns>
+    public int SaveProgress(MySqlConnection connection, MySqlTransaction transaction) =>
+        _expeditions?.Values.ToArray().Count(expedition => expedition.SaveProgress(connection, transaction)) ?? 0;
 
     public static ExpeditionMember GetMemberFromCharacter(Expedition expedition, Character character, bool owner)
     {

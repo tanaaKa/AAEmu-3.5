@@ -18,7 +18,19 @@ public class ExpeditionLevelChange : SpecialEffectAction
         int value3,
         int value4)
     {
-        // TODO ...
-        if (caster is Character) { Logger.Debug("Special effects: ExpeditionLevelChange value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
+        if (caster is not Character character)
+            return;
+
+        if (character.Expedition == null || character.Expedition.OwnerId != character.Id)
+        {
+            // The ribbon is kept
+            skill.Cancelled = true;
+            character.SendErrorMessage(ErrorMessageType.OnlyExpeditionOwner);
+        }
+        else if (!character.Expedition.RaiseLevel((uint)value1, false))
+        {
+            skill.Cancelled = true;
+            character.SendMessage("This ribbon is for another guild level.");
+        }
     }
 }

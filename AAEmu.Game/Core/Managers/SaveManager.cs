@@ -124,6 +124,10 @@ public class SaveManager(
                         // Shipyards
                         var savedShipyards = shipyardManager.Save(connection, transaction);
                         EndPart("shipyards");
+                        // Guild levels
+                        if (ExpeditionManager.TryGetInstance(out var expeditions))
+                            expeditions.SaveProgress(connection, transaction);
+                        EndPart("guild levels");
 
                         // Slaves
                         var savedSlaves = 0;

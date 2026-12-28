@@ -106,7 +106,8 @@ public class SphereQuestTrigger
     {
         if (TickRate > 0 && (DateTime.UtcNow - LastTick).TotalMilliseconds > TickRate)
         {
-            var triggerActive = Sphere.DbSphere == null || UnitRequirementsGameData.Instance.CanTriggerSphere(Sphere.DbSphere, (BaseUnit)Owner);
+            var triggerActive = IsInWorldOfSphere() &&
+                                (Sphere.DbSphere == null || UnitRequirementsGameData.Instance.CanTriggerSphere(Sphere.DbSphere, (BaseUnit)Owner));
 
             if (triggerActive)
             {
@@ -143,6 +144,12 @@ public class SphereQuestTrigger
             LastTick = DateTime.UtcNow;
         }
     }
+
+    /// <summary>
+    /// Dungeons use the same coordinates as the main world
+    /// </summary>
+    private bool IsInWorldOfSphere() =>
+        Owner is not GameObject { ParentWorld.Template: { } world } || Sphere.WorldId == null || world.Name == Sphere.WorldId;
 
     private bool IsThereWithNpc()
     {

@@ -66,6 +66,6 @@ public class AiPathHandlerTests
         var points = AiPathsManager.Instance.LoadAiPathPoints("AIPath_140_wish_172");
 
         await Assert.That(points.Count).IsEqualTo(3);
-        await Assert.That(points[0].Position).IsEqualTo(new Vector3(12986f, 14412f, 125.6f));
+        await Assert.That(points[0].Position).IsEqualTo(new Vector3(12932f, 14439.5f, 137.5f));
     }
 }

@@ -40,6 +40,27 @@ public class NpcSpawnAreaTests
     }
 
     [Test]
+    public async Task MakeAreas_LoneKindWithAnAreaSpawner_WaitsForTheGround()
+    {
+        var wolf = Place(2311, 10f);
+        var owl = Place(4628, 50f);
+
+        var count = NpcSpawnArea.MakeAreas([wolf, owl], [Template(4509, 10, (2311, 1f)), Template(4527, 6, (2311, 1f))]);
+
+        await Assert.That(count).IsEqualTo(0);
+        await Assert.That(wolf.Area).IsNull();
+        await Assert.That(wolf.AreaIfHanging.Id).IsEqualTo(4527u);
+        await Assert.That(owl.AreaIfHanging).IsNull();
+    }
+
+    [Test]
+    [Arguments(0.4f, false)]
+    [Arguments(3f, true)]
+    [Arguments(40f, false)]
+    public async Task IsHanging_OnlyAFewMetresAboveTheGround(float height, bool hangs) =>
+        await Assert.That(NpcSpawnArea.IsHanging(height)).IsEqualTo(hangs);
+
+    [Test]
     public async Task MakeAreas_NoSpawnerForTheseKinds_LeavesThemAlone()
     {
         var one = Place(1, 10f);
@@ -64,6 +85,19 @@ public class NpcSpawnAreaTests
         await Assert.That(shares.Values.Sum()).IsEqualTo(expected);
         await Assert.That(shares[2]).IsGreaterThanOrEqualTo(1);
         await Assert.That(shares[1]).IsGreaterThanOrEqualTo(shares[2]);
+    }
+
+    [Test]
+    public async Task MakeAreas_NeighboursShareTheSpaceBetweenThem()
+    {
+        var places = new[] { Place(668, 0f), Place(678, 0f), Place(668, 50f), Place(678, 50f), Place(668, 900f), Place(678, 900f) };
+
+        NpcSpawnArea.MakeAreas(places, [Template(4174, 6, (668, 0.7f), (678, 0.3f))]);
+
+        await Assert.That(places[0].Area.Radius).IsEqualTo(25f);
+        await Assert.That(places[2].Area.Radius).IsEqualTo(25f);
+        await Assert.That(places[4].Area.Radius).IsEqualTo(NpcSpawnArea.WidestRadius);
+        await Assert.That(NpcSpawnArea.RadiusFor(9, 4f)).IsEqualTo(15f);
     }
 
     [Test]

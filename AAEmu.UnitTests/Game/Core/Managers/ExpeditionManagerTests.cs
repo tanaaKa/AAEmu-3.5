@@ -22,11 +22,11 @@ public class ExpeditionManagerTests
         var expedition = new Expedition();
         var member = new ExpeditionMember { CharacterId = 91456, ContributionPoint = 10 };
         expedition.AddMember(member);
-        var character = new Character(null) { Id = member.CharacterId, Expedition = expedition, HonorPoint = 40, VocationPoint = 55 };
+        var character = new Character(null) { Id = member.CharacterId, Expedition = expedition, HonorPoint = 40, VocationPoint = 55, LeadershipPoint = 30 };
 
         var payload = new SCCharacterGamePointsPacket(character).Write(new PacketStream()).GetBytes();
 
-        await Assert.That(Convert.ToHexString(payload)).IsEqualTo("28000000370000000A000000" + new string('0', 88));
+        await Assert.That(Convert.ToHexString(payload)).IsEqualTo("28000000370000000A000000" + new string('0', 72) + "1E00000000000000");
     }
 
     [Test]

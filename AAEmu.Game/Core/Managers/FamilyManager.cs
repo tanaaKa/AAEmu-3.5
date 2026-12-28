@@ -3,6 +3,7 @@ using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
@@ -85,6 +86,38 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         family.Save(connection, transaction);
 
         transaction.Commit(); // TODO: try/catch
+    }
+
+    /// <returns>Null for a character without a family</returns>
+    public Family GetFamilyOf(Character character) => _families?.GetValueOrDefault(character.Family);
+
+    /// <summary>
+    /// Gives experience to the family of a character
+    /// </summary>
+    public void AddExp(Character character, int amount)
+    {
+        if (amount <= 0 || GetFamilyOf(character) is not { } family)
+            return;
+
+        var data = GroupLevelGameData.Instance;
+        FamilyLevel oldLevel, newLevel;
+        lock (family)
+        {
+            oldLevel = data.GetFamilyLevel(family.Exp);
+            family.Exp += (uint)amount;
+            newLevel = data.GetFamilyLevel(family.Exp);
+        }
+
+        foreach (var member in family.Members.ToArray())
+        {
+            member.Character?.SendMessage($"Your family gained {amount} XP.");
+            if (newLevel.Level == oldLevel.Level)
+                continue;
+            GroupLevelBuffs.Refresh(member.Character);
+            member.Character?.SendMessage($"Your family has reached level {newLevel.Level}.");
+        }
+
+        SaveFamily(family);
     }
 
     /// <summary>
@@ -187,6 +220,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         }
 
         AddFamilyMember(family, invitedChar, title);
+        GroupLevelBuffs.Refresh(invitedChar);
         family.SendPacket(new SCFamilyMemberAddedPacket(family, family.Members.Count - 1));
         SaveFamily(family);
     }
@@ -202,6 +236,8 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         AddFamilyMember(family, invitedChar, invitedCharTitle);
 
         _families.Add(family.Id, family);
+        GroupLevelBuffs.Refresh(invitor);
+        GroupLevelBuffs.Refresh(invitedChar);
 
         family.SendPacket(new SCFamilyCreatedPacket(family));
 
@@ -302,6 +338,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         family.RemoveMember(character);
         _familyMembers.Remove(character.Id);
 
+        GroupLevelBuffs.Refresh(character);
         character.SendPacket(new SCFamilyRemovedPacket(family.Id));
         family.SendPacket(new SCFamilyMemberRemovedPacket(family.Id, false, character.Id));
         chatManager.GetFamilyChat(family.Id)?.LeaveChannel(character);
@@ -328,6 +365,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
                 chatManager.GetFamilyChat(family.Id)?.LeaveChannel(member.Character);
                 member.Character.SendPacket(removed);
                 member.Character.Family = 0;
+                GroupLevelBuffs.Refresh(member.Character);
             }
 
             family.RemoveMember(member);
@@ -374,6 +412,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         if (isOnline)
         {
             chatManager.GetFamilyChat(family.Id)?.LeaveChannel(kickedCharacter);
+            GroupLevelBuffs.Refresh(kickedCharacter);
             kickedCharacter.SendPacket(new SCFamilyRemovedPacket(family.Id));
         }
 

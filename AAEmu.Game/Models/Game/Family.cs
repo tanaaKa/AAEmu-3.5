@@ -14,6 +14,7 @@ public class Family : PacketMarshaler
 
     public uint Id { get; init; }
     public List<FamilyMember> Members { get; } = [];
+    public uint Exp { get; set; }
 
     public override PacketStream Write(PacketStream stream)
     {
@@ -60,6 +61,13 @@ public class Family : PacketMarshaler
 
     public void Load(MySqlConnection connection)
     {
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT exp FROM families WHERE id = @id";
+            command.Parameters.AddWithValue("@id", Id);
+            Exp = Convert.ToUInt32(command.ExecuteScalar() ?? 0u);
+        }
+
         using (var command = connection.CreateCommand())
         {
             // A server that stops before a character is saved leaves a member row behind
@@ -113,6 +121,16 @@ public class Family : PacketMarshaler
             }
 
             _removedMembers.Clear();
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Connection = connection;
+            command.Transaction = transaction;
+            command.CommandText = Members.Count == 0 ? "DELETE FROM families WHERE id = @id" : "REPLACE INTO families(`id`,`exp`) VALUES (@id,@exp)";
+            command.Parameters.AddWithValue("@id", Id);
+            command.Parameters.AddWithValue("@exp", Exp);
+            command.ExecuteNonQuery();
         }
 
         using (var command = connection.CreateCommand())

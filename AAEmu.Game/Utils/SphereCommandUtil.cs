@@ -185,8 +185,7 @@ public class SphereCommandUtil
 
     private static void GetSphereList(Character character, uint questId)
     {
-        var world = character.ParentWorld;
-        var triggers = world.SphereQuestManager.GetSphereQuestTriggers();
+        var triggers = SphereQuestManager.ForActiveQuests(character).GetSphereQuestTriggers();
         var count = 0;
         foreach (var questTrigger in triggers)
         {

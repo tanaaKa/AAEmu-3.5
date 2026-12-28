@@ -168,6 +168,7 @@ CREATE TABLE IF NOT EXISTS `characters` (
   `money2` bigint NOT NULL DEFAULT '0',
   `honor_point` int NOT NULL DEFAULT '0',
   `vocation_point` int NOT NULL DEFAULT '0',
+  `leadership_point` int NOT NULL DEFAULT '0',
   `crime_point` int NOT NULL DEFAULT '0',
   `crime_record` int NOT NULL DEFAULT '0',
   `jury_point` int NOT NULL DEFAULT '0',
@@ -317,8 +318,19 @@ CREATE TABLE IF NOT EXISTS `expeditions` (
   `name` varchar(128) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL,
   `mother` int NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `level` tinyint unsigned NOT NULL DEFAULT '1',
+  `exp` int unsigned NOT NULL DEFAULT '0',
+  `daily_exp` int unsigned NOT NULL DEFAULT '0',
+  `exp_updated_at` datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Guilds';
+
+
+CREATE TABLE IF NOT EXISTS `families` (
+  `id` int unsigned NOT NULL,
+  `exp` int unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Experience of families';
 
 
 CREATE TABLE IF NOT EXISTS `family_members` (

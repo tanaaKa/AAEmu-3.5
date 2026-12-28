@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Models.StaticValues;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Models.Game.Char;
 
@@ -12,8 +13,8 @@ public class SCCharacterGamePointsPacket(Character character) : GamePacket(SCOff
         stream.Write(character.VocationPoint);
         stream.Write(character.Expedition?.GetMember(character.Id)?.ContributionPoint ?? 0);
 
-        for (var i = 0; i < 11; i++)
-            stream.Write(0); // point
+        for (var kind = 3; kind < 14; kind++)
+            stream.Write(kind == (int)GamePointKind.Leadership ? character.LeadershipPoint : 0);
         return stream;
     }
 }

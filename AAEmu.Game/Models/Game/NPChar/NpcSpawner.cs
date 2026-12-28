@@ -160,6 +160,14 @@ public class NpcSpawner : Spawner<Npc>
     [JsonIgnore]
     public NpcSpawnArea Area { get; set; }
 
+    /// <summary>Spawner of the area that this place is the middle of, if it lies above the ground</summary>
+    [JsonIgnore]
+    public NpcSpawnerTemplate AreaIfHanging { get; set; }
+
+    /// <summary>Distance from there to the next area</summary>
+    [JsonIgnore]
+    public float AreaSpacing { get; set; }
+
     public NpcSpawnerTemplate Template { get; set; }
     public List<NpcSpawnerNpc> SpawnableNpcs { get; set; } = []; // List of NPCs that can be spawned
     public ConcurrentDictionary<uint, List<Npc>> SpawnedNpcs { get; set; } = new(); // <SpawnerId, List of spawned NPCs>
@@ -226,11 +234,15 @@ public class NpcSpawner : Spawner<Npc>
     {
         var spawned = new List<Npc>();
         var middle = new Vector3(Position.X, Position.Y, Position.Z);
-        var canFly = NpcManager.Instance.GetTemplate(UnitId) is { } kind && ModelManager.Instance.IsFlyOrSwim(kind.ModelId);
+        var canFly = CanFly();
         var distanceSquared = Template.TestRadiusNpc * Template.TestRadiusNpc;
+        var players = GetPlayersNear(middle);
+        var playerDistanceSquared = Template.TestRadiusPc * Template.TestRadiusPc;
         for (var missing = (int)Template.MaxPopulation - CurrentSpawnCount; missing > 0; missing--)
         {
-            var spot = Area.FindSpot(ParentWorld, middle, canFly, IsFree);
+            // Next to a player only if there is no other spot
+            var spot = Area.FindSpot(ParentWorld, middle, canFly, spot => !IsNextToPlayer(spot) && IsFree(spot)) ??
+                       (players.Count > 0 ? Area.FindSpot(ParentWorld, middle, canFly, IsFree) : null);
             if (spot == null && (CurrentSpawnCount > 0 || spawned.Count > 0))
                 break;
 
@@ -250,6 +262,9 @@ public class NpcSpawner : Spawner<Npc>
 
         return spawned;
 
+        bool IsNextToPlayer(Vector3 spot) =>
+            players.Exists(player => Vector3.DistanceSquared(player.Transform.World.Position, spot) < playerDistanceSquared);
+
         bool IsFree(Vector3 spot)
         {
             foreach (var npc in spawned)
@@ -261,6 +276,20 @@ public class NpcSpawner : Spawner<Npc>
             return !Area.Spawners.Exists(spawner => spawner.HasLiveNpcWithin(spot.X, spot.Y, distanceSquared));
         }
     }
+
+    private List<Character> GetPlayersNear(Vector3 middle)
+    {
+        var players = new List<Character>();
+        if (Template.TestRadiusPc > 0f && ParentWorld.GetRegionByPos(middle) is { } region)
+        {
+            foreach (var neighbor in region.GetNeighbors())
+                neighbor.GetList(players, 0);
+        }
+
+        return players;
+    }
+
+    private bool CanFly() => NpcManager.Instance.GetTemplate(UnitId) is { } kind && ModelManager.Instance.IsFlyOrSwim(kind.ModelId);
 
     private bool HasLiveNpcWithin(float x, float y, float radiusSquared)
     {
@@ -1471,6 +1500,13 @@ public class NpcSpawner : Spawner<Npc>
             Logger.Error($"[Spawn] Can't spawn npc {UnitId} from spawnerId {Id} - Template is null");
             return;
         }
+
+        if (AreaIfHanging is { } areaTemplate && ParentWorld != null)
+        {
+            AreaIfHanging = null;
+            NpcSpawnArea.MakeIfHanging(this, areaTemplate, ParentWorld, CanFly());
+        }
+
         // Population limit. For a zone placement (ArcheageZones <c>SpawnPopulation</c>) a dead unit frees its
         // slot at once, so corpses must not count — otherwise a placement whose units were killed refuses to
         // spawn while every call still looks like "max population reached" and the slot is re-announced forever.

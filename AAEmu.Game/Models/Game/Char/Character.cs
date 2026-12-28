@@ -123,6 +123,7 @@ public partial class Character : Unit, ICharacter
     public long Money2 { get; set; }
     public int HonorPoint { get; set; }
     public int VocationPoint { get; set; }
+    public int LeadershipPoint { get; set; }
 
     /// <summary>
     /// Current crime points (/50)
@@ -1492,6 +1493,7 @@ public partial class Character : Unit, ICharacter
             if (leveledUp)
             {
                 Expedition?.OnCharacterRefresh(this);
+                Expedition?.AddExp(manager.GetExpeditionExpForLevel(Level));
                 BroadcastPacket(new SCLevelChangedPacket(ObjId, Level), true);
             }
         }
@@ -1677,6 +1679,9 @@ public partial class Character : Unit, ICharacter
                     AchievementManager.Instance.ReportLivingPoints(this, change);
                     Events.OnGainLivingPoint(this, new OnGainLivingPointArgs { Point = change });
                 }
+                break;
+            case GamePointKind.Leadership:
+                LeadershipPoint = Math.Max(0, LeadershipPoint + change);
                 break;
             default:
                 Logger.Error($"ChangeGamePoints - Unknown Game Point Type {kind}");
@@ -2344,6 +2349,7 @@ public partial class Character : Unit, ICharacter
                     character.Money2 = reader.GetInt64("money2");
                     character.HonorPoint = reader.GetInt32("honor_point");
                     character.VocationPoint = reader.GetInt32("vocation_point");
+                    character.LeadershipPoint = reader.GetInt32("leadership_point");
                     character.CrimePoint = reader.GetInt16("crime_point");
                     character.CrimeRecord = reader.GetInt32("crime_record");
                     character.JuryPoint = reader.GetInt32("jury_point");
@@ -2465,6 +2471,7 @@ public partial class Character : Unit, ICharacter
                     character.Money2 = reader.GetInt64("money2");
                     character.HonorPoint = reader.GetInt32("honor_point");
                     character.VocationPoint = reader.GetInt32("vocation_point");
+                    character.LeadershipPoint = reader.GetInt32("leadership_point");
                     character.CrimePoint = reader.GetInt16("crime_point");
                     character.CrimeRecord = reader.GetInt32("crime_record");
                     character.JuryPoint = reader.GetInt16("jury_point");
@@ -2752,7 +2759,7 @@ public partial class Character : Unit, ICharacter
                 "`id`,`account_id`,`name`,`access_level`,`race`,`gender`,`unit_model_params`,`level`,`experience`,`heir_exp`," +
                 "`recoverable_exp`,`penaltied_exp`,`hp`,`mp`,`consumed_lp`,`ability1`,`ability2`,`ability3`,`world_id`,`zone_id`,`x`,`y`," +
                 "`z`,`roll`,`pitch`,`yaw`,`faction_id`,`faction_name`,`expedition_id`,`family`,`dead_count`,`dead_time`,`rez_wait_duration`," +
-                "`rez_time`,`rez_penalty_duration`,`leave_time`,`money`,`money2`,`honor_point`,`vocation_point`,`crime_point`," +
+                "`rez_time`,`rez_penalty_duration`,`leave_time`,`money`,`money2`,`honor_point`,`vocation_point`,`leadership_point`,`crime_point`," +
                 "`crime_record`,`jury_point`,`hostile_faction_kills`,`pvp_honor`,`died_in_pvp`,`died_in_pvp_war_zone`,`delete_request_time`," +
                 "`transfer_request_time`,`delete_time`,`auto_use_aapoint`,`prev_point`,`point`,`gift`,`num_inv_slot`,`num_bank_slot`," +
                 "`expanded_expert`,`slots`,`created_at`,`updated_at`,`return_district`,`online_time`,`usable_abil_set_slot_count`)",
@@ -2761,7 +2768,7 @@ public partial class Character : Unit, ICharacter
                     progression.HeirExp, progression.RecoverableExp, progression.PenaltiedExp, Hp, Mp, ConsumedLaborPower, (byte)Ability1, (byte)Ability2,
                     (byte)Ability3, ServerId, place.ZoneId, place.World.Position.X, place.World.Position.Y, place.World.Position.Z, place.World.Rotation.Z,
                     place.World.Rotation.Y, place.World.Rotation.X, Faction.Id, FactionName, Expedition?.Id ?? 0, Family, DeadCount, DeadTime, RezWaitDuration,
-                    RezTime, RezPenaltyDuration, LeaveTime, money, Money2, HonorPoint, VocationPoint, CrimePoint, CrimeRecord, JuryPoint, HostileFactionKills,
+                    RezTime, RezPenaltyDuration, LeaveTime, money, Money2, HonorPoint, VocationPoint, LeadershipPoint, CrimePoint, CrimeRecord, JuryPoint, HostileFactionKills,
                     HonorGainedInCombat, DiedInPvp, DiedInPvpWarZone, DeleteRequestTime, TransferRequestTime, DeleteTime, AutoUseAAPoint, PrevPoint, Point,
                     Gift, NumInventorySlots, NumBankSlots, ExpandedExpert, GetActionSlotsAsBlob(), Created, Updated, ReturnDistrictId, OnlineTime.TotalSeconds,
                     AbilitySetsState?.UsableSlotCount ?? (byte)1

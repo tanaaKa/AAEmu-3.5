@@ -310,6 +310,10 @@ public class UnitReqs
                 // No specific key for this?
                 return Ret(SkillResultKeys.skill_failure, player?.Expedition?.Id > 0);
 
+            case UnitReqsKindType.ExpeditionLevel:
+                // No specific key for this?
+                return Ret(SkillResultKeys.skill_failure, player?.Expedition?.Progress.Level is { } guildLevel && guildLevel >= Value1 && guildLevel <= Value2);
+
             case UnitReqsKindType.ExceptProgressQuestContext:
                 // No specific key for this?
                 var exceptProgressActiveQuest = player?.Quests.ActiveQuests.GetValueOrDefault(Value1);
@@ -342,7 +346,6 @@ public class UnitReqs
             // case UnitReqsKindType.DominionMemberNot:
             // case UnitReqsKindType.InZoneGroupHousingExist:
             // case UnitReqsKindType.TargetNoBuffTag:
-            // case UnitReqsKindType.ExpeditionLevel:
             // case UnitReqsKindType.IsResident:
             // case UnitReqsKindType.ResidentServicePoint:
             // case UnitReqsKindType.HighAbilityLevel:

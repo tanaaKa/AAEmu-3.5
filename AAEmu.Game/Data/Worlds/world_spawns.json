@@ -33,6 +33,17 @@
     },
     {
 
+        "Name": "instance_burntcastle_armory_hard",
+        "SpawnPosition": {
+            "ZoneId": 316,
+            "X": 170.6,
+            "Y": 98.7,
+            "Z": 20.5,
+            "Yaw": -84.4
+        }
+    },
+    {
+
         "Name": "instance_cradle_of_destruction",
         "SpawnPosition": {
             "ZoneId": 264,
@@ -44,9 +55,31 @@
     },
     {
 
+        "Name": "instance_cradle_of_destruction_hard",
+        "SpawnPosition": {
+            "ZoneId": 320,
+            "X": 898.942,
+            "Y": 837.212,
+            "Z": 194.87,
+            "Yaw": 90.0
+        }
+    },
+    {
+
         "Name": "instance_cuttingwind_deadmine",
         "SpawnPosition": {
             "ZoneId": 262,
+            "X": 796.3,
+            "Y": 325.386,
+            "Z": 249.54,
+            "Yaw": 90.0
+        }
+    },
+    {
+
+        "Name": "instance_cuttingwind_deadmine_hard",
+        "SpawnPosition": {
+            "ZoneId": 318,
             "X": 796.3,
             "Y": 325.386,
             "Z": 249.54,
@@ -69,6 +102,16 @@
         "Name": "instance_hadir_farm",
         "SpawnPosition": {
             "ZoneId": 241,
+            "X": 575.28,
+            "Y": 482.01,
+            "Z": 136.755
+        }
+    },
+    {
+
+        "Name": "instance_hadir_farm_hard",
+        "SpawnPosition": {
+            "ZoneId": 317,
             "X": 575.28,
             "Y": 482.01,
             "Z": 136.755
@@ -228,6 +271,16 @@
         "Name": "instance_sal_temple",
         "SpawnPosition": {
             "ZoneId": 240,
+            "X": 431.406,
+            "Y": 300.08,
+            "Z": 154.036,
+            "Yaw": -90.0
+        }
+    },
+    {
+        "Name": "instance_sal_temple_hard",
+        "SpawnPosition": {
+            "ZoneId": 319,
             "X": 431.406,
             "Y": 300.08,
             "Z": 154.036,

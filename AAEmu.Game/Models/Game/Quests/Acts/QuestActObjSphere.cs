@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Models.Game.Quests.Templates;
+﻿using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
 
@@ -34,12 +35,12 @@ public class QuestActObjSphere(QuestComponentTemplate parentComponent) : QuestAc
         base.InitializeAction(quest, questAct);
         quest.Owner.Events.OnEnterSphere += questAct.OnEnterSphere;
         quest.Owner.Events.OnExitSphere += questAct.OnExitSphere;
-        ((GameObject)quest.Owner).ParentWorld.SphereQuestManager.AddSphereQuestTriggers(quest.Owner, quest, questAct.QuestComponent.Template.Id, NpcId);
+        SphereQuestManager.ForActiveQuests(quest.Owner).AddSphereQuestTriggers(quest.Owner, quest, questAct.QuestComponent.Template.Id, NpcId);
     }
 
     public override void FinalizeAction(Quest quest, QuestAct questAct)
     {
-        ((GameObject)quest.Owner).ParentWorld.SphereQuestManager.RemoveSphereQuestTriggers(quest.Owner.Id, quest.TemplateId);
+        SphereQuestManager.ForActiveQuests(quest.Owner).RemoveSphereQuestTriggers(quest.Owner.Id, quest.TemplateId);
         quest.Owner.Events.OnExitSphere -= questAct.OnExitSphere;
         quest.Owner.Events.OnEnterSphere -= questAct.OnEnterSphere;
         base.FinalizeAction(quest, questAct);

@@ -319,7 +319,7 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             return;
 
         foreach (var type in Helpers.GetTypesInNamespace(Assembly.GetAssembly(typeof(QuestManager)), "AAEmu.Game.Models.Game.Quests.Acts"))
-            if (type.BaseType == typeof(QuestActTemplate))
+            if (type.IsSubclassOf(typeof(QuestActTemplate)))
                 _actTemplatesByDetailType.Add(type.Name, []);
 
         Logger.Info("Loading quests...");
@@ -2108,6 +2108,15 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             new QuestActObjConquestWar(component) { ZoneGroupId = (ushort)reader.GetUInt32("zone_group_id") });
         LoadGamePointRewards(connection, "quest_act_supply_honor_points", "QuestActSupplyHonorPoint", GamePointKind.Honor);
         LoadGamePointRewards(connection, "quest_act_supply_contribution_points", "QuestActSupplyContributionPoint", GamePointKind.Contribution);
+        LoadGamePointRewards(connection, "quest_act_supply_leadership_points", "QuestActSupplyLeadershipPoint", GamePointKind.Leadership);
+        LoadActs(connection, "quest_act_supply_expedition_exps", nameof(QuestActSupplyExpeditionExp), (component, reader) =>
+            new QuestActSupplyExpeditionExp(component) { Point = reader.GetInt32("point") });
+        LoadActs(connection, "quest_act_supply_ranked_items", nameof(QuestActSupplyRankedItem), (component, reader) => new QuestActSupplyRankedItem(component)
+        {
+            Rank = reader.GetInt32("rank"), ItemId = reader.GetUInt32("item_id"), Count = reader.GetInt32("count"), GradeId = reader.GetByte("grade_id")
+        });
+        LoadActs(connection, "quest_act_supply_family_exps", nameof(QuestActSupplyFamilyExp), (component, reader) =>
+            new QuestActSupplyFamilyExp(component) { Point = reader.GetInt32("point") });
 
         using (var command = connection.CreateCommand())
         {

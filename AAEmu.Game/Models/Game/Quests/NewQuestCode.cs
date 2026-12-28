@@ -98,10 +98,29 @@ public partial class Quest
         {
             // Changing the step resets ComponentId, but the client starts cutscenes by the component that was finished
             var componentId = res ? questStep.Components.Values.FirstOrDefault()?.Template.Id ?? ComponentId : ComponentId;
-            Owner?.SendPacket(new SCQuestContextUpdatedPacket(this, componentId));
+            // The check of the next step often finds nothing new, and the client needs no second update then
+            if (res || componentId != 0 || !IsAsReported())
+                Owner?.SendPacket(new SCQuestContextUpdatedPacket(this, componentId));
+            _reportedWithStep = res ? (Status, Time, [.. Objectives]) : null;
         }
 
         return res;
+    }
+
+    /// <summary>
+    /// What the client was told when the last step was finished, null after any other update
+    /// </summary>
+    private (QuestStatus Status, DateTime Time, int[] Objectives)? _reportedWithStep;
+
+    /// <summary>
+    /// True if the client already got the current state together with the finished step
+    /// </summary>
+    private bool IsAsReported()
+    {
+        return _reportedWithStep is { } reported &&
+               reported.Status == Status &&
+               reported.Time == Time &&
+               reported.Objectives.AsSpan().SequenceEqual(Objectives);
     }
 
     /// <summary>
@@ -161,10 +180,14 @@ public partial class Quest
                     completedBlock.Body.CopyTo(body, 0);
 
                     Owner.Quests.DropQuest(TemplateId, false, false);
-                    Owner.SendPacket(new SCQuestContextCompletedPacket(TemplateId, body, 0));
+                    // The client expects the finished component here as well
+                    var rewardComponentId = QuestSteps.GetValueOrDefault(QuestComponentKind.Reward)?.Components.Values.FirstOrDefault()?.Template.Id ?? 0;
+                    Owner.SendPacket(new SCQuestContextCompletedPacket(TemplateId, body, rewardComponentId));
                     if (contributionAwarded && Owner is Character character)
                         character.SendGamePointChange(GamePointKind.Contribution, QuestRewardContributionPoint);
                     Owner.Events?.OnQuestComplete(Owner, new OnQuestCompleteArgs { QuestId = TemplateId });
+                    if (Owner is Character { Expedition: { } expedition } leader)
+                        expedition.HandInRibbon(leader);
 
                     return;
                 default:
