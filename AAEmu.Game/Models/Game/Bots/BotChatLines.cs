@@ -627,6 +627,48 @@ public static class BotChatLines
         ]
     };
 
+    /// <summary>What a low bot whispers to a player of a much higher level who invites it</summary>
+    public static readonly IReadOnlyList<string> RefusedByLowBot =
+    [
+        "sorry {name}, you are {theirs} and i am only {level}, i would just die", "thanks for the inv but i am level {level}, way too low for you", "cant join, i am {level} and you are {theirs}. i would be no help",
+        "you are {theirs}?? i am {level}, find someone closer to your level", "no thanks, at {level} i would only slow you down", "sorry, too big a level gap, i am {level} and you are {theirs}",
+        "ask me again when i am closer to {theirs}, i am {level} right now", "i am only {level}, your mobs would eat me. sorry"
+    ];
+
+    /// <summary>What a high bot whispers to a player of a much lower level who invites it</summary>
+    public static readonly IReadOnlyList<string> RefusedByHighBot =
+    [
+        "sorry {name}, i am {level} and you are {theirs}, the gap is too big", "thanks for the inv but i am level {level}, i need mobs around my level", "cant join, you are {theirs} and i am {level}. try someone closer to you",
+        "no thanks, at {level} i get nothing from mobs around {theirs}", "sorry, too big a level gap, you are {theirs} and i am {level}", "level up a bit and ask me again, i am {level} already",
+        "i am {level}, you want someone around {theirs} for that", "not this time {name}, {theirs} and {level} do not go well together"
+    ];
+
+    /// <summary>What a low bot whispers when somebody else in the party is of a much higher level</summary>
+    public static readonly IReadOnlyList<string> RefusedByLowBotForMember =
+    [
+        "sorry {name}, {other} is {theirs} and i am only {level}", "cant join, i am {level} and {other} is {theirs}, too big a gap", "with {other} at {theirs} i would be no help, i am {level}",
+        "your group is too high for me, {other} is {theirs} and i am {level}"
+    ];
+
+    /// <summary>What a high bot whispers when somebody else in the party is of a much lower level</summary>
+    public static readonly IReadOnlyList<string> RefusedByHighBotForMember =
+    [
+        "sorry {name}, {other} is only {theirs} and i am {level}", "cant join, i am {level} and {other} is {theirs}, too big a gap", "your group is too low for me, {other} is {theirs} and i am {level}",
+        "i am {level}, that does not fit with {other} at {theirs}. sorry"
+    ];
+
+    /// <summary>
+    /// The lines for a bot that declines an invite because of the levels
+    /// </summary>
+    /// <param name="botIsLower">Whether the bot is the one with the lower level</param>
+    /// <param name="isInviter">Whether the player of the wrong level is the one who invites</param>
+    public static IReadOnlyList<string> InviteRefusals(bool botIsLower, bool isInviter)
+    {
+        if (isInviter)
+            return botIsLower ? RefusedByLowBot : RefusedByHighBot;
+        return botIsLower ? RefusedByLowBotForMember : RefusedByHighBotForMember;
+    }
+
     /// <summary>What a bot answers to a player who wants to come along to a rift, a boss or a battle</summary>
     public static readonly IReadOnlyDictionary<BotJoinAnswer, IReadOnlyList<string>> JoinAnswers = new Dictionary<BotJoinAnswer, IReadOnlyList<string>>
     {

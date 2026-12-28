@@ -190,6 +190,31 @@ public static class BotPartyRules
         return sameFaction && Math.Abs(leaderLevel - level) <= levelGap && distance <= radius;
     }
 
+    /// <summary>
+    /// Finds the player whose level is too far from the bot's to play together
+    /// </summary>
+    /// <param name="playerLevels">Levels of the players in the party, the one who invites first</param>
+    /// <param name="levelGap">Largest difference that is fine, 0 for any</param>
+    /// <returns>Place in the list of the player furthest off, -1 when all of them fit</returns>
+    public static int FindLevelMismatch(int level, IReadOnlyList<int> playerLevels, int levelGap)
+    {
+        var found = -1;
+        if (levelGap <= 0)
+            return found;
+
+        var worst = levelGap;
+        for (var i = 0; i < playerLevels.Count; i++)
+        {
+            var gap = Math.Abs(playerLevels[i] - level);
+            if (gap <= worst)
+                continue;
+            worst = gap;
+            found = i;
+        }
+
+        return found;
+    }
+
     /// <summary>Tanks stand at the front of the row, healers at its end</summary>
     public static int FormationOrder(BotRole role)
     {

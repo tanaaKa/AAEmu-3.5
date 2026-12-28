@@ -37,6 +37,8 @@ public partial class BotChatter(Bot bot)
     private static readonly TimeSpan s_partGap = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan s_playerCountInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan s_greetAgainAfter = TimeSpan.FromMinutes(15);
+    // An invite to everyone around reaches many bots at once, a few whispers are enough then
+    private static readonly BotRefusalLimit s_refusals = new(3, TimeSpan.FromSeconds(10));
     private static readonly TimeSpan s_sameLineWindow = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan s_replyGap = TimeSpan.FromSeconds(3);
 
@@ -129,6 +131,23 @@ public partial class BotChatter(Bot bot)
             if (_pending.Count < 6)
                 _pending.Add(new PendingLine(at, type, target, text, isExact, false));
         }
+    }
+
+    /// <summary>
+    /// Whispers a player why the bot does not join the party
+    /// </summary>
+    /// <param name="mismatch">The player in the party whose level is too far off, can be the inviter</param>
+    public void RefuseInvite(Character character, Character inviter, Character mismatch)
+    {
+        var now = DateTime.UtcNow;
+        if (!Config.Chatter && !Config.ChatReplies || !s_refusals.TryTake(inviter.Id, now))
+            return;
+
+        var slots = Slots(character, inviter.Name);
+        slots["other"] = mismatch.Name;
+        slots["theirs"] = mismatch.Level.ToString();
+        var lines = BotChatLines.InviteRefusals(mismatch.Level > character.Level, mismatch.Id == inviter.Id);
+        Schedule(now + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2), ChatType.Whisper, inviter.Name, BotChatLines.PickFresh(lines, slots, Random.Shared, s_memory), true);
     }
 
     /// <summary>
@@ -416,7 +435,7 @@ public partial class BotChatter(Bot bot)
             var joiner = OnlineBots()
                 .Where(other => other.Character is { } candidate
                                 && candidate.Transform.InstanceId == sender.Transform.InstanceId
-                                && other.Social.CanAnswerGroupCall(candidate)
+                                && other.Social.CanAnswerGroupCall(candidate, sender)
                                 && BotPartyRules.FitsGroup(sender.Level, candidate.Level, Config.GroupFinderLevelGap,
                                     candidate.GetDistanceTo(sender), Config.GroupFinderRadius, (candidate.Faction?.MotherId ?? 0) == faction))
                 .OrderBy(other => other.Character.GetDistanceTo(sender))

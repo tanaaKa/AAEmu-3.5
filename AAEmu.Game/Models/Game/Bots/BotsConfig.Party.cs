@@ -73,6 +73,12 @@
         public bool PartyRollGreed { get; set; }
 
         /// <summary>
+        /// Largest level difference between a bot and the players of a party it joins, 0 for any level.
+        /// Beyond it the bot declines the invite and whispers why.
+        /// </summary>
+        public int PartyLevelGap { get; set; } = 10;
+
+        /// <summary>
         /// A bot that hears a player call for a group nearby walks over and asks for an invite
         /// </summary>
         public bool GroupFinder { get; set; } = true;

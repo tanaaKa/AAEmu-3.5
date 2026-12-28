@@ -146,8 +146,8 @@ public class BotSocial(Bot bot)
         {
             switch (packet)
             {
-                case SCAskToJoinTeamPacket:
-                    AnswerInvite(character);
+                case SCAskToJoinTeamPacket invite:
+                    AnswerInvite(character, invite.SenderId);
                     break;
                 case SCDuelChallengedPacket challenge:
                     AnswerDuel(character, challenge);
@@ -602,9 +602,42 @@ public class BotSocial(Bot bot)
             bot.Brain.Attack(opponent);
     }
 
-    private void AnswerInvite(Character character)
+    /// <summary>
+    /// Looks for a player in the inviter's party whose level is too far from the bot's. Bots that invite each other pick by level themselves.
+    /// </summary>
+    /// <returns>The player furthest off, null when everybody fits</returns>
+    private static Character FindLevelMismatch(Character character, Character inviter)
+    {
+        if (inviter == null || BotManager.IsBot(inviter))
+            return null;
+
+        var players = new List<Character> { inviter };
+        foreach (var member in TeamManager.Instance.GetActiveTeamByUnit(inviter.Id)?.Members ?? [])
+        {
+            if (member?.Character is { IsOnline: true } other && other.Id != inviter.Id && !BotManager.IsBot(other))
+                players.Add(other);
+        }
+
+        var index = BotPartyRules.FindLevelMismatch(character.Level, players.Select(player => (int)player.Level).ToList(), Config.PartyLevelGap);
+        return index < 0 ? null : players[index];
+    }
+
+    private void AnswerInvite(Character character, uint inviterId)
     {
         var accept = Config.AcceptPartyInvites;
+        if (accept)
+        {
+            var inviter = WorldManager.Instance.GetCharacterById(inviterId);
+            if (FindLevelMismatch(character, inviter) is { } mismatch)
+            {
+                accept = false;
+                Chatter.RefuseInvite(character, inviter, mismatch);
+
+                // No use in waiting next to this player any longer
+                if (_caller?.Id == inviterId)
+                    _callUntil = DateTime.UtcNow;
+            }
+        }
 
         // Field order of CSReplyToJoinTeamPacket. The server finds the invitation by who answers, the ids are not used.
         bot.Send<CSReplyToJoinTeamPacket>(stream =>
@@ -798,10 +831,12 @@ public class BotSocial(Bot bot)
     }
 
     /// <summary>True when the bot is free to walk to a player who calls for a group</summary>
-    public bool CanAnswerGroupCall(Character character)
+    /// <param name="caller">The player who calls</param>
+    public bool CanAnswerGroupCall(Character character, Character caller)
     {
         return _leader == null && _caller == null && bot.Brain.Grind && !bot.Brain.Outing.IsBusy && !character.IsDead && !character.IsInDuel
-               && !bot.Brain.PackRunner.IsBusy && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null;
+               && !bot.Brain.PackRunner.IsBusy && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null
+               && FindLevelMismatch(character, caller) == null;
     }
 
     /// <summary>

@@ -6,6 +6,8 @@ namespace AAEmu.Game.Core.Packets.G2C;
 public class SCAskToJoinTeamPacket(uint teamId, uint senderId, string senderName, bool isParty)
     : GamePacket(SCOffsets.SCAskToJoinTeamPacket, 5)
 {
+    public uint SenderId => senderId;
+
     public override PacketStream Write(PacketStream stream)
     {
         stream.Write(teamId);

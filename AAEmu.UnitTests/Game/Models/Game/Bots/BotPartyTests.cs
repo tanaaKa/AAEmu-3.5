@@ -210,6 +210,45 @@ public class BotPartyTests
     }
 
     [Test]
+    [Arguments(20, new[] { 30 }, 10, -1)]
+    [Arguments(20, new[] { 31 }, 10, 0)]
+    [Arguments(20, new[] { 9 }, 10, 0)]
+    [Arguments(20, new[] { 22, 50, 35 }, 10, 1)]
+    [Arguments(1, new[] { 55 }, 0, -1)]
+    public async Task FindLevelMismatch_PlayersOfOtherLevels_GivesTheOneFurthestOff(int level, int[] players, int gap, int expected)
+    {
+        await Assert.That(BotPartyRules.FindLevelMismatch(level, players, gap)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task RefusalLimit_ManyBotsAtOnce_LetsOnlyAFewWhisper()
+    {
+        var limit = new BotRefusalLimit(2, TimeSpan.FromSeconds(10));
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await Assert.That(limit.TryTake(1, now)).IsTrue();
+        await Assert.That(limit.TryTake(1, now)).IsTrue();
+        await Assert.That(limit.TryTake(1, now)).IsFalse();
+        await Assert.That(limit.TryTake(2, now)).IsTrue();
+        await Assert.That(limit.TryTake(1, now.AddSeconds(10))).IsTrue();
+    }
+
+    [Test]
+    public async Task InviteRefusals_AnyLevelGap_SayTheLevelOfTheBot()
+    {
+        var slots = new Dictionary<string, string> { ["level"] = "12", ["theirs"] = "50", ["name"] = "Ann", ["other"] = "Bob" };
+        foreach (var lines in new[] { BotChatLines.InviteRefusals(true, true), BotChatLines.InviteRefusals(false, true), BotChatLines.InviteRefusals(true, false), BotChatLines.InviteRefusals(false, false) })
+        {
+            foreach (var line in lines)
+            {
+                var text = BotChatLines.Pick([line], slots, new Random(1));
+                await Assert.That(text).Contains("12");
+                await Assert.That(text).DoesNotContain("{");
+            }
+        }
+    }
+
+    [Test]
     public async Task Parse_RoleAndFormationWords_AreCommands()
     {
         await Assert.That(BotChatCommands.Parse("tank")).IsEqualTo(BotChatCommand.RoleTank);
