@@ -4,6 +4,7 @@ public class GameRuleSet
 {
     public uint Id { get; set; }
     public uint CorpsSize { get; set; }
+    public int LevelMin { get; init; }
     public uint Corps1FactionId { get; set; }
     public uint Corps2FactionId { get; set; }
     public int TimeOpening { get; set; }

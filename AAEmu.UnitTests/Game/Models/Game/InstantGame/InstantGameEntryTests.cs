@@ -14,6 +14,7 @@ using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.InstantGame;
 using AAEmu.Game.Models.Game.InstantGame.Static;
+using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
@@ -113,6 +114,17 @@ public class InstantGameEntryTests
     }
 
     [Test]
+    [Arguments(BackpackType.Glider, false)]
+    [Arguments(BackpackType.ToyFlag, false)]
+    [Arguments(BackpackType.TradePack, true)]
+    [Arguments(BackpackType.Fish, true)]
+    public async Task OnlyAPackOnTheBackKeepsACharacterOut(BackpackType type, bool isPack)
+    {
+        await Assert.That(InstantGameManager.IsPack(new BackpackTemplate { BackpackType = type })).IsEqualTo(isPack);
+        await Assert.That(InstantGameManager.IsPack(null)).IsFalse();
+    }
+
+    [Test]
     public async Task AnInvitedOpponentCanBeReplacedInTheSameUnstartedMatch()
     {
         var lobby = new InstantGameManager();
@@ -134,8 +146,11 @@ public class InstantGameEntryTests
         {
             game.AddPlayer(waiting, InstantCorps.Corps1);
             game.AddPlayer(disconnected, InstantCorps.Corps2);
+            await Assert.That(lobby.GetApplicants(13)).IsEmpty();
             SetField(disconnected, "_isOnline", false);
             disconnected.Events.OnDisconnect(this, new OnDisconnectArgs { Player = disconnected });
+            // Whoever waits in a match that lost its opponent still counts as waiting
+            await Assert.That(lobby.GetApplicants(13)).IsEquivalentTo(new[] { waiting });
             lobby.ApplyToBattlefield(13, InstantCorps.Any, replacement);
 
             lobby.BattlefieldTick(TimeSpan.FromSeconds(15));

@@ -13,6 +13,12 @@ public class BattlefieldGameData : Singleton<BattlefieldGameData>, IGameDataLoad
 {
     private Dictionary<uint, Battlefield> _battlefields;
 
+    /// <summary>The battlefields that have rules and places for both sides</summary>
+    public IEnumerable<Battlefield> GetPlayableBattlefields()
+    {
+        return _battlefields.Values.Where(battlefield => battlefield is { RuleSet.CorpsSize: > 0, Spawns: not null });
+    }
+
     public Battlefield GetBattlefield(uint id)
     {
         return _battlefields.GetValueOrDefault(id);
@@ -63,6 +69,7 @@ public class BattlefieldGameData : Singleton<BattlefieldGameData>, IGameDataLoad
                         Id = reader.GetUInt32("id"),
                         BattlefieldId = reader.GetUInt32("battle_field_id"),
                         CorpsSize = reader.GetUInt32("corps_size"),
+                        LevelMin = reader.GetInt32("level_min", 0),
                         Corps1FactionId = reader.GetUInt32("corps1_id"),
                         Corps2FactionId = reader.GetUInt32("corps2_id"),
                         TimeOpening = reader.GetInt32("time_opening"),

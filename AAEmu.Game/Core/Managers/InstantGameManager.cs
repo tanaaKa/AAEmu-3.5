@@ -5,6 +5,8 @@ using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.InstantGame;
 using AAEmu.Game.Models.Game.InstantGame.Static;
+using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Templates;
 
 using NLog;
 
@@ -69,16 +71,17 @@ public class InstantGameManager : Singleton<InstantGameManager>, IInstantGameMan
     }
 
     /// <summary>
-    /// The characters waiting in the queue of a battlefield
+    /// The characters waiting for a match on a battlefield, in the queue or in a match that still needs someone
     /// </summary>
     public List<Character> GetApplicants(uint battlefieldId)
     {
         lock (_lock)
         {
-            if (!_matchmakingQueue.TryGetValue(battlefieldId, out var applicants) || applicants == null)
-                return [];
+            var waiting = _instantGames.Find(game => game.BattlefieldId == battlefieldId && !game.HasStarted && !game.IsFull)?.GetPlayers() ?? [];
+            if (_matchmakingQueue.TryGetValue(battlefieldId, out var applicants))
+                waiting.AddRange(applicants);
 
-            return applicants.Where(character => character != null).ToList();
+            return waiting;
         }
     }
 
@@ -146,6 +149,14 @@ public class InstantGameManager : Singleton<InstantGameManager>, IInstantGameMan
         }
     }
 
+    /// <summary>
+    /// Whether something on the back keeps its bearer out of an arena. Gliders are worn in the same place and do not.
+    /// </summary>
+    internal static bool IsPack(ItemTemplate onBack)
+    {
+        return onBack is BackpackTemplate { BackpackType: not (BackpackType.Glider or BackpackType.ToyFlag) };
+    }
+
     public bool PlayerCanEnter(Character character)
     {
         if (character != null)
@@ -157,7 +168,7 @@ public class InstantGameManager : Singleton<InstantGameManager>, IInstantGameMan
                 return false; // In an instanced world (Dungeon or Mirage)
             else if (character.IsDead)
                 return false; // Is dead
-            else if (character.Inventory.Equipment.GetItemBySlot(26) != null)
+            else if (IsPack(character.Inventory.Equipment.GetItemBySlot((int)EquipmentItemSlot.Backpack)?.Template))
                 return false; // Tradepack equipped
             else if (character.Buffs.CheckBuff(2385))
                 return false; // Rebirth trauma is active

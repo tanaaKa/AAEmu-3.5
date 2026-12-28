@@ -330,7 +330,7 @@ public class BotFlee(Bot bot)
     {
         try
         {
-            if (!Config.Flee || character.IsDead || character.IsInDuel)
+            if (!Config.Flee || character.IsDead || character.IsInDuel || bot.Arena.InGame)
             {
                 _fleeing = false;
                 return false;

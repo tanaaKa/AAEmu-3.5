@@ -593,7 +593,9 @@ public class BotMover(Bot bot)
                 }
                 else
                 {
-                    z = BotSteering.ResolveHeight(position.Z, stepGoal.Z, onGivenWay ? 0f : floor, step.Travelled, stepDistance);
+                    // The starting places of an arena are in no floor data, the terrain far below them is no floor
+                    var isFloorKnown = !onGivenWay && (!bot.Arena.InGame || MathF.Abs(floor - position.Z) <= FloorQuery.SameStorey);
+                    z = BotSteering.ResolveHeight(position.Z, stepGoal.Z, isFloorKnown ? floor : 0f, step.Travelled, stepDistance);
                 }
 
                 if (_wagon != null)

@@ -323,6 +323,21 @@ public class PortedSkillEffectTests
     }
 
     [Test]
+    [Arguments(500, 1000, true)]
+    [Arguments(0, 1000, false)]
+    public async Task DamageOfADeadAttackerDoesNotStartAFight(int attackerHp, int targetHp, bool fights)
+    {
+        var caster = new IsolatedUnit { ObjId = 1, Hp = attackerHp };
+        var target = new IsolatedUnit { ObjId = 2, Hp = targetHp, MaxHp = 1000 };
+
+        Apply(new DamageEffect { DamageType = DamageType.Magic, WeaponSlotId = -1, UseFixedDamage = true, FixedMin = 100, FixedMax = 100 }, caster, target);
+
+        await Assert.That(target.Hp).IsLessThan(targetHp);
+        await Assert.That(target.IsInBattle).IsEqualTo(fights);
+        await Assert.That(caster.IsInBattle).IsEqualTo(fights);
+    }
+
+    [Test]
     public async Task FlaggedPlotHitsDiminishPerUnitAndSkillUntilReset()
     {
         var singleton = typeof(Singleton<PlotManager>).GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;

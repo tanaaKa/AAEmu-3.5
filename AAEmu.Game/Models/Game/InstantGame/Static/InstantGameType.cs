@@ -3,5 +3,6 @@
 public enum InstantGameType
 {
     DrillCamp = 7,
-    Gladiator = 11,
+    Skirmish = 11,
+    Gladiator = 13,
 }

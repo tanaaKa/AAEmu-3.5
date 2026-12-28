@@ -60,6 +60,30 @@ public class SkillUnitRequirementsTests
         await Assert.That(result.ResultKey).IsEqualTo(SkillResultKeys.ok);
     }
 
+    [Test]
+    [Arguments(SkillResultKeys.skill_urk_level, 72)]
+    [Arguments(SkillResultKeys.skill_urk_own_item, 78)]
+    [Arguments(SkillResultKeys.skill_urk_combat, 80)]
+    [Arguments(SkillResultKeys.skill_urk_progress_quest_context, 99)]
+    [Arguments(SkillResultKeys.skill_urk_labor_power_margin, 134)]
+    [Arguments(SkillResultKeys.skill_urk_max_level, 136)]
+    [Arguments(SkillResultKeys.skill_cannot_cast_in_combat, 17)]
+    public async Task RefusalsAreSentWithTheNumbersOfThe35Client(SkillResultKeys key, int number)
+    {
+        await Assert.That((int)SkillResultHelper.SkillResultErrorKeyToId(key)).IsEqualTo(number);
+    }
+
+    [Test]
+    public async Task EveryRequirementRefusalHasItsOwnNumber()
+    {
+        var numbers = Enum.GetValues<SkillResultKeys>()
+            .Where(key => key.ToString().StartsWith("skill_urk_", StringComparison.Ordinal) && key != SkillResultKeys.skill_urk_unknown)
+            .Select(SkillResultHelper.SkillResultErrorKeyToId).ToList();
+
+        await Assert.That(numbers.Distinct().Count()).IsEqualTo(numbers.Count);
+        await Assert.That(numbers.Min()).IsEqualTo(SkillResult.UrkLevel);
+    }
+
     private static UnitRequirementsGameData LoadRequirements(bool withSkillRows = true)
     {
         using var db = new SqliteConnection("Data Source=:memory:");

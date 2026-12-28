@@ -3,7 +3,6 @@ using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.C2G;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
-using AAEmu.Game.Models.Game.InstantGame.Static;
 using NLog;
 
 namespace AAEmu.Game.Models.Game.Bots;
@@ -69,9 +68,6 @@ public static class BotArenaRules
 public class BotArena(Bot bot)
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
-
-    /// <summary>How far around itself a bot looks for an opponent in the arena, in meters</summary>
-    private const float EnemyRadius = 300f;
 
     private static int s_applied;
     private static int s_joined;
@@ -250,9 +246,12 @@ public class BotArena(Bot bot)
     /// </summary>
     public Character FindEnemy(Character character)
     {
+        if (character.CurrentInstantGame is not { IsRoundRunning: true } game)
+            return null;
+
         Character best = null;
         var bestDistance = float.MaxValue;
-        foreach (var other in WorldManager.GetAround<Character>(character, EnemyRadius))
+        foreach (var other in game.GetPlayers())
         {
             if (other == null || other.ObjId == 0 || other.ObjId == character.ObjId || other.IsDead || other.Hp <= 0)
                 continue;
@@ -287,7 +286,9 @@ public class BotArena(Bot bot)
 public static class BotArenaQueue
 {
     private static readonly TimeSpan s_interval = TimeSpan.FromSeconds(20);
+    private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
     private static DateTime s_nextPass;
+    private static DateTime s_nextShortageLog;
 
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
@@ -300,13 +301,11 @@ public static class BotArenaQueue
             return;
         s_nextPass = now + s_interval;
 
-        foreach (var kind in Enum.GetValues<InstantGameType>())
+        foreach (var battlefield in BattlefieldGameData.Instance.GetPlayableBattlefields())
         {
-            var battlefieldId = (uint)kind;
-            var corpsSize = (int)(BattlefieldGameData.Instance.GetBattlefield(battlefieldId)?.RuleSet?.CorpsSize ?? 0);
-            if (corpsSize <= 0)
-                continue;
-
+            var battlefieldId = battlefield.Id;
+            var corpsSize = (int)battlefield.RuleSet.CorpsSize;
+            var levelMin = battlefield.RuleSet.LevelMin;
             var waiting = InstantGameManager.Instance.GetApplicants(battlefieldId);
             var players = waiting.Where(character => !BotManager.IsBot(character)).ToList();
             var needed = BotArenaRules.BotsNeeded(players.Count, waiting.Count - players.Count, corpsSize, Config.ArenaMaxBots, Config.ArenaBotsAlone);
@@ -315,25 +314,34 @@ public static class BotArenaQueue
 
             var playerLevel = players.Count > 0 ? players[0].Level : 0;
             var picked = BotManager.Instance.GetBots()
-                .Where(bot => CanQueue(bot, playerLevel))
-                .OrderBy(_ => Random.Shared.Next())
-                .Take(needed);
+                .Where(bot => CanQueue(bot, playerLevel, playerLevel > 0 ? 0 : levelMin))
+                .OrderBy(bot => bot.Character?.Level < levelMin)
+                .ThenBy(_ => Random.Shared.Next())
+                .Take(needed)
+                .ToList();
             foreach (var bot in picked)
                 bot.Arena.Apply(battlefieldId, now);
+
+            if (players.Count > 0 && picked.Count < needed && now >= s_nextShortageLog)
+            {
+                s_nextShortageLog = now + TimeSpan.FromMinutes(5);
+                Logger.Info($"Arena {battlefieldId} waits for {needed} bots near level {playerLevel}, {picked.Count} were free " +
+                            $"(ArenaLevelGap {Config.ArenaLevelGap}, ArenaMinLevel {Config.ArenaMinLevel})");
+            }
         }
     }
 
     /// <summary>
     /// A bot goes to the arena when it is on its own with nothing in hand and the server would let it in
     /// </summary>
-    private static bool CanQueue(Bot bot, int playerLevel)
+    private static bool CanQueue(Bot bot, int playerLevel, int arenaLevel)
     {
         var character = bot.Character;
         if (character == null || bot.IsLeaving || !bot.Arena.IsFree || !bot.Brain.Grind || bot.Brain.Passenger.IsBusy || bot.Brain.Outing.IsBusy)
             return false;
         if (bot.Social.Leader != null || bot.Brain.Target != null || character.IsInDuel)
             return false;
-        if (!BotArenaRules.FitsLevel(character.Level, Config.ArenaMinLevel, playerLevel, Config.ArenaLevelGap))
+        if (!BotArenaRules.FitsLevel(character.Level, Math.Max(Config.ArenaMinLevel, arenaLevel), playerLevel, Config.ArenaLevelGap))
             return false;
 
         return InstantGameManager.Instance.PlayerCanEnter(character);

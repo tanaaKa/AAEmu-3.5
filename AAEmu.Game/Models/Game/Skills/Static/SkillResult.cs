@@ -79,79 +79,79 @@ public enum SkillResult : byte
     LackHighAbilityResource = 0x44,
     LackSourceItemSet = 0x45,
     LackActability = 0x46,
-    UrkStart = 0x46, // Start offset for UnitReqsKindType
-    UrkLevel = 0x47,
-    UrkAbility = 0x48,
-    UrkRace = 0x49,
-    UrkGender = 0x4A,
-    UrkEquipSlot = 0x4B,
-    UrkEquipItem = 0x4C,
-    UrkOwnItem = 0x4D,
-    UrkTrainedSkill = 0x4E,
-    UrkCombat = 0x4F,
-    UrkStealth = 0x50,
-    UrkHealth = 0x51,
-    UrkBuff = 0x52,
-    UrkTargetBuff = 0x53,
-    UrkTargetCombat = 0x54,
-    UrkCanLearnCraft = 0x55,
-    UrkDoodadRange = 0x56,
-    UrkEquipShield = 0x57,
-    UrkNobuff = 0x58,
-    UrkTargetBuffTag = 0x59,
-    UrkCorpseRange = 0x5A,
-    UrkEquipWeaponType = 0x5B,
-    UrkTargetHealthLessThan = 0x5C,
-    UrkTargetNpc = 0x5D,
-    UrkTargetDoodad = 0x5E,
-    UrkEquipRanged = 0x5F,
-    UrkNoBuffTag = 0x60,
-    UrkCompleteQuestContext = 0x61,
-    UrkProgressQuestContext = 0x62,
-    UrkReadyQuestContext = 0x63,
-    UrkTargetNpcGroup = 0x64,
-    UrkAreaSphere = 0x65,
-    UrkExceptCompleteQuestContext = 0x66,
-    UrkPrecompleteQuestContext = 0x67,
-    UrkTargetOwnerType = 0x68,
-    UrkNotUnderWater = 0x69,
-    UrkFactionMatch = 0x6A,
-    UrkTod = 0x6B,
-    UrkMotherFaction = 0x6C,
-    UrkActabilityPoint = 0x6D,
-    UrkCrimePoint = 0x6E,
-    UrkHonorPoint = 0x6F,
-    UrkLivingPoint = 0x70,
-    UrkCrimeRecord = 0x71,
-    UrkJuryPoint = 0x72,
-    UrkSourceOwnerType = 0x73,
-    UrkAppellation = 0x74,
-    UrkInZone = 0x75,
-    UrkOutZone = 0x76,
-    UrkDominionOwner = 0x77,
-    UrkVerdictOnly = 0x78,
-    UrkFactionMatchOnly = 0x79,
-    UrkMotherFactionOnly = 0x7A,
-    UrkNationOwner = 0x7B,
-    UrkFactionMatchOnlyNot = 0x7C,
-    UrkMotherFactionOnlyNot = 0x7D,
-    UrkNationMember = 0x7E,
-    UrkNationMemberNot = 0x7F,
-    UrkNationOwnerAtPos = 0x80,
-    UrkDominionOwnerAtPos = 0x81,
-    UrkHousing = 0x82,
-    UrkHealthMargin = 0x83,
-    UrkManaMargin = 0x84,
-    UrkLaborPowerMargin = 0x85,
-    UrkNotOnMovingPhysicalVehicle = 0x86,
-    UrkMaxLevel = 0x87,
-    UrkExpeditionOwner = 0x88,
-    UrkExpeditionMember = 0x89,
-    UrkExceptProgressQuestContext = 0x8A,
-    UrkExceptReadyQuestContext = 0x8B,
-    UrkOwnItemNot = 0x8C,
-    UrkLessActabilityPoint = 0x8D,
-    UrkOwnQuestItemGroup = 0x8E,
+    OnlyDuringSwimming = 0x47, // Not in the list of 1.2, moves everything after it by one
+    UrkLevel = 0x48,
+    UrkAbility = 0x49,
+    UrkRace = 0x4A,
+    UrkGender = 0x4B,
+    UrkEquipSlot = 0x4C,
+    UrkEquipItem = 0x4D,
+    UrkOwnItem = 0x4E,
+    UrkTrainedSkill = 0x4F,
+    UrkCombat = 0x50,
+    UrkStealth = 0x51,
+    UrkHealth = 0x52,
+    UrkBuff = 0x53,
+    UrkTargetBuff = 0x54,
+    UrkTargetCombat = 0x55,
+    UrkCanLearnCraft = 0x56,
+    UrkDoodadRange = 0x57,
+    UrkEquipShield = 0x58,
+    UrkNobuff = 0x59,
+    UrkTargetBuffTag = 0x5A,
+    UrkCorpseRange = 0x5B,
+    UrkEquipWeaponType = 0x5C,
+    UrkTargetHealthLessThan = 0x5D,
+    UrkTargetNpc = 0x5E,
+    UrkTargetDoodad = 0x5F,
+    UrkEquipRanged = 0x60,
+    UrkNoBuffTag = 0x61,
+    UrkCompleteQuestContext = 0x62,
+    UrkProgressQuestContext = 0x63,
+    UrkReadyQuestContext = 0x64,
+    UrkTargetNpcGroup = 0x65,
+    UrkAreaSphere = 0x66,
+    UrkExceptCompleteQuestContext = 0x67,
+    UrkPrecompleteQuestContext = 0x68,
+    UrkTargetOwnerType = 0x69,
+    UrkNotUnderWater = 0x6A,
+    UrkFactionMatch = 0x6B,
+    UrkTod = 0x6C,
+    UrkMotherFaction = 0x6D,
+    UrkActabilityPoint = 0x6E,
+    UrkCrimePoint = 0x6F,
+    UrkHonorPoint = 0x70,
+    UrkLivingPoint = 0x71,
+    UrkCrimeRecord = 0x72,
+    UrkJuryPoint = 0x73,
+    UrkSourceOwnerType = 0x74,
+    UrkAppellation = 0x75,
+    UrkInZone = 0x76,
+    UrkOutZone = 0x77,
+    UrkDominionOwner = 0x78,
+    UrkVerdictOnly = 0x79,
+    UrkFactionMatchOnly = 0x7A,
+    UrkMotherFactionOnly = 0x7B,
+    UrkNationOwner = 0x7C,
+    UrkFactionMatchOnlyNot = 0x7D,
+    UrkMotherFactionOnlyNot = 0x7E,
+    UrkNationMember = 0x7F,
+    UrkNationMemberNot = 0x80,
+    UrkNationOwnerAtPos = 0x81,
+    UrkDominionOwnerAtPos = 0x82,
+    UrkHousing = 0x83,
+    UrkHealthMargin = 0x84,
+    UrkManaMargin = 0x85,
+    UrkLaborPowerMargin = 0x86,
+    UrkNotOnMovingPhysicalVehicle = 0x87,
+    UrkMaxLevel = 0x88,
+    UrkExpeditionOwner = 0x89,
+    UrkExpeditionMember = 0x8A,
+    UrkExceptProgressQuestContext = 0x8B,
+    UrkExceptReadyQuestContext = 0x8C,
+    UrkOwnItemNot = 0x8D,
+    UrkLessActabilityPoint = 0x8E,
+    UrkOwnQuestItemGroup = 0x8F,
 }
 
 // ReSharper disable InconsistentNaming
@@ -289,16 +289,15 @@ public static class SkillResultHelper
 
     public static SkillResult SkillResultErrorKeyToId(SkillResultKeys key)
     {
-        // if (ClientVersion == r208022)
-        return SkillResultErrorKeyToIdFor_r208022(key.ToString());
+        return SkillResultErrorKeyToIdFor35(key.ToString());
     }
 
     /// <summary>
-    /// Lookup the SkillResult for Version 1.2 r208022
+    /// Lookup the SkillResult for the 3.5 client, whose requirement results start at 72 instead of the 64 of 1.2
     /// </summary>
     /// <param name="key"></param>
     /// <returns></returns>
-    private static SkillResult SkillResultErrorKeyToIdFor_r208022(string key)
+    private static SkillResult SkillResultErrorKeyToIdFor35(string key)
     {
         switch (key)
         {
@@ -367,75 +366,75 @@ public static class SkillResultHelper
             case "skill_check_character_p_stat_max": return (SkillResult)61; //	You can upgrade this stat to ($1) unknown.
             case "skill_item_secured": return (SkillResult)62; //	89 ?? skill_item_secured
             case "skill_invalid_account_attribute": return (SkillResult)63; //	Your account doesn't have the required permissions.
-            case "skill_urk_level": return (SkillResult)64; //	Your level is too low.
-            case "skill_urk_ability": return (SkillResult)65; //	Your stats are too low.
-            case "skill_urk_race": return (SkillResult)66; //	Does not apply to this race.
-            case "skill_urk_gender": return (SkillResult)67; //	Does not apply to this gender.
-            case "skill_urk_equip_slot": return (SkillResult)68; //	Must be equipped with the proper gear.
-            case "skill_urk_equip_item": return (SkillResult)69; //	Must be equipped with an item.
-            case "skill_urk_own_item": return (SkillResult)70; //	You need ($1) unknown(|r.)
-            case "skill_urk_trained_skill": return (SkillResult)71; //	You haven't learned this skill yet.
-            case "skill_urk_combat": return (SkillResult)72; //	Can't be used in combat.
-            case "skill_urk_stealth": return (SkillResult)73; //	Stealth status does not meet the requirements.
-            case "skill_urk_health": return (SkillResult)74; //	Health does not meet the requirements.
-            case "skill_urk_buff": return (SkillResult)75; //	Must be ($1) unknown.
-            case "skill_urk_target_buff": return (SkillResult)76; //	Target must be ($1) unknown.
-            case "skill_urk_target_combat": return (SkillResult)77; //	Target's combat status does not meet the requirements.
-            case "skill_urk_can_learn_craft": return (SkillResult)78; //	You already learned this crafting skill.
-            case "skill_urk_doodad_range": return (SkillResult)79; //	$1 is not in your immediate surroundings.
-            case "skill_urk_equip_shield": return (SkillResult)80; //	Must be equipped with a shield.
-            case "skill_urk_nobuff": return (SkillResult)81; //	Must not be under the effect of ($1) unknown.
-            case "skill_urk_target_buff_tag": return (SkillResult)82; //	Target must be ($1) unknown.
-            case "skill_urk_corpse_range": return (SkillResult)83; //	No corpses nearby.
-            case "skill_urk_equip_weapon_type": return (SkillResult)84; //	Must be equipped with the correct weapon.
-            case "skill_urk_target_health_less_than": return (SkillResult)85; //	Target's health must be low.
-            case "skill_urk_target_npc": return (SkillResult)86; //	Can only be used on ($1) unknown.
-            case "skill_urk_target_doodad": return (SkillResult)87; //	Invalid object.
-            case "skill_urk_equip_ranged": return (SkillResult)88; //	Must be equipped with a ranged weapon.
-            case "skill_urk_no_buff_tag": return (SkillResult)89; //	Can't do this now.
-            case "skill_urk_complete_quest_context": return (SkillResult)90; //	Quest: $1 must be completed.
-            case "skill_urk_progress_quest_context": return (SkillResult)91; //	Quest: $1 must be in-progress.
-            case "skill_urk_ready_quest_context": return (SkillResult)92; //	Quest: $1 must be completed.
-            case "skill_urk_target_npc_group": return (SkillResult)93; //	Invalid target.
-            case "skill_urk_area_sphere": return (SkillResult)94; //	Can't be used here.
-            case "skill_urk_except_complete_quest_context": return (SkillResult)95; //	89 ?? Skill_urk_except_complete_quest_context
-            case "skill_urk_precomplete_quest_context": return (SkillResult)96; //	Quest: $1 must be in-progress.
-            case "skill_urk_target_owner_type": return (SkillResult)97; //	Invalid target.
-            case "skill_urk_not_under_water": return (SkillResult)98; //	Can't use underwater.
-            case "skill_urk_faction_match": return (SkillResult)99; //	You are not a member of the $1 faction.
-            case "skill_urk_tod": return (SkillResult)100; //	Can't be used at this time.
-            case "skill_urk_mother_faction": return (SkillResult)101; //	Your faction can't use this.
-            case "skill_urk_actability_point": return (SkillResult)102; //	Insufficient $1 proficiency.
-            case "skill_urk_crime_point": return (SkillResult)103; //	89 ?? Skill_urk_crime_point
-            case "skill_urk_honor_point": return (SkillResult)104; //	You don't meet the Honor Point requirements.
-            case "skill_urk_living_point": return (SkillResult)105; //	You don't meet the Vocation Badge requirements.
-            case "skill_urk_crime_record": return (SkillResult)106; //	89 ?? Skill_urk_crime_record
-            case "skill_urk_jury_point": return (SkillResult)107; //	89 ?? Skill_urk_jury_point
-            case "skill_urk_source_owner_type": return (SkillResult)108; //	89 ?? Skill_urk_source_owner_type
-            case "skill_urk_appelation": return (SkillResult)109; //	89 ?? Skill_urk_appelation
-            case "skill_urk_in_zone": return (SkillResult)110; //	Can only be used in $1.
-            case "skill_urk_out_zone": return (SkillResult)111; //	Can't be used in $1.
-            case "skill_urk_dominion_owner": return (SkillResult)112; //	Only Lords can do this.
-            case "skill_urk_verdict_only": return (SkillResult)113; //	Your jury privileges have been revoked. You can no longer serve on juries.
-            case "skill_urk_faction_match_only": return (SkillResult)114; //	You are not a member of the $1 faction.
-            case "skill_urk_mother_faction_only": return (SkillResult)115; //	Your faction can't use this.
-            case "skill_urk_nation_owner": return (SkillResult)116; //	89 ?? Skill_urk_nation_owner
-            case "skill_urk_faction_match_only_not": return (SkillResult)117; //	$1+ HP must be drained first. // This translation seems wrong
-            case "skill_urk_mother_faction_only_not": return (SkillResult)118; //	The $1 sub faction can't do this.
-            case "skill_urk_nation_member": return (SkillResult)119; //	You must be in a nation.
-            case "skill_urk_nation_member_not": return (SkillResult)120; //	You can't be in a nation to do this.
-            case "skill_urk_nation_owner_at_pos": return (SkillResult)121; //	89 ?? Skill_urk_nation_owner_at_pos
-            case "skill_urk_dominion_owner_at_pos": return (SkillResult)122; //	89 ?? Skill_urk_dominion_owner_at_pos
-            case "skill_urk_housing": return (SkillResult)123; //	You do not have $1.
-            case "skill_urk_health_margin": return (SkillResult)124; //	89 ?? Skill_urk_health_margin
-            case "skill_urk_mana_margin": return (SkillResult)125; //	$1+ MP must be drained first.
-            case "skill_urk_labor_power_margin": return (SkillResult)126; //	$1+ Labor must be drained first.
-            case "skill_urk_unknown": return (SkillResult)127; //	Can't use this.
-            case "skill_urk_max_level": return (SkillResult)128; //	Your level is too high.
-            case "skill_urk_expedition_owner": return (SkillResult)129; //	89 ?? Skill_urk_expedition_owner
-            case "skill_urk_expedition_member": return (SkillResult)130; //	89 ?? Skill_urk_expedition_member
-            // case "skill_urk_progress_quest_context": return (SkillResult)131; //	89 ?? Skill_urk_progress_quest_context
-            // case "skill_urk_ready_quest_context": return (SkillResult)132; //	89 ?? Skill_urk_ready_quest_context
+            case "skill_urk_level": return SkillResult.UrkLevel; //	Your level is too low.
+            case "skill_urk_ability": return SkillResult.UrkAbility; //	Your stats are too low.
+            case "skill_urk_race": return SkillResult.UrkRace; //	Does not apply to this race.
+            case "skill_urk_gender": return SkillResult.UrkGender; //	Does not apply to this gender.
+            case "skill_urk_equip_slot": return SkillResult.UrkEquipSlot; //	Must be equipped with the proper gear.
+            case "skill_urk_equip_item": return SkillResult.UrkEquipItem; //	Must be equipped with an item.
+            case "skill_urk_own_item": return SkillResult.UrkOwnItem; //	You need ($1) unknown(|r.)
+            case "skill_urk_trained_skill": return SkillResult.UrkTrainedSkill; //	You haven't learned this skill yet.
+            case "skill_urk_combat": return SkillResult.UrkCombat; //	Can't be used in combat.
+            case "skill_urk_stealth": return SkillResult.UrkStealth; //	Stealth status does not meet the requirements.
+            case "skill_urk_health": return SkillResult.UrkHealth; //	Health does not meet the requirements.
+            case "skill_urk_buff": return SkillResult.UrkBuff; //	Must be ($1) unknown.
+            case "skill_urk_target_buff": return SkillResult.UrkTargetBuff; //	Target must be ($1) unknown.
+            case "skill_urk_target_combat": return SkillResult.UrkTargetCombat; //	Target's combat status does not meet the requirements.
+            case "skill_urk_can_learn_craft": return SkillResult.UrkCanLearnCraft; //	You already learned this crafting skill.
+            case "skill_urk_doodad_range": return SkillResult.UrkDoodadRange; //	$1 is not in your immediate surroundings.
+            case "skill_urk_equip_shield": return SkillResult.UrkEquipShield; //	Must be equipped with a shield.
+            case "skill_urk_nobuff": return SkillResult.UrkNobuff; //	Must not be under the effect of ($1) unknown.
+            case "skill_urk_target_buff_tag": return SkillResult.UrkTargetBuffTag; //	Target must be ($1) unknown.
+            case "skill_urk_corpse_range": return SkillResult.UrkCorpseRange; //	No corpses nearby.
+            case "skill_urk_equip_weapon_type": return SkillResult.UrkEquipWeaponType; //	Must be equipped with the correct weapon.
+            case "skill_urk_target_health_less_than": return SkillResult.UrkTargetHealthLessThan; //	Target's health must be low.
+            case "skill_urk_target_npc": return SkillResult.UrkTargetNpc; //	Can only be used on ($1) unknown.
+            case "skill_urk_target_doodad": return SkillResult.UrkTargetDoodad; //	Invalid object.
+            case "skill_urk_equip_ranged": return SkillResult.UrkEquipRanged; //	Must be equipped with a ranged weapon.
+            case "skill_urk_no_buff_tag": return SkillResult.UrkNoBuffTag; //	Can't do this now.
+            case "skill_urk_complete_quest_context": return SkillResult.UrkCompleteQuestContext; //	Quest: $1 must be completed.
+            case "skill_urk_progress_quest_context": return SkillResult.UrkProgressQuestContext; //	Quest: $1 must be in-progress.
+            case "skill_urk_ready_quest_context": return SkillResult.UrkReadyQuestContext; //	Quest: $1 must be completed.
+            case "skill_urk_target_npc_group": return SkillResult.UrkTargetNpcGroup; //	Invalid target.
+            case "skill_urk_area_sphere": return SkillResult.UrkAreaSphere; //	Can't be used here.
+            case "skill_urk_except_complete_quest_context": return SkillResult.UrkExceptCompleteQuestContext; //	89 ?? Skill_urk_except_complete_quest_context
+            case "skill_urk_precomplete_quest_context": return SkillResult.UrkPrecompleteQuestContext; //	Quest: $1 must be in-progress.
+            case "skill_urk_target_owner_type": return SkillResult.UrkTargetOwnerType; //	Invalid target.
+            case "skill_urk_not_under_water": return SkillResult.UrkNotUnderWater; //	Can't use underwater.
+            case "skill_urk_faction_match": return SkillResult.UrkFactionMatch; //	You are not a member of the $1 faction.
+            case "skill_urk_tod": return SkillResult.UrkTod; //	Can't be used at this time.
+            case "skill_urk_mother_faction": return SkillResult.UrkMotherFaction; //	Your faction can't use this.
+            case "skill_urk_actability_point": return SkillResult.UrkActabilityPoint; //	Insufficient $1 proficiency.
+            case "skill_urk_crime_point": return SkillResult.UrkCrimePoint; //	89 ?? Skill_urk_crime_point
+            case "skill_urk_honor_point": return SkillResult.UrkHonorPoint; //	You don't meet the Honor Point requirements.
+            case "skill_urk_living_point": return SkillResult.UrkLivingPoint; //	You don't meet the Vocation Badge requirements.
+            case "skill_urk_crime_record": return SkillResult.UrkCrimeRecord; //	89 ?? Skill_urk_crime_record
+            case "skill_urk_jury_point": return SkillResult.UrkJuryPoint; //	89 ?? Skill_urk_jury_point
+            case "skill_urk_source_owner_type": return SkillResult.UrkSourceOwnerType; //	89 ?? Skill_urk_source_owner_type
+            case "skill_urk_appelation": return SkillResult.UrkAppellation; //	89 ?? Skill_urk_appelation
+            case "skill_urk_in_zone": return SkillResult.UrkInZone; //	Can only be used in $1.
+            case "skill_urk_out_zone": return SkillResult.UrkOutZone; //	Can't be used in $1.
+            case "skill_urk_dominion_owner": return SkillResult.UrkDominionOwner; //	Only Lords can do this.
+            case "skill_urk_verdict_only": return SkillResult.UrkVerdictOnly; //	Your jury privileges have been revoked. You can no longer serve on juries.
+            case "skill_urk_faction_match_only": return SkillResult.UrkFactionMatchOnly; //	You are not a member of the $1 faction.
+            case "skill_urk_mother_faction_only": return SkillResult.UrkMotherFactionOnly; //	Your faction can't use this.
+            case "skill_urk_nation_owner": return SkillResult.UrkNationOwner; //	89 ?? Skill_urk_nation_owner
+            case "skill_urk_faction_match_only_not": return SkillResult.UrkFactionMatchOnlyNot; //	$1+ HP must be drained first. // This translation seems wrong
+            case "skill_urk_mother_faction_only_not": return SkillResult.UrkMotherFactionOnlyNot; //	The $1 sub faction can't do this.
+            case "skill_urk_nation_member": return SkillResult.UrkNationMember; //	You must be in a nation.
+            case "skill_urk_nation_member_not": return SkillResult.UrkNationMemberNot; //	You can't be in a nation to do this.
+            case "skill_urk_nation_owner_at_pos": return SkillResult.UrkNationOwnerAtPos; //	89 ?? Skill_urk_nation_owner_at_pos
+            case "skill_urk_dominion_owner_at_pos": return SkillResult.UrkDominionOwnerAtPos; //	89 ?? Skill_urk_dominion_owner_at_pos
+            case "skill_urk_housing": return SkillResult.UrkHousing; //	You do not have $1.
+            case "skill_urk_health_margin": return SkillResult.UrkHealthMargin; //	89 ?? Skill_urk_health_margin
+            case "skill_urk_mana_margin": return SkillResult.UrkManaMargin; //	$1+ MP must be drained first.
+            case "skill_urk_labor_power_margin": return SkillResult.UrkLaborPowerMargin; //	$1+ Labor must be drained first.
+            case "skill_urk_unknown": return SkillResult.Failure; //	Can't use this.
+            case "skill_urk_max_level": return SkillResult.UrkMaxLevel; //	Your level is too high.
+            case "skill_urk_expedition_owner": return SkillResult.UrkExpeditionOwner; //	89 ?? Skill_urk_expedition_owner
+            case "skill_urk_expedition_member": return SkillResult.UrkExpeditionMember; //	89 ?? Skill_urk_expedition_member
+            // case "skill_urk_progress_quest_context": return SkillResult.UrkProgressQuestContext; //	89 ?? Skill_urk_progress_quest_context
+            // case "skill_urk_ready_quest_context": return SkillResult.UrkReadyQuestContext; //	89 ?? Skill_urk_ready_quest_context
             default: return SkillResult.Failure;
         }
     }

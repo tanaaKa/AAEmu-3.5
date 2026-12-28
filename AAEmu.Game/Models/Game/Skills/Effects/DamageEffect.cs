@@ -510,10 +510,15 @@ public class DamageEffect : EffectTemplate
         }
 
         // set for all combatants, for RegenTick
-        if (EngageCombat)
+        var engagesCombat = EngageCombat && EngagesCombat(attacker, trg);
+        if (engagesCombat)
         {
             trg.IsInBattle = trg.Hp > 0;
             trg.LastCombatActivity = DateTime.UtcNow;
+        }
+        else if (EngageCombat && trg.Hp <= 0)
+        {
+            trg.IsInBattle = false;
         }
 
         if (trgCharacter != null)
@@ -528,7 +533,7 @@ public class DamageEffect : EffectTemplate
 
         if (attacker != null)
         {
-            if (EngageCombat)
+            if (engagesCombat)
             {
                 attacker.IsInBattle |= trg.Hp > 0;
                 attacker.LastCombatActivity = DateTime.UtcNow;
@@ -619,4 +624,10 @@ public class DamageEffect : EffectTemplate
                 trg.Buffs.TriggerRemoveOn(Buffs.BuffRemoveOn.DamagedBuffTrigger);
         }
     }
+
+    /// <summary>
+    /// Bleeding or poison of a dead attacker goes on, but it does not hold a player or pet in a fight that is over.
+    /// The client is out of combat by then and would only see its food refused.
+    /// </summary>
+    internal static bool EngagesCombat(Unit attacker, Unit target) => target is Npc || attacker is not { Hp: <= 0 };
 }

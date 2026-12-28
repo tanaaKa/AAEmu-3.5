@@ -225,9 +225,21 @@ public partial class InstantGame
         get { lock (_members) return _players.Count == _battlefield.RuleSet.CorpsSize * 2; }
     }
 
+    internal List<Character> GetPlayers()
+    {
+        lock (_members)
+            return [.. _players];
+    }
+
     internal bool HasStarted
     {
         get { lock (_members) return _round != 0; }
+    }
+
+    /// <summary>True while a round is running, not before the gates open and not between two rounds</summary>
+    internal bool IsRoundRunning
+    {
+        get { lock (_members) return _round != 0 && !_restoringRound && !_resultsSent && Environment.TickCount64 >= _roundOpensAt; }
     }
 
     public uint BattlefieldId => _battlefield.Id;

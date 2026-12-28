@@ -719,7 +719,7 @@ public class BotBrain(Bot bot)
 
             Step("target check");
             if (_target != null && (!IsValidTarget(character, _target) || BotDeaths.SendHomeIfStray(_target)
-                                    || _stalemate.GivesUp(_target, now, _outing.IsBusy || isInside) || !_pvp.MayKeep(character, _target) || _outing.Side?.MayKeep(character, _target) == false
+                                    || (!bot.Arena.InGame && _stalemate.GivesUp(_target, now, _outing.IsBusy || isInside)) || !_pvp.MayKeep(character, _target) || _outing.Side?.MayKeep(character, _target) == false
                                     || (!bot.Arena.InGame && !bot.Orders.MayFight(character))))
             {
                 // A target that died was most likely killed by the bot, its loot is picked up a moment later
@@ -2459,7 +2459,13 @@ public class BotBrain(Bot bot)
             return false;
         if (target.Transform.InstanceId != character.Transform.InstanceId || !BotStalemate.IsThere(character, target))
             return false;
-        if (character.GetDistanceTo(target) > Config.LeashDistance || _stalemate.Avoids(target, DateTime.UtcNow))
+        if (bot.Arena.InGame)
+        {
+            // Both sides start far apart and only fight while a round is running
+            if (character.CurrentInstantGame is not { IsRoundRunning: true })
+                return false;
+        }
+        else if (character.GetDistanceTo(target) > Config.LeashDistance || _stalemate.Avoids(target, DateTime.UtcNow))
             return false;
 
         if (BotPvp.IsProtected(character, target) || (target is Npc npc && BotAngler.IsSportFish(npc)))
