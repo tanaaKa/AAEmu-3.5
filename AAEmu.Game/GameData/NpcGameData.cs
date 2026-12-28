@@ -249,6 +249,8 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
         return NpcMemberAndSpawnerTemplateIds.GetValueOrDefault(memberId);
     }
 
+    public IEnumerable<NpcSpawnerTemplate> GetNpcSpawnerTemplates() => NpcSpawnerTemplates.Values;
+
     /// <summary>
     /// Returns a NpcSpawnerTemplate for a given Id
     /// </summary>

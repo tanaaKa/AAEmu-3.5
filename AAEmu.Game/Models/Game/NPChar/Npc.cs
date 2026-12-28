@@ -1168,6 +1168,8 @@ public partial class Npc : Unit
             }
         }
 
+        if (QuestManager.TryGetInstance(out var quests))
+            quests.DoOnGuardedNpcDied(this);
         base.DoDie(killer, killReason);
         ClearAllAggroTargetsAndCheckCombatState();
         // AggroTable.Clear();

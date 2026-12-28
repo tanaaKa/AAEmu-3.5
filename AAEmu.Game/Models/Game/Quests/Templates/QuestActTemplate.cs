@@ -33,6 +33,19 @@ public class QuestActTemplate(QuestComponentTemplate parentComponent)
     public virtual bool CountsAsAnObjective { get; set; }
 
     /// <summary>
+    /// Several quests can use the same entry of a quest_act_xxx table, each of them needs its own act
+    /// </summary>
+    /// <param name="act">The quest_acts entry of the other quest</param>
+    internal QuestActTemplate CopyFor(QuestActTemplate act)
+    {
+        var copy = (QuestActTemplate)MemberwiseClone();
+        copy.ActId = act.ActId;
+        copy.ParentComponent = act.ParentComponent;
+        copy.ParentQuestTemplate = act.ParentQuestTemplate;
+        return copy;
+    }
+
+    /// <summary>
     /// Resolved short name of this Class
     /// </summary>
     protected string QuestActTemplateName
@@ -384,6 +397,14 @@ public class QuestActTemplate(QuestComponentTemplate parentComponent)
     public virtual void OnAbilityLevelUp(QuestAct questAct, object sender, OnAbilityLevelUpArgs args)
     {
         //
+    }
+
+    /// <summary>
+    /// The war of a zone ended while the player was there
+    /// </summary>
+    public virtual void OnWarEnded(QuestAct questAct, object sender, OnWarEndedArgs args)
+    {
+        // Can be overriden
     }
 
     /// <summary>

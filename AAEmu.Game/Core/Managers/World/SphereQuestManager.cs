@@ -1,11 +1,14 @@
 ﻿using System.Globalization;
 using System.Numerics;
+using AAEmu.Commons.IO;
 using AAEmu.Game.GameData;
 using AAEmu.Game.IO;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.World;
+
+using Newtonsoft.Json.Linq;
 
 using NLog;
 
@@ -337,8 +340,52 @@ public class SphereQuestManager(WorldInstance parent) : ISphereQuestManager
             }
         }
 
+        LoadMissingQuestAreas(worldTemplate, sphereQuests);
         return sphereQuests;
     }
+
+    /// <summary>
+    /// Adds the areas of quests that the client files no longer contain
+    /// </summary>
+    private static void LoadMissingQuestAreas(WorldTemplate worldTemplate, Dictionary<uint, List<SphereQuest>> sphereQuests)
+    {
+        var contents = FileManager.GetFileContents(Path.Combine(FileManager.AppPath, "Data", "Worlds", worldTemplate.Name, "quest_areas.json"));
+        if (string.IsNullOrWhiteSpace(contents))
+            return;
+
+        var count = 0;
+        foreach (var area in ParseQuestAreas(contents))
+        {
+            // The client file wins if it knows the area after all
+            if (sphereQuests.ContainsKey(area.Key))
+                continue;
+
+            foreach (var sphere in area)
+            {
+                sphere.WorldId = worldTemplate.Name;
+                if (sphere.ZoneId != 0)
+                    sphere.Xyz = ZoneManager.Instance.ConvertToWorldCoordinates(sphere.ZoneId, sphere.Xyz);
+                count++;
+            }
+
+            sphereQuests.Add(area.Key, area.ToList());
+        }
+
+        Logger.Info($"{count} quest areas come from quest_areas.json");
+    }
+
+    /// <summary>
+    /// Reads quest areas by component. Positions belong to the zone, or to the world when the zone is 0.
+    /// </summary>
+    internal static ILookup<uint, SphereQuest> ParseQuestAreas(string json) =>
+        JArray.Parse(json).ToLookup(area => (uint)area["ComponentId"], area => new SphereQuest
+        {
+            QuestId = (uint)area["QuestId"],
+            ComponentId = (uint)area["ComponentId"],
+            ZoneId = (uint)area["ZoneId"],
+            Xyz = new Vector3((float)area["X"], (float)area["Y"], (float)area["Z"]),
+            Radius = (float)area["Radius"]
+        });
 
     public static List<SphereQuest> GetSpheresForQuest(uint questSphereQuestId)
     {

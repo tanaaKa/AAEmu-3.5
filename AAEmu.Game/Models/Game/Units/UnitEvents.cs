@@ -64,6 +64,7 @@ public class UnitEvents
     public EventHandler<OnLevelUpArgs> OnLevelUp = delegate { };
     public EventHandler<OnMateLevelUpArgs> OnMateLevelUp = delegate { };
     public EventHandler<OnAbilityLevelUpArgs> OnAbilityLevelUp = delegate { };
+    public EventHandler<OnWarEndedArgs> OnWarEnded = delegate { };
     public EventHandler<OnEnterSphereArgs> OnEnterSphere = delegate { };
     public EventHandler<OnExitSphereArgs> OnExitSphere = delegate { };
     public EventHandler<OnCraftArgs> OnCraft = delegate { };
@@ -261,6 +262,11 @@ public class OnMateLevelUpArgs : EventArgs
 public class OnAbilityLevelUpArgs : EventArgs
 {
     // Empty
+}
+
+public class OnWarEndedArgs : EventArgs
+{
+    public ushort ZoneGroupId { get; set; }
 }
 
 public class OnEnterSphereArgs : EventArgs

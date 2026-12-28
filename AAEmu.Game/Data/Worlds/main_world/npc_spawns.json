@@ -379637,5 +379637,1695 @@
       "Pitch": 0.0,
       "Yaw": 0.0
     }
+  },
+  {
+    "Id": 0,
+    "UnitId": 4550,
+    "Title": "Wild Crow",
+    "Position": {
+      "X": 29019.7852,
+      "Y": 7491.045,
+      "Z": 544.568237,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 9687,
+    "Title": "Graverobber",
+    "Position": {
+      "X": 29601.9238,
+      "Y": 9461.554,
+      "Z": 440.609833,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 9566,
+    "Title": "Spotted Centipede",
+    "Position": {
+      "X": 29336.2871,
+      "Y": 7837.052,
+      "Z": 473.84375,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 9562,
+    "Title": "Plagued Woman",
+    "Position": {
+      "X": 28581.8652,
+      "Y": 8086.09229,
+      "Z": 535.9103,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 1347,
+    "Title": "Toxic Helltrap",
+    "Position": {
+      "X": 26990.2,
+      "Y": 6979.75244,
+      "Z": 438.3806,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 3699,
+    "Title": "Hooded Helltrap",
+    "Position": {
+      "X": 27137.5723,
+      "Y": 7129.702,
+      "Z": 465.646057,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 3699,
+    "Title": "Hooded Helltrap",
+    "Position": {
+      "X": 26951.1426,
+      "Y": 7057.26563,
+      "Z": 431.501129,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 3713,
+    "Title": "Ishvaran Preservationist",
+    "Position": {
+      "X": 28715.87,
+      "Y": 6337.30273,
+      "Z": 590.7184,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10103,
+    "Title": "Wandering Soul",
+    "Position": {
+      "X": 28240.1777,
+      "Y": 6285.82031,
+      "Z": 604.752,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 3715,
+    "Title": "Wandering Soul",
+    "Position": {
+      "X": 28743.4219,
+      "Y": 6187.56,
+      "Z": 583.3969,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10083,
+    "Title": "Ruins Watcher",
+    "Position": {
+      "X": 27426.72,
+      "Y": 6374.1875,
+      "Z": 517.05426,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10083,
+    "Title": "Ruins Watcher",
+    "Position": {
+      "X": 27663.9121,
+      "Y": 6454.99756,
+      "Z": 528.1138,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 1008,
+    "Title": "Roaring Lioness",
+    "Position": {
+      "X": 25116.498,
+      "Y": 7683.036,
+      "Z": 319.020447,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 1008,
+    "Title": "Roaring Lioness",
+    "Position": {
+      "X": 25042.24,
+      "Y": 7601.62842,
+      "Z": 307.265,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 8010,
+    "Title": "Huge Ringed Spider",
+    "Position": {
+      "X": 21245.248,
+      "Y": 12225.1016,
+      "Z": 162.848343,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 8041,
+    "Title": "Ynystere Deer",
+    "Position": {
+      "X": 21452.5449,
+      "Y": 12844.8535,
+      "Z": 206.211365,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 8781,
+    "Title": "Forest Doomgaze",
+    "Position": {
+      "X": 21501.4023,
+      "Y": 12273.9863,
+      "Z": 198.745468,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17807,
+    "Title": "Aegis Island Turtle",
+    "Position": {
+      "X": 14581.5752,
+      "Y": 26951.8789,
+      "Z": 107.5703,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17795,
+    "Title": "Blue Crayfish",
+    "Position": {
+      "X": 14625.2656,
+      "Y": 27023.168,
+      "Z": 100.5583,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17807,
+    "Title": "Aegis Island Turtle",
+    "Position": {
+      "X": 14103.2656,
+      "Y": 26249.1543,
+      "Z": 102.4624,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17795,
+    "Title": "Blue Crayfish",
+    "Position": {
+      "X": 14123.3955,
+      "Y": 26813.7695,
+      "Z": 107.5938,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17807,
+    "Title": "Aegis Island Turtle",
+    "Position": {
+      "X": 14783.6367,
+      "Y": 26318.5645,
+      "Z": 102.6015,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17795,
+    "Title": "Blue Crayfish",
+    "Position": {
+      "X": 14056.2842,
+      "Y": 26863.5957,
+      "Z": 102.1026,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17807,
+    "Title": "Aegis Island Turtle",
+    "Position": {
+      "X": 14137.8125,
+      "Y": 26312.6172,
+      "Z": 107.6927,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17805,
+    "Title": "Brown Wendigo",
+    "Position": {
+      "X": 14777.999,
+      "Y": 26659.498,
+      "Z": 161.5852,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17804,
+    "Title": "Black Wendigo",
+    "Position": {
+      "X": 14461.8555,
+      "Y": 26200.9902,
+      "Z": 158.7601,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17805,
+    "Title": "Brown Wendigo",
+    "Position": {
+      "X": 14296.4141,
+      "Y": 27000.4434,
+      "Z": 163.1681,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17804,
+    "Title": "Black Wendigo",
+    "Position": {
+      "X": 13994.1758,
+      "Y": 26527.4922,
+      "Z": 165.6037,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17867,
+    "Title": "Arcane Doppelganger",
+    "Position": {
+      "X": 14444.5713,
+      "Y": 26493.1172,
+      "Z": 132.6002,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17806,
+    "Title": "Large Frilled Troodon",
+    "Position": {
+      "X": 14311.2031,
+      "Y": 26494.334,
+      "Z": 134.818,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17873,
+    "Title": "Large Redwing Harpy",
+    "Position": {
+      "X": 14281.8008,
+      "Y": 26626.9883,
+      "Z": 135.1163,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17752,
+    "Title": "Giant Crab",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17768,
+    "Title": "Blue Lobster",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16410.1484,
+      "Y": 28185.7695,
+      "Z": 101.3687,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17751,
+    "Title": "Lobster",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17768,
+    "Title": "Blue Lobster",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16553.6797,
+      "Y": 28023.6465,
+      "Z": 100.8453,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17751,
+    "Title": "Lobster",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17752,
+    "Title": "Giant Crab",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17768,
+    "Title": "Blue Lobster",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16640.8086,
+      "Y": 28237.2813,
+      "Z": 106.6383,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17751,
+    "Title": "Lobster",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17752,
+    "Title": "Giant Crab",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16575.666,
+      "Y": 27887.1426,
+      "Z": 101.4977,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17751,
+    "Title": "Lobster",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17752,
+    "Title": "Giant Crab",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17768,
+    "Title": "Blue Lobster",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16332.584,
+      "Y": 28323.0078,
+      "Z": 101.4312,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17751,
+    "Title": "Lobster",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17752,
+    "Title": "Giant Crab",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17768,
+    "Title": "Blue Lobster",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16682.1738,
+      "Y": 28022.3809,
+      "Z": 100.695,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17758,
+    "Title": "Behemoth",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17765,
+    "Title": "Saltwater Crocodile",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16249.7031,
+      "Y": 28545.2559,
+      "Z": 102.5179,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17754,
+    "Title": "Sea Turtle",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17765,
+    "Title": "Saltwater Crocodile",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 15976.9863,
+      "Y": 28952.0703,
+      "Z": 105.5256,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17754,
+    "Title": "Sea Turtle",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17758,
+    "Title": "Behemoth",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16231.7715,
+      "Y": 28744.3066,
+      "Z": 105.2586,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17753,
+    "Title": "Yellow Starfish",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17758,
+    "Title": "Behemoth",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17765,
+    "Title": "Saltwater Crocodile",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17812,
+    "Title": "Red Starfish",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17813,
+    "Title": "Purple Starfish",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17814,
+    "Title": "Green Starfish",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 17815,
+    "Title": "Black Starfish",
+    "Position": {
+      "X": 16111.7334,
+      "Y": 28855.6504,
+      "Z": 106.9509,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 5830,
+    "Title": "Poisonous Crested Lizard",
+    "Position": {
+      "X": 8383.601,
+      "Y": 13369.42,
+      "Z": 678.0776,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 2274,
+    "Title": "Honeybee",
+    "Position": {
+      "X": 8266.744,
+      "Y": 13365.8584,
+      "Z": 675.021851,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 2310,
+    "Title": "Crested Lizard",
+    "Position": {
+      "X": 14661.501,
+      "Y": 11657.4258,
+      "Z": 125.776451,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 2701,
+    "Title": "Plains Buffalo",
+    "Position": {
+      "X": 11192.79,
+      "Y": 10659.4229,
+      "Z": 144.82225,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 2796,
+    "Title": "Goldmane Hunter",
+    "Position": {
+      "X": 10470.5225,
+      "Y": 10737.1777,
+      "Z": 173.411987,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10484,
+    "Title": "Black Wolf Knight",
+    "Position": {
+      "X": 8435.348,
+      "Y": 10592.9277,
+      "Z": 227.0285,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 9225,
+    "Title": "Bloodbore",
+    "Position": {
+      "X": 7924.09668,
+      "Y": 8268.778,
+      "Z": 182.1174,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 477,
+    "Title": "Farm Looter",
+    "Position": {
+      "X": 11553.0186,
+      "Y": 11613.5283,
+      "Z": 119.339294,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 1974,
+    "Title": "Wind Elemental",
+    "Position": {
+      "X": 9063.267,
+      "Y": 16731.3926,
+      "Z": 125.048508,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 1981,
+    "Title": "Earth Elemental",
+    "Position": {
+      "X": 9752.3,
+      "Y": 17181.209,
+      "Z": 121.816,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 1667,
+    "Title": "Blackmane Centaur Warrior",
+    "Position": {
+      "X": 13078.0869,
+      "Y": 11573.4346,
+      "Z": 128.3392,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 8176,
+    "Title": "Sentry",
+    "Position": {
+      "X": 12424.14,
+      "Y": 11184.5,
+      "Z": 145.8096,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 2025,
+    "Title": "Blackmane Gnoll Spy",
+    "Position": {
+      "X": 9841.654,
+      "Y": 13105.4072,
+      "Z": 191.805,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 2027,
+    "Title": "Bewitched Corpse",
+    "Position": {
+      "X": 10246.5137,
+      "Y": 12846.5449,
+      "Z": 185.3011,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 10590,
+    "Title": "Headless Warrior",
+    "Position": {
+      "X": 10300.73,
+      "Y": 13060.3018,
+      "Z": 199.488876,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14697,
+    "Title": "Lost Wereshark Swordsman",
+    "Position": {
+      "X": 20024.855,
+      "Y": 27190.658,
+      "Z": 108.753,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14697,
+    "Title": "Lost Wereshark Swordsman",
+    "Position": {
+      "X": 19652.525,
+      "Y": 27486.17,
+      "Z": 118.008,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14697,
+    "Title": "Lost Wereshark Swordsman",
+    "Position": {
+      "X": 19858.027,
+      "Y": 27435.756,
+      "Z": 111.602,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14697,
+    "Title": "Lost Wereshark Swordsman",
+    "Position": {
+      "X": 19973.23,
+      "Y": 27412.982,
+      "Z": 119.01,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14698,
+    "Title": "Lost Wereshark Spearman",
+    "Position": {
+      "X": 20024.855,
+      "Y": 27190.658,
+      "Z": 108.753,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14698,
+    "Title": "Lost Wereshark Spearman",
+    "Position": {
+      "X": 19652.525,
+      "Y": 27486.17,
+      "Z": 118.008,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14698,
+    "Title": "Lost Wereshark Spearman",
+    "Position": {
+      "X": 19858.027,
+      "Y": 27435.756,
+      "Z": 111.602,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14698,
+    "Title": "Lost Wereshark Spearman",
+    "Position": {
+      "X": 19973.23,
+      "Y": 27412.982,
+      "Z": 119.01,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14699,
+    "Title": "Lost Wereshark Warrior",
+    "Position": {
+      "X": 20024.855,
+      "Y": 27190.658,
+      "Z": 108.753,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14699,
+    "Title": "Lost Wereshark Warrior",
+    "Position": {
+      "X": 19652.525,
+      "Y": 27486.17,
+      "Z": 118.008,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14699,
+    "Title": "Lost Wereshark Warrior",
+    "Position": {
+      "X": 19858.027,
+      "Y": 27435.756,
+      "Z": 111.602,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14699,
+    "Title": "Lost Wereshark Warrior",
+    "Position": {
+      "X": 20001.65,
+      "Y": 27223.641,
+      "Z": 107.751,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14699,
+    "Title": "Lost Wereshark Warrior",
+    "Position": {
+      "X": 19973.23,
+      "Y": 27412.982,
+      "Z": 119.01,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
+  },
+  {
+    "Id": 0,
+    "UnitId": 14699,
+    "Title": "Lost Wereshark Warrior",
+    "Position": {
+      "X": 19843.711,
+      "Y": 27460.779,
+      "Z": 110.162,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
+    }
   }
 ]

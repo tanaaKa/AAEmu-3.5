@@ -202,6 +202,8 @@ public class ZoneConflict(ZoneGroup owner)
         CurrentZoneState = ct;
         Logger.Info($"ZoneGroup {ZoneGroupId} changed from {previousState} → {ct} (next state at {NextStateTime:HH:mm:ss})");
         SendSwitchZoneState();
+        if (previousState == ZoneConflictType.War)
+            QuestManager.Instance.DoOnWarEnded(ZoneGroupId);
     }
 
     public void ForceNextState()

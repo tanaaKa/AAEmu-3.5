@@ -75,6 +75,7 @@ public interface IQuestAct
     void OnLevelUp(object sender, OnLevelUpArgs args);
     void OnMateLevelUp(object sender, OnMateLevelUpArgs args);
     void OnAbilityLevelUp(object sender, OnAbilityLevelUpArgs args);
+    void OnWarEnded(object sender, OnWarEndedArgs args);
     void OnEnterSphere(object sender, OnEnterSphereArgs args);
     void OnExitSphere(object sender, OnExitSphereArgs args);
     void OnZoneKill(object sender, OnZoneKillArgs args);

@@ -266,7 +266,8 @@ public class SpawnManager(WorldInstance parentWorld)
                 npcSpawner.ParentWorld = World;
                 if (npcSpawner.SpawnerId == 0 && npcSpawner.NpcSpawnerIds.Count > 0)
                     npcSpawner.SpawnerId = npcSpawner.NpcSpawnerIds[0];
-                RegisterNpcSpawners(_nextId++, [npcSpawner]);
+                // The current number belongs to the entry before this one
+                RegisterNpcSpawners(++_nextId, [npcSpawner]);
             }
             else
             {
@@ -521,6 +522,10 @@ public class SpawnManager(WorldInstance parentWorld)
             }
             if (JsonHelper.TryDeserializeObject(contents, out List<NpcSpawner> npcSpawnersFromFile, out _))
             {
+                var areas = NpcSpawnArea.MakeAreas(npcSpawnersFromFile, NpcGameData.Instance.GetNpcSpawnerTemplates());
+                if (areas > 0)
+                    Logger.Info($"{areas} places in {World} are areas that several kinds of monsters share");
+
                 var entry = 0;
                 foreach (var npcSpawnerFromFile in npcSpawnersFromFile)
                 {
@@ -537,7 +542,7 @@ public class SpawnManager(WorldInstance parentWorld)
                         continue;
                     }
 
-                    if (npcSpawnerFromFile.SpawnerId > 0 && HasClientSpawnerId(npcSpawnerFromFile.SpawnerId))
+                    if (npcSpawnerFromFile is { SpawnerId: > 0, Area: null } && HasClientSpawnerId(npcSpawnerFromFile.SpawnerId))
                     {
                         Logger.Trace(
                             "Skipping json npc {0} — spawnerId {1} from npc_spawners.g",

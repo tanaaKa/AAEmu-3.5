@@ -1,6 +1,7 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Units;
 
 namespace AAEmu.Game.Models.Game.Quests.Acts;
 
@@ -42,5 +43,23 @@ public class QuestActObjAbilityLevel(QuestComponentTemplate parentComponent) : Q
 
         // Only return true, if all included checks were true
         return true;
+    }
+
+    public override void InitializeAction(Quest quest, QuestAct questAct)
+    {
+        base.InitializeAction(quest, questAct);
+        quest.Owner.Events.OnAbilityLevelUp += questAct.OnAbilityLevelUp;
+    }
+
+    public override void FinalizeAction(Quest quest, QuestAct questAct)
+    {
+        quest.Owner.Events.OnAbilityLevelUp -= questAct.OnAbilityLevelUp;
+        base.FinalizeAction(quest, questAct);
+    }
+
+    public override void OnAbilityLevelUp(QuestAct questAct, object sender, OnAbilityLevelUpArgs args)
+    {
+        if (questAct.Id == ActId)
+            questAct.RequestEvaluation();
     }
 }

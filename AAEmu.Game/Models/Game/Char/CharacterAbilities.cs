@@ -7,6 +7,7 @@ using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Templates;
+using AAEmu.Game.Models.Game.Units;
 using MySql.Data.MySqlClient;
 
 namespace AAEmu.Game.Models.Game.Char;
@@ -15,6 +16,7 @@ public class CharacterAbilities
 {
     private readonly Lock _highAbilityLock = new();
     private readonly Lock _specialAbilityLock = new();
+    private int _knownLevels; // Sum of the levels that quests were last told about
     public Dictionary<AbilityType, Ability> Abilities { get; set; }
     public Character Owner { get; set; }
 
@@ -180,7 +182,21 @@ public class CharacterAbilities
             Abilities[type].Exp += exp;
             // An ability's level is a record the ability-level achievements watch.
             AchievementManager.Instance.ReportAbilityLevels(Owner);
+            NoteLevels();
         }
+    }
+
+    /// <summary>
+    /// Tells quests when the level of a skillset changed, also of one that is not in use
+    /// </summary>
+    private void NoteLevels()
+    {
+        var levels = Abilities.Values.Sum(ability => ExperienceManager.Instance.GetLevelFromExp(ability.Exp, out _));
+        if (levels == _knownLevels)
+            return;
+
+        _knownLevels = levels;
+        Owner.Events?.OnAbilityLevelUp(Owner, new OnAbilityLevelUpArgs());
     }
 
     public void AddActiveExp(int exp)
@@ -195,6 +211,7 @@ public class CharacterAbilities
             Abilities[Owner.Ability3].Exp = Math.Min(Abilities[Owner.Ability3].Exp + exp, maxLevelExp);
 
         AchievementManager.Instance.ReportAbilityLevels(Owner);
+        NoteLevels();
     }
 
     internal void RaiseActiveExperienceTo(int total)
@@ -208,6 +225,8 @@ public class CharacterAbilities
             ability.Exp = total;
             Owner.SendPacket(new SCAbilityExpChangedPacket(Owner.ObjId, type, delta));
         }
+
+        NoteLevels();
     }
 
     public void Swap(AbilityType oldAbilityId, AbilityType abilityId)
@@ -256,6 +275,7 @@ public class CharacterAbilities
 
         if (oldAbilityId != AbilityType.None)
             Abilities[oldAbilityId].Order = 255;
+        NoteLevels();
         Owner.BroadcastPacket(new SCAbilitySwappedPacket(Owner.ObjId, oldAbilityId, abilityId), true);
     }
 

@@ -43,6 +43,9 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
     private readonly Dictionary<uint, List<QuestActTemplate>> _actsByComponent = [];
     private readonly Dictionary<uint, QuestActTemplate> _actsBaseByActId = [];
 
+    /// <summary>Players within this many metres of a guarded NPC are its guards</summary>
+    private const float GuardRange = 100f;
+
     /// <summary>
     /// DetailType, DetailId, Template
     /// </summary>
@@ -336,6 +339,7 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
             LoadQuestDoodadGroups(connection);
             LoadQuestActObjAliases(connection);
 
+            AddSharedActs();
             UpdateQuestComponentActs();
         }
         Logger.Info($"Loaded {_questTemplates.Count} quests");
@@ -715,6 +719,24 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
         template.ActId = baseAct?.ActId ?? 0;
         template.ParentComponent.ActTemplates.Add(template);
         _actTemplatesByDetailType[detailType].Add(template.DetailId, template);
+    }
+
+    /// <summary>
+    /// AddActTemplate only gives an entry of the quest_act_xxx tables to the first quest that uses it. The others get theirs here.
+    /// </summary>
+    private void AddSharedActs()
+    {
+        foreach (var act in _actsBaseByActId.Values.OrderBy(act => act.ActId))
+        {
+            var template = _actTemplatesByDetailType.GetValueOrDefault(act.DetailType)?.GetValueOrDefault(act.DetailId);
+            if (template == null || template.ActId == act.ActId)
+                continue;
+
+            // The same entry twice in one component would only ask for the same thing again
+            var acts = act.ParentComponent.ActTemplates;
+            if (!acts.Exists(known => known.DetailId == act.DetailId && known.GetType() == template.GetType()))
+                acts.Add(template.CopyFor(act));
+        }
     }
 
     /// <summary>
@@ -2078,6 +2100,12 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
                 }
             }
         }
+        LoadActs(connection, "quest_act_supply_actabilities", nameof(QuestActSupplyActability), (component, reader) =>
+            new QuestActSupplyActability(component) { ActabilityId = reader.GetUInt32("actability_group_id"), Point = reader.GetInt32("point") });
+        LoadActs(connection, "quest_act_obj_invite_team_factions", nameof(QuestActObjInviteTeamFaction), (component, reader) =>
+            new QuestActObjInviteTeamFaction(component) { BuffId = reader.GetUInt32("buff_id"), Count = reader.GetInt32("count") });
+        LoadActs(connection, "quest_act_obj_conquest_wars", nameof(QuestActObjConquestWar), (component, reader) =>
+            new QuestActObjConquestWar(component) { ZoneGroupId = (ushort)reader.GetUInt32("zone_group_id") });
         LoadGamePointRewards(connection, "quest_act_supply_honor_points", "QuestActSupplyHonorPoint", GamePointKind.Honor);
         LoadGamePointRewards(connection, "quest_act_supply_contribution_points", "QuestActSupplyContributionPoint", GamePointKind.Contribution);
 
@@ -2222,6 +2250,24 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
                     AddActTemplate(template);
                 }
             }
+        }
+    }
+
+    private void LoadActs(SqliteConnection connection, string table, string detailType, Func<QuestComponentTemplate, SQLiteWrapperReader, QuestActTemplate> create)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT * FROM {table}";
+        using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+        while (reader.Read())
+        {
+            var detailId = reader.GetUInt32("id");
+            var component = GetComponentByActTemplate(detailType, detailId);
+            if (component == null)
+                continue;
+
+            var template = create(component, reader);
+            template.DetailId = detailId;
+            AddActTemplate(template);
         }
     }
 

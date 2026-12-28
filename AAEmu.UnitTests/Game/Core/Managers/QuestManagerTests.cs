@@ -5,6 +5,7 @@ using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Quests.Templates;
+using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Tasks.Quests;
 
@@ -54,6 +55,51 @@ public class QuestManagerTests
         var act = manager.GetActTemplate(40, "QuestActSupplyContributionPoint");
         await Assert.That(act).IsNotNull();
         await Assert.That(act.ParentComponent.Id).IsEqualTo(32716u);
+    }
+
+    [Test]
+    public async Task Load_EntryUsedByTwoQuests_GivesBothTheirOwnAct()
+    {
+        var manager = CreateManager();
+        manager.Load();
+
+        // 7630 and 7631 hand out the same extra item
+        var rewards = new[] { 7630u, 7631u }.Select(id => manager.GetTemplate(id).Components.Values
+            .SelectMany(component => component.ActTemplates).OfType<QuestActSupplyItem>().Single(act => act.DetailId == 9000089)).ToList();
+
+        await Assert.That(rewards[0].ActId).IsNotEqualTo(rewards[1].ActId);
+        await Assert.That(rewards[1].ItemId).IsEqualTo(rewards[0].ItemId);
+        await Assert.That(rewards[1].ParentQuestTemplate.Id).IsEqualTo(7631u);
+    }
+
+    [Test]
+    public async Task Load_KnowsTheGoalsThatUsedToFinishByThemselves()
+    {
+        var manager = CreateManager();
+        manager.Load();
+
+        var war = manager.GetActTemplate<QuestActObjConquestWar>(1, nameof(QuestActObjConquestWar));
+        var invite = manager.GetActTemplate<QuestActObjInviteTeamFaction>(1, nameof(QuestActObjInviteTeamFaction));
+
+        await Assert.That(war.ZoneGroupId).IsEqualTo((ushort)78);
+        await Assert.That(war.CountsAsAnObjective && war.Count == 1).IsTrue();
+        await Assert.That(invite.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task AddExp_NewSkillsetLevel_TellsTheQuestsOnce()
+    {
+        var character = new Character(new UnitCustomModelParams()) { Id = 1 };
+        character.Abilities = new CharacterAbilities(character);
+        ExperienceManager.Instance.Load();
+        var told = 0;
+        character.Abilities.AddExp(AbilityType.Fight, 0);
+        character.Events.OnAbilityLevelUp += (_, _) => told++;
+
+        character.Abilities.AddExp(AbilityType.Fight, ExperienceManager.Instance.GetExpForLevel(20));
+        character.Abilities.AddExp(AbilityType.Fight, 1);
+
+        await Assert.That(told).IsEqualTo(1);
     }
 
     [Test]

@@ -1,6 +1,8 @@
 ﻿using System.Numerics;
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
+using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Units;
@@ -224,6 +226,49 @@ public partial class QuestManager
             Killer = owner,
             Victim = npc
         });
+    }
+
+    /// <summary>
+    /// Fails the escort quests of the players who had to protect this NPC
+    /// </summary>
+    public void DoOnGuardedNpcDied(Npc npc)
+    {
+        var guardActs = _actTemplatesByDetailType.GetValueOrDefault(nameof(QuestActCheckGuard));
+        if (guardActs == null)
+            return;
+
+        foreach (var act in guardActs.Values)
+        {
+            if (act is not QuestActCheckGuard guard || guard.NpcId != npc.TemplateId)
+                continue;
+
+            var questId = guard.ParentQuestTemplate.Id;
+            foreach (var player in WorldManager.GetAround<Character>(npc, GuardRange, true))
+            {
+                if ((npc.OwnerId == 0 || npc.OwnerId == player.Id) &&
+                    player.Quests.ActiveQuests.TryGetValue(questId, out var quest) && IsUnderGuard(quest, guard))
+                    FailQuest(player, questId);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Some NPCs have to be talked to before they come along, until then nobody guards them
+    /// </summary>
+    private static bool IsUnderGuard(Quest quest, QuestActCheckGuard guard) =>
+        quest.Step == QuestComponentKind.Progress &&
+        guard.ParentComponent.ActTemplates.TrueForAll(act => !act.CountsAsAnObjective || act.GetObjective(quest) > 0);
+
+    /// <summary>
+    /// Finishes the war quests of the players who are in the zone
+    /// </summary>
+    public void DoOnWarEnded(ushort zoneGroupId)
+    {
+        foreach (var player in WorldManager.Instance.GetAllCharacters())
+        {
+            if (zoneManager.GetZoneByKey(player.Transform.ZoneId)?.GroupId == zoneGroupId)
+                player.Events?.OnWarEnded(player, new OnWarEndedArgs { ZoneGroupId = zoneGroupId });
+        }
     }
 
     /// <summary>

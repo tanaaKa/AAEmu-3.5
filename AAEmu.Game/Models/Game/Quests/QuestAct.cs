@@ -229,6 +229,11 @@ public class QuestAct(QuestComponent parentComponent, QuestActTemplate template)
         Template.OnAbilityLevelUp(this, sender, args);
     }
 
+    public virtual void OnWarEnded(object sender, OnWarEndedArgs args)
+    {
+        Template.OnWarEnded(this, sender, args);
+    }
+
     /// <summary>
     /// OnEnterSphere 
     /// </summary>

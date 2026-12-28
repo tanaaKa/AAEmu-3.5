@@ -156,6 +156,10 @@ public class NpcSpawner : Spawner<Npc>
     public float PlacementOriginX { get; set; }
     public float PlacementOriginY { get; set; }
 
+    /// <summary>Set for a kind of monster that shares its place with others</summary>
+    [JsonIgnore]
+    public NpcSpawnArea Area { get; set; }
+
     public NpcSpawnerTemplate Template { get; set; }
     public List<NpcSpawnerNpc> SpawnableNpcs { get; set; } = []; // List of NPCs that can be spawned
     public ConcurrentDictionary<uint, List<Npc>> SpawnedNpcs { get; set; } = new(); // <SpawnerId, List of spawned NPCs>
@@ -213,6 +217,49 @@ public class NpcSpawner : Spawner<Npc>
         }
 
         return Position;
+    }
+
+    /// <summary>
+    /// Fills the free places of this kind of monster in its area
+    /// </summary>
+    private List<Npc> SpawnInArea(NpcSpawnerNpc member)
+    {
+        var spawned = new List<Npc>();
+        var middle = new Vector3(Position.X, Position.Y, Position.Z);
+        var canFly = NpcManager.Instance.GetTemplate(UnitId) is { } kind && ModelManager.Instance.IsFlyOrSwim(kind.ModelId);
+        var distanceSquared = Template.TestRadiusNpc * Template.TestRadiusNpc;
+        for (var missing = (int)Template.MaxPopulation - CurrentSpawnCount; missing > 0; missing--)
+        {
+            var spot = Area.FindSpot(ParentWorld, middle, canFly, IsFree);
+            if (spot == null && (CurrentSpawnCount > 0 || spawned.Count > 0))
+                break;
+
+            var at = spot ?? NpcSpawnArea.GroundBelow(ParentWorld, middle, canFly);
+            var npc = member.SpawnGroupMember(this, UnitId, 0, 0, new WorldSpawnPosition
+            {
+                X = at.X,
+                Y = at.Y,
+                Z = at.Z,
+                Yaw = Random.Shared.NextSingle() * MathF.Tau - MathF.PI,
+                WorldId = Position.WorldId,
+                ZoneId = Position.ZoneId
+            });
+            if (npc != null)
+                spawned.Add(npc);
+        }
+
+        return spawned;
+
+        bool IsFree(Vector3 spot)
+        {
+            foreach (var npc in spawned)
+            {
+                if (Vector3.DistanceSquared(npc.Transform.World.Position, spot) < distanceSquared)
+                    return false;
+            }
+
+            return !Area.Spawners.Exists(spawner => spawner.HasLiveNpcWithin(spot.X, spot.Y, distanceSquared));
+        }
     }
 
     private bool HasLiveNpcWithin(float x, float y, float radiusSquared)
@@ -428,7 +475,7 @@ public class NpcSpawner : Spawner<Npc>
         if (IsHeldBack)
             return false;
 
-        if (HasCorpse())
+        if (Area == null && HasCorpse())
         {
             //Logger.Debug($"[Spawn SpawnerId={SpawnerId}, UnitId={UnitId}] Cannot spawn NPC — corpse still present.");
             return false;
@@ -1470,7 +1517,7 @@ public class NpcSpawner : Spawner<Npc>
                 // Спавним NPC по шаблону. Замок спавнера здесь не держим: создание юнита уходит в NpcManager.Create
                 // (AI, сеть) и может ждать чужие замки — а его ждёт, например, тик AI, убивая НПС этого же размещения.
                 // Список пополняем коротким замком ниже.
-                var spawned = npcTemplate.Spawn(this);
+                var spawned = Area != null ? SpawnInArea(npcTemplate) : npcTemplate.Spawn(this);
                 if (spawned == null || spawned.Count == 0)
                 {
                     Logger.Warn($"[Spawn] Failed to spawn NPC from template {npcTemplate.SpawnerId}:{npcTemplate.MemberId} for SpawnerId={SpawnerId}");
