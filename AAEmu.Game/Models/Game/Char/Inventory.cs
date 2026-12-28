@@ -1164,13 +1164,13 @@ public class Inventory
         var expand = expands[index];
         if (expand.Price != 0 && Owner.Money < expand.Price)
         {
-            Logger.Warn("No Money for expand!");
+            Owner.SendErrorMessage(ErrorMessageType.NotEnoughMoney);
             return;
         }
 
         if (expand.ItemId != 0 && expand.ItemCount != 0 && !CheckItems(SlotType.Inventory, expand.ItemId, expand.ItemCount))
         {
-            Logger.Warn("Item or Count not fount.");
+            Owner.SendErrorMessage(ErrorMessageType.NotEnoughItem);
             return;
         }
 

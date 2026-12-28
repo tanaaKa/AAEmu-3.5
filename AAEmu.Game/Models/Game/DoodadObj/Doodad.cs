@@ -873,6 +873,23 @@ public partial class Doodad : BaseUnit
     }
 
     /// <summary>
+    /// Finds the group a summoned doodad begins with.
+    /// Okape's Log starts in an invisible group without functions that nothing ever leaves.
+    /// </summary>
+    /// <param name="groups">All groups of the doodad</param>
+    /// <param name="hasFunctions">Tells if a group has any function</param>
+    /// <returns>The only usable group when the start group is a dead end, otherwise the start group</returns>
+    public static uint FindSummonGroup(IReadOnlyCollection<DoodadFuncGroups> groups, Func<uint, bool> hasFunctions)
+    {
+        var start = groups.FirstOrDefault(g => g.GroupKindId == DoodadFuncGroups.DoodadFuncGroupKind.Start);
+        if (start == null || hasFunctions(start.Id))
+            return start?.Id ?? 0;
+
+        var usable = groups.Where(g => g.GroupKindId == DoodadFuncGroups.DoodadFuncGroupKind.Normal && hasFunctions(g.Id)).ToList();
+        return usable.Count == 1 && groups.Count == 2 ? usable[0].Id : start.Id;
+    }
+
+    /// <summary>
     /// Triggered when a skill hits this Doodad
     /// </summary>
     /// <param name="caster"></param>

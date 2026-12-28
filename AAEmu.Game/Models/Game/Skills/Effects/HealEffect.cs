@@ -3,6 +3,7 @@ using AAEmu.Game.Core.Packets;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items.Procs;
+using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
@@ -142,7 +143,15 @@ public class HealEffect : EffectTemplate
             trg.BroadcastPacket(packet, true);
 
         var oldHp = trg.Hp;
-        trg.Hp = (int)Math.Min((long)trg.Hp + value, trg.MaxHp);
+        if (!trg.RestoreHp(value))
+        {
+            // Killed monsters stay dead
+            if (trg is Npc)
+                return;
+
+            trg.Hp = (int)Math.Min((long)trg.Hp + value, trg.MaxHp);
+        }
+
         trg.BroadcastPacket(new SCUnitPointsPacket(trg.ObjId, trg.Hp, trg.Mp, trg.HighAbilityRsc), true);
 
         // PvP assist tracking: a healer on the target's side earns assist credit

@@ -79,7 +79,15 @@ public class CharacterManager(
 
     public List<Expand> GetExpands(int step)
     {
-        return _expands[step];
+        return _expands.GetValueOrDefault(step);
+    }
+
+    /// <summary>
+    /// Tells if a bag or warehouse step costs this item
+    /// </summary>
+    public bool IsExpandItem(uint itemId)
+    {
+        return _expands.Values.Any(step => step.Any(e => e.ItemId == itemId && e.ItemCount > 0));
     }
 
     public ActabilityTemplate GetActability(uint id)

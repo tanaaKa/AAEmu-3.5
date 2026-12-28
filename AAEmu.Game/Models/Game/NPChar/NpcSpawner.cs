@@ -9,6 +9,7 @@ using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.AI;
 using AAEmu.Game.Models.Game.NpcGroup;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Indun;
 using AAEmu.Game.Models.Game.Items.Containers;
 using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Units;
@@ -145,6 +146,12 @@ public class NpcSpawner : Spawner<Npc>
     public uint Count { get; set; } = 1;
 
     public List<uint> NpcSpawnerIds { get; set; } = [];
+
+    /// <summary>
+    /// Set in the spawn file for monsters that never come back in a group's dungeon
+    /// </summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool StaysDead { get; set; }
 
     /// <summary>ArcheageZones population: no player-radius spawn/despawn in <see cref="Update"/>.</summary>
     public bool ZonePopulationManaged { get; set; }
@@ -710,6 +717,9 @@ public class NpcSpawner : Spawner<Npc>
         if (Template == null)
             return false;
 
+        if (ParentWorld?.DungeonInstance?.Kills?.Contains(UnitId, SpawnPlace) == true)
+            return false;
+
         // Archived population model (ArcheageZones SpawnerTemplate): maxPopulation is a fixed
         // number of slots from the shipped data, not a function of how many players stand nearby.
         // The old code clamped it to the player count, so a spawner next to one player could only
@@ -734,6 +744,25 @@ public class NpcSpawner : Spawner<Npc>
             return false;
         }
 
+        return true;
+    }
+
+    private Vector3 SpawnPlace => new(Position.X, Position.Y, Position.Z);
+
+    /// <summary>
+    /// Notes the death of a boss in a group's dungeon
+    /// </summary>
+    /// <returns>True when the monster must not come back</returns>
+    private bool RememberDungeonKill(Npc npc)
+    {
+        var kills = npc.ParentWorld?.DungeonInstance?.Kills;
+        if (kills == null || !npc.IsDead || Position == null)
+            return false;
+
+        if (!DungeonKills.StaysDead(npc.Template.NpcGradeId, NpcGameData.Instance.IsSavedWithDungeon(npc.TemplateId), StaysDead))
+            return false;
+
+        kills.Remember(UnitId, SpawnPlace);
         return true;
     }
 
@@ -1264,7 +1293,7 @@ public class NpcSpawner : Spawner<Npc>
 
                 var zoneManaged = ZonePopulationManaged
                     && world.ZoneNpcSpawn?.OwnsPlacement(SpawnerId) == true;
-                var scheduleFromDeath = !zoneManaged || ZoneNpcSpawnRules.RespawnFromDeathEnabled;
+                var scheduleFromDeath = (!zoneManaged || ZoneNpcSpawnRules.RespawnFromDeathEnabled) && !RememberDungeonKill(npc);
 
                 // Если условия позволяют, планируем респаун
                 if (scheduleFromDeath && RespawnTime > 0 && AreOtherNpcsInSpawnZone().Item2 + _scheduledCount < Template.MaxPopulation)
@@ -1377,7 +1406,7 @@ public class NpcSpawner : Spawner<Npc>
             return;
 
         // Schedules respawn if necessary
-        if (RespawnTime > 0 && AreOtherNpcsInSpawnZone().Item2 < Template.MaxPopulation)
+        if (RespawnTime > 0 && !RememberDungeonKill(npc) && AreOtherNpcsInSpawnZone().Item2 < Template.MaxPopulation)
         {
             npc.Respawn = DateTime.UtcNow.AddSeconds(RespawnTime);
             npc.ParentWorld.SpawnManager.AddRespawn(npc);

@@ -50,8 +50,11 @@ public class ReturnStateBehavior : BaseCombatBehavior
         Ai.Owner.Buffs.AddBuff((uint)BuffConstants.NpcReturn, Ai.Owner);
         if (Ai.Param == null || Ai.Param.RestorationOnReturn)
         {
-            Ai.Owner.PostUpdateCurrentHp(Ai.Owner, Ai.Owner.Hp, Ai.Owner.MaxHp, KillReason.Unknown);
-            Ai.Owner.Hp = Ai.Owner.MaxHp;
+            var oldHp = Ai.Owner.Hp;
+            if (!Ai.Owner.RestoreHp(Ai.Owner.MaxHp))
+                return;
+
+            Ai.Owner.PostUpdateCurrentHp(Ai.Owner, oldHp, Ai.Owner.Hp, KillReason.Unknown);
             Ai.Owner.Mp = Ai.Owner.MaxMp;
             Ai.Owner.BroadcastPacket(new SCUnitPointsPacket(Ai.Owner.ObjId, Ai.Owner.Hp, Ai.Owner.Mp, Ai.Owner.HighAbilityRsc), true);
         }

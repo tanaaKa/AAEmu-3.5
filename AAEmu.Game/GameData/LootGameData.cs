@@ -1,5 +1,7 @@
 ﻿using AAEmu.Commons.Utils;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.GameData.Framework;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items.Loots;
 using AAEmu.Game.Utils.DB;
 using Microsoft.Data.Sqlite;
@@ -170,6 +172,8 @@ public class LootGameData : Singleton<LootGameData>, IGameDataLoader
 
     public void PostLoad()
     {
+        foreach (var loot in _loots.Values)
+            loot.ItemId = ExpansionScrolls.Replace(loot.ItemId, CharacterManager.Instance.IsExpandItem);
     }
 
     public LootPack GetPack(uint id)

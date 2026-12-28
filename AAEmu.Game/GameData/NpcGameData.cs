@@ -39,6 +39,8 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
     /// <summary>
     /// Cached list of NpcNicknames by Id
     /// </summary>
+    private const uint GreaterOkapeId = 15908;
+    private const uint GreaterOkapeDestinyId = 30362;
     private readonly ConcurrentDictionary<int, NpcNickname> _npcNicknames = [];
 
     /// <summary>
@@ -78,6 +80,8 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
                 SkillsForNpc[template.OwnerId].Add(template);
             }
         }
+
+        AddMissingDeathSkill(GreaterOkapeId, GreaterOkapeDestinyId);
 
         using (var command = connection2.CreateCommand())
         {
@@ -269,6 +273,26 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
     public NpcSpawnerNpc GetNpcSpawnerNpc(uint spawnerId)
     {
         return NpcSpawnerTemplateNpcs.Values.FirstOrDefault(nsn => nsn.NpcSpawnerTemplateId == spawnerId);
+    }
+
+    /// <summary>
+    /// The data has no skills for the bosses of the Greater dungeons, without this one the way out never opens
+    /// </summary>
+    private void AddMissingDeathSkill(uint npcId, uint skillId)
+    {
+        if (SkillsForNpc.ContainsKey(npcId))
+            return;
+
+        SkillsForNpc.Add(npcId, [new NpcSkill { OwnerId = npcId, OwnerType = "Npc", SkillId = skillId, SkillUseCondition = SkillUseConditionKind.OnDeath }]);
+    }
+
+    /// <summary>
+    /// Tells if the state of a spawner of this npc is saved with the dungeon
+    /// </summary>
+    public bool IsSavedWithDungeon(uint npcId)
+    {
+        return NpcMemberAndSpawnerTemplateIds.TryGetValue(npcId, out var spawnerIds) &&
+               spawnerIds.Any(id => NpcSpawnerTemplates.TryGetValue(id, out var template) && template.SaveIndun);
     }
 
     /// <summary>

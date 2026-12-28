@@ -167,6 +167,10 @@ public abstract class NpcAi
 
     private void SetCurrentBehavior(Behavior behavior)
     {
+        // A killed monster has no targets left, which must not send it home
+        if (behavior is ReturnStateBehavior && Owner is { IsDead: true })
+            return;
+
         // Skip if behavior is already active
         if (ReferenceEquals(_currentBehavior, behavior))
             return;

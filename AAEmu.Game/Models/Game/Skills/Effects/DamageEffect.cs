@@ -470,9 +470,8 @@ public class DamageEffect : EffectTemplate
         ((Unit)caster).SummarizeDamage += value;
 
         // Damage over time goes on after its caster died and must not bring the caster back to life
-        if ((healthStolen > 0 || manaStolen > 0) && !((Unit)caster).IsDead)
+        if ((healthStolen > 0 || manaStolen > 0) && ((Unit)caster).RestoreHp(healthStolen))
         {
-            ((Unit)caster).Hp = Math.Min(((Unit)caster).MaxHp, ((Unit)caster).Hp + healthStolen);
             ((Unit)caster).Mp = Math.Min(((Unit)caster).MaxMp, ((Unit)caster).Mp + manaStolen);
             caster.BroadcastPacket(new SCUnitPointsPacket(caster.ObjId, ((Unit)caster).Hp, ((Unit)caster).Mp, ((Unit)caster).HighAbilityRsc), true);
         }

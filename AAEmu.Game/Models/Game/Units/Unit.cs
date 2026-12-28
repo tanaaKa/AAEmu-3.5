@@ -400,6 +400,24 @@ public class Unit : BaseUnit, IUnit
     }
 
     /// <summary>
+    /// Gives health back to a unit that is still alive.
+    /// Uses the lock of the damage, so a unit that dies at the same moment stays dead.
+    /// </summary>
+    /// <returns>False when the unit is dead</returns>
+    public bool RestoreHp(int amount)
+    {
+        var maxHp = MaxHp;
+        lock ((Buffs as Buffs)?.SyncRoot ?? Buffs)
+        {
+            if (Hp <= 0)
+                return false;
+
+            Hp = (int)Math.Min((long)Hp + amount, maxHp);
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Make unit take value amount of damage, calls PostReduceCurrentHp() at the end
     /// </summary>
     /// <param name="attacker"></param>

@@ -59,6 +59,12 @@ public class Dungeon
     private int _isDestroyed;
 
     /// <summary>
+    /// Bosses killed in here, null in the shared worlds where everything comes back
+    /// </summary>
+    public DungeonKills Kills => IsSystem || _indunZone.SelectChannel || _indunZone.ClientDriven ? null : _kills;
+    private readonly DungeonKills _kills = new();
+
+    /// <summary>
     /// For system dungeons like the mirage and the library
     /// </summary>
     /// <param name="indunZone"></param>

@@ -48,6 +48,30 @@ public class UnitTests
 
     #endregion
 
+    #region RestoreHp Tests
+
+    [Test]
+    public async Task RestoreHp_DeadUnit_StaysDead()
+    {
+        var unit = new Unit { Hp = 0 };
+
+        await Assert.That(unit.RestoreHp(500)).IsFalse();
+        await Assert.That(unit.Hp).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task RestoreHp_LivingUnit_StopsAtItsMaximum()
+    {
+        var unit = new Unit { MaxHp = 1000, Hp = 400 };
+
+        await Assert.That(unit.RestoreHp(500)).IsTrue();
+        await Assert.That(unit.Hp).IsEqualTo(900);
+        unit.RestoreHp(int.MaxValue);
+        await Assert.That(unit.Hp).IsEqualTo(1000);
+    }
+
+    #endregion
+
     #region Unit Model Tests
 
     [Test]
