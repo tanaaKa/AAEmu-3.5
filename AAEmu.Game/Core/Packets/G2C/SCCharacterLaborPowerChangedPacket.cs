@@ -9,9 +9,8 @@ public class SCCharacterLaborPowerChangedPacket(int amount, int action, int poin
     public override PacketStream Write(PacketStream stream)
     {
         stream.Write(amount);
-
-        stream.Write(action);
-        stream.Write(point);
+        stream.Write(0); // change of the server labor, which this server does not use
+        stream.WritePisc(action, Math.Max(0, point));
         stream.Write(step);
         return stream;
     }
