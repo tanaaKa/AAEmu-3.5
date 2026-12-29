@@ -575,6 +575,28 @@ public class LootPack
         return true;
     }
 
+    /// <summary>
+    /// Counts the free bag slots that the guaranteed items of this pack take up
+    /// </summary>
+    internal int CountSlotsNeeded(Character character)
+    {
+        var slots = 0;
+        foreach (var items in Loots.Where(loot => loot.Group == 0 && loot.AlwaysDrop && loot.ItemId != (uint)ItemConstants.Coins).GroupBy(loot => loot.ItemId))
+        {
+            var template = ItemManager.Instance.GetTemplate(items.Key);
+            if (template == null || template.LootQuestId > 0 && !character.Quests.HasQuest(template.LootQuestId))
+                continue;
+
+            var stackSize = Math.Max(1, template.MaxCount);
+            character.Inventory.Bag.GetAllItemsByTemplate(items.Key, -1, out var stacks, out var owned);
+            var left = items.Sum(loot => loot.MaxAmount) - (stacks.Count * stackSize - owned);
+            if (left > 0)
+                slots += (left + stackSize - 1) / stackSize;
+        }
+
+        return slots;
+    }
+
     private static byte GetGradeFromDistribution(uint id)
     {
         byte gradeId = 0;

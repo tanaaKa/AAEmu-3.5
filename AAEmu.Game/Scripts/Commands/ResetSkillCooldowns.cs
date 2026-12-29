@@ -1,4 +1,5 @@
 ﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Utils.Scripts;
@@ -16,16 +17,27 @@ public class ResetSkillCooldowns : ICommand
 
     public string GetCommandLineHelp()
     {
-        return "";
+        return "[player]";
     }
 
     public string GetCommandHelpText()
     {
-        return "Resets skill cooldowns.";
+        return "Resets the cooldowns of skills and items for yourself or for a player who is online.";
     }
 
     public void Execute(Character character, string[] args, IMessageOutput messageOutput)
     {
-        character.ResetAllSkillCooldowns(false);
+        var target = args.Length > 0 ? WorldManager.Instance.GetCharacter(args[0]) : character;
+        if (target == null)
+        {
+            CommandManager.SendErrorText(this, messageOutput, $"Player {args[0]} is not online");
+            return;
+        }
+
+        target.ResetAllSkillCooldowns(false);
+        // Items are not among the skills above
+        foreach (var skillId in target.Cooldowns.Cooldowns.Keys)
+            target.ResetSkillCooldown(skillId, false);
+        CommandManager.SendNormalText(this, messageOutput, $"Reset the cooldowns of {target.Name}");
     }
 }

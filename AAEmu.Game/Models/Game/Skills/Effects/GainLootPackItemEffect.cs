@@ -2,6 +2,7 @@
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items.Actions;
+using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
 
@@ -23,6 +24,32 @@ public class GainLootPackItemEffect : EffectTemplate
     public override bool OnActionTime => false;
     internal override bool HandlesSourceItemConsumption => ConsumeSourceItem;
     internal override bool HandlesItemTemplateConsumption => !ConsumeSourceItem && ConsumeItemId > 0 && ConsumeCount > 0;
+
+    /// <summary>
+    /// Checks a box before it is opened, so that it is not used up without giving its contents
+    /// </summary>
+    internal static SkillResult CheckUse(Character character, SkillTemplate skill, SkillItem box)
+    {
+        var packs = skill.Effects.Select(effect => effect.Template).OfType<GainLootPackItemEffect>().ToList();
+        if (packs.Count == 0)
+            return SkillResult.Success;
+
+        var filled = packs.Select(effect => LootGameData.Instance.GetPack(effect.LootPackId)).Where(pack => pack?.Loots.Count > 0).ToList();
+        if (filled.Count == 0)
+        {
+            // The other effects of an item still work without the loot
+            if (skill.Effects.Any(effect => effect.Template is not GainLootPackItemEffect))
+                return SkillResult.Success;
+
+            Logger.Warn($"{character.Name} ({character.Id}) kept item {box.ItemTemplateId}, loot pack {packs[0].LootPackId} has no contents");
+            character.SendMessage("The contents of this item are not known to the server. You keep the item.");
+            return SkillResult.Failure;
+        }
+
+        return filled.Sum(pack => pack.CountSlotsNeeded(character)) > character.Inventory.Bag.FreeSlotCount
+            ? SkillResult.BagFull
+            : SkillResult.Success;
+    }
 
     public override void Apply(BaseUnit caster, SkillCaster casterObj, BaseUnit target, SkillCastTarget targetObj,
         CastAction castObj, EffectSource source, SkillObject skillObject, DateTime time,

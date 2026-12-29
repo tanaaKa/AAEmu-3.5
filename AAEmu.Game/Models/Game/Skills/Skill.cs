@@ -150,6 +150,13 @@ public class Skill
             return SkillResultHelper.SkillResultErrorKeyToId(requirementResult.ResultKey);
         }
 
+        if (character != null && casterCaster is SkillItem box)
+        {
+            var result = GainLootPackItemEffect.CheckUse(character, Template, box);
+            if (result != SkillResult.Success)
+                return result;
+        }
+
         // The skill's minimum is a required cost, not an upper bound on accumulated resource.
         if (Math.Max(0, unit.HighAbilityRsc) / 100 < Template.MinHighAbilityResource)
             return SkillResult.LackHighAbilityResource;
