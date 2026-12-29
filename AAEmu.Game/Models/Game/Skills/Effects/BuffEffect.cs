@@ -66,7 +66,7 @@ public class BuffEffect : EffectTemplate
         var relationToTarget = caster?.GetRelationStateTo(target) ?? RelationState.Neutral;
         if (Buff.Kind == BuffKind.Bad && target is not Npc && 
             relationToTarget == RelationState.Friendly && caster != target &&
-            !target.Buffs.CheckBuff((uint)BuffConstants.Retribution))
+            !target.Buffs.CheckBuff((uint)BuffConstants.Retribution) && target.GetOwnerCharacter()?.IsOutlaw != true)
         {
             (caster as Unit)?.SetCriminalState(true, target);
         }

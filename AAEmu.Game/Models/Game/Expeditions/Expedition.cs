@@ -108,6 +108,27 @@ public class Expedition : SystemFaction
         }
     }
 
+    /// <summary>
+    /// Takes contribution points from a member for something bought in the guild shop
+    /// </summary>
+    /// <returns>Null when the member does not have that many</returns>
+    internal ExpeditionMember SpendContributionPoint(uint characterId, int points)
+    {
+        if (points <= 0)
+            return null;
+
+        lock (_membershipLock)
+        {
+            var member = FindMember(characterId);
+            if (member == null || member.ContributionPoint < points)
+                return null;
+
+            member.ContributionPoint -= points;
+            member.HasSpentContribution = true;
+            return member;
+        }
+    }
+
     public void AddExp(int amount)
     {
         var added = Progress.AddExp(amount, DateTime.UtcNow, GroupLevelGameData.Instance.ExpeditionLevels);

@@ -31,13 +31,14 @@
 | `arg2` | `Arg2` |
 | `arg3` | `Arg3` |
 | `msg` | `Msg` |
+| `judgement_time` | `JudgementTime` |
 
 ## Контейнеры
 
 ```csharp
 private ConcurrentDictionary<ulong, CrimeEvent> CrimeEvents { get; } = [];
 private List<ulong> DeletedEventIds { get; } = [];
-private List<ulong> UpdatedEventIds { get; } = [];
+private HashSet<ulong> UpdatedEventIds { get; } = [];
 ```
 
 ## Обрабатываемые пакеты

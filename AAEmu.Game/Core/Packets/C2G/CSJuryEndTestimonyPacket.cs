@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 
 namespace AAEmu.Game.Core.Packets.C2G;
@@ -10,6 +11,8 @@ public class CSJuryEndTestimonyPacket() : GamePacket(CSOffsets.CSJuryEndTestimon
         var trial = stream.ReadUInt32();
         var jury = stream.ReadInt32();
 
-        Logger.Warn("JuryEndTestimony, Trial: {0}, Jury: {1}", trial, jury);
+        var trialData = TrialManager.Instance.GetTrial(trial);
+        if (trialData != null)
+            TrialManager.JuryEndTestimony(Connection.ActiveChar, trialData, jury);
     }
 }

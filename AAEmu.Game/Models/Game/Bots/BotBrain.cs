@@ -173,6 +173,7 @@ public class BotBrain(Bot bot)
     /// <summary>Goes after big fish. It borrows the rod of the fisher.</summary>
     public BotAngler Angler => _angler ??= new BotAngler(bot, _fisher);
     private readonly BotPvp _pvp = new(bot);
+    private readonly BotOutlaw _outlaw = new(bot);
     private readonly BotGlider _glider = new(bot);
     private readonly BotDeaths _deaths = new(bot);
     private readonly BotStandstill _standstill = new(bot);
@@ -309,6 +310,8 @@ public class BotBrain(Bot bot)
     {
         get
         {
+            if (_justice.IsBusy)
+                return _justice.Status;
             if (_target != null)
                 return "fighting";
             if (_flee.IsFleeing)
@@ -444,6 +447,7 @@ public class BotBrain(Bot bot)
         _packTraveller.Reset();
         _packRunner.Reset();
         _pvp.Reset();
+        _outlaw.Reset();
         _glider.Reset();
         Grind = false;
     }
@@ -490,7 +494,7 @@ public class BotBrain(Bot bot)
     public bool IsFreeToGo(Character character)
     {
         return Grind && _target == null && !bot.IsLeaving && !character.IsDead && !character.IsInBattle && !character.IsInDuel
-               && bot.Social.Leader == null && !_outing.IsBusy && bot.Arena.IsFree && !bot.Dungeon.IsInside
+               && bot.Social.Leader == null && !_justice.IsBusy && !_outing.IsBusy && bot.Arena.IsFree && !bot.Dungeon.IsInside
                && !_packRunner.IsBusy && !_passenger.IsBusy && !_rower.IsBusy && !_errands.IsBusy && !_pointShopper.IsBusy
                && !_farmer.IsBusy && !_land.IsBusy && !_crafter.IsBusy && !_warZone.IsLeaving && !_fisher.IsBusy && !Angler.IsBusy && !_glider.IsAirborne
                && DateTime.UtcNow >= _lieLowUntil && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null;
@@ -584,7 +588,7 @@ public class BotBrain(Bot bot)
     /// </summary>
     private bool StartOver(Character character, DateTime now)
     {
-        var mayWait = !Grind || bot.Social.Leader != null || bot.Arena.InGame || _errands.IsSitting
+        var mayWait = !Grind || bot.Social.Leader != null || bot.Arena.InGame || _justice.IsBusy || _errands.IsSitting
                       || now < _lieLowUntil || bot.IsLeaving;
         var times = _standstill.Update(character, character.Experience + _kills + _quester.OwnCompleted, mayWait, now);
         if (times == 0)
@@ -651,6 +655,7 @@ public class BotBrain(Bot bot)
                 return;
 
             var now = DateTime.UtcNow;
+            _deaths.Watch(character);
             if (character.IsDead)
             {
                 Step("death");
@@ -684,7 +689,13 @@ public class BotBrain(Bot bot)
             var isInside = bot.Dungeon.IsInside;
 
             Step("justice");
-            _justice.Update(character, now);
+            _outlaw.KeepPeace(character, _target);
+            if (_justice.Update(character, now))
+            {
+                if (_target != null)
+                    ClearTarget(character);
+                return;
+            }
 
             Step("ride");
             if (Ride(character, now))
@@ -719,7 +730,7 @@ public class BotBrain(Bot bot)
 
             Step("target check");
             if (_target != null && (!IsValidTarget(character, _target) || BotDeaths.SendHomeIfStray(_target)
-                                    || (!bot.Arena.InGame && _stalemate.GivesUp(_target, now, _outing.IsBusy || isInside)) || !_pvp.MayKeep(character, _target) || _outing.Side?.MayKeep(character, _target) == false
+                                    || (!bot.Arena.InGame && _stalemate.GivesUp(_target, now, _outing.IsBusy || isInside)) || !_pvp.MayKeep(character, _target) || !_outlaw.MayKeep(character, _target, now) || _outing.Side?.MayKeep(character, _target) == false
                                     || (!bot.Arena.InGame && !bot.Orders.MayFight(character))))
             {
                 // A target that died was most likely killed by the bot, its loot is picked up a moment later
@@ -2340,6 +2351,13 @@ public class BotBrain(Bot bot)
         var allyAttacker = _pvp.FindAllyAttacker(character, Grind || bot.Social.Leader != null);
         if (allyAttacker != null)
             return allyAttacker;
+
+        // Then somebody of its own side, for the few that break the law and those that hunt them
+        var isFree = Grind && !_resting && !_gatherer.IsBusy && !_packRunner.IsCarrying && !_outing.IsBusy
+                     && bot.Social.Leader == null && !bot.Dungeon.IsInside;
+        var countryman = _outlaw.FindFoe(character, isFree, DateTime.UtcNow);
+        if (countryman != null)
+            return countryman;
 
         if (_outing.Task is { } task)
             return FindPartyTarget(character, task);

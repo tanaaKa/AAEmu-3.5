@@ -194,6 +194,11 @@ public class GradeEnchant : SpecialEffectAction
         // enchant_item counts the resulting grade, enchant_failure counts everything else.
         AchievementManager.Instance.ReportEnchant(character, item.Grade,
             result is GradeEnchantResult.Success or GradeEnchantResult.GreatSuccess);
+        if (result is GradeEnchantResult.Success or GradeEnchantResult.GreatSuccess)
+        {
+            AchievementManager.Instance.ReportItemGradeRaised(character, item.TemplateId, initialGrade, item.Grade);
+            AchievementManager.Instance.ReportGearScore(character);
+        }
 
         // Let the world know if we got lucky enough
         if (item.Grade >= 8 && (result == GradeEnchantResult.Success || result == GradeEnchantResult.GreatSuccess))

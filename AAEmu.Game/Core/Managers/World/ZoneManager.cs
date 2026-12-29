@@ -450,4 +450,13 @@ public class ZoneManager(IWorldManager worldManager) : Singleton<ZoneManager>, I
         // Check if it's in there
         return zoneClimates.Contains(doodad.Template.ClimateId);
     }
+
+    /// <summary>
+    /// True where the law does not reach pirates
+    /// </summary>
+    public bool IsPirateDesperadoZone(uint zoneKey)
+    {
+        var zone = GetZoneByKey(zoneKey);
+        return zone != null && GetZoneGroupById(zone.GroupId) is { PirateDesperado: true };
+    }
 }

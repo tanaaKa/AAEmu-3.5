@@ -23,6 +23,8 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
     private List<ItemHousingDecoration> _housingItemHousingDecorations = [];
     private List<HousingItemHousings> _housingItemHousings = [];
     private Dictionary<uint, HousingTemplate> _housingTemplates = [];
+    private Dictionary<uint, uint> _areaGroups = [];
+    private HashSet<(uint GroupId, uint CategoryId)> _groupCategories = [];
 
     public void Load(SqliteConnection connection, SqliteConnection connection2)
     {
@@ -54,6 +56,9 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
             Logger.Warn("Housing bindings not loaded...");
         }
 
+        LoadAreaRules(connection);
+        var gardenRadii = LoadGardenRadii(connection);
+
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "SELECT * FROM housings";
@@ -74,7 +79,7 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
                         GateExists = reader.GetBoolean("gate_exists", true),
                         Hp = reader.GetInt32("hp"),
                         RepairCost = reader.GetUInt32("repair_cost"),
-                        //GardenRadius = reader.GetFloat("garden_radius"), // there is no such field in the database for version 3.0.3.0
+                        GardenRadius = gardenRadii.GetValueOrDefault(reader.GetUInt32("housing_size_id", 0)),
                         Family = reader.GetString("family"),
                         TaxationId = reader.GetUInt32("taxation_id"),
                         GuardTowerSettingId = reader.GetUInt32("guard_tower_setting_id", 0),
@@ -217,6 +222,56 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
         }
     }
     
+    /// <summary>
+    /// Half the side of a plot by its size id. The size has its own table in this version.
+    /// </summary>
+    internal static Dictionary<uint, float> LoadGardenRadii(SqliteConnection connection)
+    {
+        var radii = new Dictionary<uint, float>();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, garden_radius FROM housing_sizes";
+        using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+        while (reader.Read())
+            radii[reader.GetUInt32("id")] = reader.GetFloat("garden_radius");
+
+        return radii;
+    }
+
+    /// <summary>
+    /// Loads which kinds of buildings a housing area takes
+    /// </summary>
+    internal void LoadAreaRules(SqliteConnection connection)
+    {
+        var areaGroups = new Dictionary<uint, uint>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT id, housing_group_id FROM housing_areas";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+                areaGroups[reader.GetUInt32("id")] = reader.GetUInt32("housing_group_id", 0);
+        }
+
+        var groupCategories = new HashSet<(uint GroupId, uint CategoryId)>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT housing_group_id, category_id FROM housing_group_categories";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+                groupCategories.Add((reader.GetUInt32("housing_group_id"), reader.GetUInt32("category_id")));
+        }
+
+        _areaGroups = areaGroups;
+        _groupCategories = groupCategories;
+    }
+
+    /// <summary>
+    /// Whether a housing area takes buildings of a category
+    /// </summary>
+    public bool AreaTakes(uint areaId, uint categoryId)
+    {
+        return _areaGroups.TryGetValue(areaId, out var groupId) && _groupCategories.Contains((groupId, categoryId));
+    }
+
     internal void LoadDesignItems(SqliteConnection connection)
     {
         var designs = new List<HousingItemHousings>();

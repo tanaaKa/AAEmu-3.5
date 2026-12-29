@@ -26,13 +26,40 @@ public class CrimeManager(IWorldManager worldManager,
 
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
     private ConcurrentDictionary<ulong, CrimeEvent> CrimeEvents { get; } = [];
-    // ReSharper disable once CollectionNeverUpdated.Local
-    private List<ulong> DeletedEventIds { get; } = []; // Later needed for trial and evidence tempering skills
-    private List<ulong> UpdatedEventIds { get; } = [];
+    private List<ulong> DeletedEventIds { get; } = [];
+    private HashSet<ulong> UpdatedEventIds { get; } = [];
 
-    public List<CrimeEvent> GetCrimesOfPlayer(uint playerId)
+    /// <summary>
+    /// Gets the reported crimes of a player
+    /// </summary>
+    /// <param name="includeOld">True for the crimes a court has dealt with as well</param>
+    public List<CrimeEvent> GetCrimesOfPlayer(uint playerId, bool includeOld = false)
     {
-        return CrimeEvents.Values.Where(x => x.Criminal == playerId).ToList();
+        return CrimeEvents.Values.Where(x => x.Criminal == playerId && (includeOld || x.JudgementTime == DateTime.MinValue)).ToList();
+    }
+
+    /// <summary>
+    /// Keeps a crime that a court dealt with as history
+    /// </summary>
+    public void ArchiveEvidence(CrimeEvent crimeEvent, DateTime time)
+    {
+        crimeEvent.JudgementTime = time;
+        lock (UpdatedEventIds)
+            UpdatedEventIds.Add(crimeEvent.Id);
+    }
+
+    /// <summary>
+    /// Forgets a crime
+    /// </summary>
+    public void RemoveEvidence(CrimeEvent crimeEvent)
+    {
+        if (!CrimeEvents.TryRemove(crimeEvent.Id, out _))
+            return;
+
+        lock (UpdatedEventIds)
+            UpdatedEventIds.Remove(crimeEvent.Id);
+        lock (DeletedEventIds)
+            DeletedEventIds.Add(crimeEvent.Id);
     }
 
     /// <summary>
@@ -74,7 +101,8 @@ public class CrimeManager(IWorldManager worldManager,
                 Arg1 = reader.GetUInt32("arg1"),
                 Arg2 = reader.GetUInt32("arg2"),
                 Arg3 = reader.GetUInt32("arg3"),
-                Msg = reader.GetString("msg")
+                Msg = reader.GetString("msg"),
+                JudgementTime = reader.IsDBNull(reader.GetOrdinal("judgement_time")) ? DateTime.MinValue : reader.GetDateTime("judgement_time")
             };
             if (!CrimeEvents.TryAdd(crimeEvent.Id, crimeEvent))
                 Logger.Warn($"Was not able to load Crime Event {crimeEvent.Id}");
@@ -96,14 +124,14 @@ public class CrimeManager(IWorldManager worldManager,
                 {
                     using (var deleteCommand = connection.CreateCommand())
                     {
+                        deleteCommand.Transaction = transaction;
                         var removedItemList = string.Join(",", DeletedEventIds);
                         deleteCommand.CommandText = $"DELETE FROM crime WHERE `id` IN({removedItemList})";
                         deleteCommand.Prepare();
                         deleteCount += deleteCommand.ExecuteNonQuery();
                     }
 
-                    if (deleteCount != DeletedEventIds.Count)
-                        Logger.Error($"Some crime events could not be deleted, only {deleteCount}/{DeletedEventIds.Count} events removed !");
+                    // A crime that was judged before it was ever saved has no row to delete
                     DeletedEventIds.Clear();
                 }
             }
@@ -121,12 +149,15 @@ public class CrimeManager(IWorldManager worldManager,
                 {
                     var crimeEvent = CrimeEvents.GetValueOrDefault(c);
                     if (crimeEvent == null)
+                    {
+                        UpdatedEventIds.Remove(c);
                         continue;
+                    }
 
                     command.CommandText = "REPLACE INTO crime (" +
-                                          "`id`,`criminal`,`victim`,`reporter`,`doodad_template`,`crime_type`,`zone_key`,`x`,`y`,`z`,`crime_time`,`report_time`,`arg1`,`arg2`,`arg3`,`msg`" +
+                                          "`id`,`criminal`,`victim`,`reporter`,`doodad_template`,`crime_type`,`zone_key`,`x`,`y`,`z`,`crime_time`,`report_time`,`arg1`,`arg2`,`arg3`,`msg`,`judgement_time`" +
                                           ") VALUES ( " +
-                                          "@id, @criminal, @victim, @reporter, @doodad_template, @crime_type, @zone_key, @x, @y, @z, @crime_time, @report_time, @arg1, @arg2, @arg3, @msg" +
+                                          "@id, @criminal, @victim, @reporter, @doodad_template, @crime_type, @zone_key, @x, @y, @z, @crime_time, @report_time, @arg1, @arg2, @arg3, @msg, @judgement_time" +
                                           ")";
 
                     command.Parameters.Clear();
@@ -146,10 +177,12 @@ public class CrimeManager(IWorldManager worldManager,
                     command.Parameters.AddWithValue("@arg2", crimeEvent.Arg2);
                     command.Parameters.AddWithValue("@arg3", crimeEvent.Arg3);
                     command.Parameters.AddWithValue("@msg", crimeEvent.Msg);
+                    command.Parameters.AddWithValue("@judgement_time", crimeEvent.JudgementTime == DateTime.MinValue ? DBNull.Value : crimeEvent.JudgementTime);
                     try
                     {
                         var res = command.ExecuteNonQuery();
                         updateCount += res;
+                        UpdatedEventIds.Remove(c);
                     }
                     catch (Exception e)
                     {
@@ -230,6 +263,9 @@ public class CrimeManager(IWorldManager worldManager,
         try
         {
             AddCrimePoints(newEvent.Criminal, claim.Kind, claim.Points);
+
+            // A trial that is under way takes it into account
+            TrialManager.Instance.AddNewEvidence(newEvent);
         }
         finally
         {
@@ -247,6 +283,7 @@ public class CrimeManager(IWorldManager worldManager,
         if (criminal is { IsOnline: true })
         {
             criminal.AddCrime(crimePoints);
+            criminal.EvidenceReportedCount++;
         }
         else
         {

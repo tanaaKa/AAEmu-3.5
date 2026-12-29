@@ -49,6 +49,22 @@ public class CSBuyItemsPacketTests
     }
 
     [Test]
+    [Arguments(30, 0, 1, 1u, 30)]
+    [Arguments(30, 0, 3, 1u, 90)]
+    [Arguments(150, 3, 1, 3u, 150)]
+    [Arguments(150, 3, 1, 2u, null)]
+    [Arguments(0, 0, 1, 8u, null)]
+    [Arguments(30, 0, 0, 1u, null)]
+    [Arguments(30, 0, -1, 1u, null)]
+    [Arguments(3000, 0, int.MaxValue, 8u, null)]
+    public async Task GuildShopPrice_ChargesPointsAndChecksTheGuildLevel(int points, int neededLevel, int count, uint guildLevel, int? expected)
+    {
+        var item = new ItemTemplate { Price = 100, ContributionPointPrice = points, ExpeditionLevel = neededLevel };
+
+        await Assert.That(CSBuyItemsPacket.GuildShopPrice(item, count, guildLevel)).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task Sells_ObjectWithAShop_OnlySellsItsOwnGoods()
     {
         DoodadFuncTemplate[] chair = [null, new DoodadFuncUse(), new DoodadFuncPurchase { ItemId = 8591 }];

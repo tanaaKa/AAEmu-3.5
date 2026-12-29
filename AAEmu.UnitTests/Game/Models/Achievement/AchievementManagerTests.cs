@@ -176,6 +176,74 @@ public class AchievementManagerTests
         await Assert.That(character.Achievements.IsComplete(3637)).IsTrue();
     }
 
+    [Test]
+    public async Task ReportActability_CountsOnlyTheNamedVocation()
+    {
+        using var scope = new AchievementDataScope(GuideRows);
+        var character = new CharacterMock { Id = 8, Name = "Tester" };
+        var manager = AchievementManager.Instance;
+
+        manager.ReportActability(character, 2, 12000, sendPackets: false);
+        await Assert.That(character.Achievements.IsComplete(1681)).IsFalse();
+
+        manager.ReportActability(character, 1, 9999, sendPackets: false);
+        await Assert.That(character.Achievements.IsComplete(1681)).IsFalse();
+
+        manager.ReportActability(character, 1, 10000, sendPackets: false);
+        await Assert.That(character.Achievements.IsComplete(1681)).IsTrue();
+    }
+
+    [Test]
+    public async Task ReportHeirLevel_CompletesTheFirstAncestralLevel()
+    {
+        using var scope = new AchievementDataScope(GuideRows);
+        var character = new CharacterMock { Id = 9, Name = "Tester" };
+
+        AchievementManager.Instance.ReportHeirLevel(character, sendPackets: false);
+        await Assert.That(character.Achievements.IsComplete(3668)).IsFalse();
+
+        character.HeirLevel = 1;
+        AchievementManager.Instance.ReportHeirLevel(character, sendPackets: false);
+        await Assert.That(character.Achievements.IsComplete(3668)).IsTrue();
+    }
+
+    [Test]
+    public async Task ReportItemAcquired_WithoutAGradeInTheGoal_CountsEveryGrade()
+    {
+        using var scope = new AchievementDataScope(GuideRows);
+        var character = new CharacterMock { Id = 10, Name = "Tester" };
+
+        AchievementManager.Instance.ReportItemAcquired(character, 8001114, 2, 1);
+
+        await Assert.That(character.Achievements.IsComplete(9000041)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(6, 7, false)]
+    [Arguments(7, 8, true)]
+    [Arguments(7, 9, true)]
+    [Arguments(8, 9, false)]
+    public async Task ReportItemGradeRaised_CountsWhenTheGoalsGradeIsReached(int before, int after, bool isComplete)
+    {
+        using var scope = new AchievementDataScope(GuideRows);
+        var character = new CharacterMock { Id = 11, Name = "Tester" };
+
+        AchievementManager.Instance.ReportItemGradeRaised(character, 38679, before, after, sendPackets: false);
+
+        await Assert.That(character.Achievements.IsComplete(2702)).IsEqualTo(isComplete);
+    }
+
+    private static readonly string[] GuideRows =
+    [
+        "INSERT INTO achievements (id, complete_num, complete_or, is_active, is_hidden, item_num, item_id, name, or_unit_reqs) VALUES " +
+            "(1681, 10000, 0, 1, 0, 1, 0, 'vocation', 0), (3668, 1, 0, 1, 0, 1, 0, 'ancestral', 0), " +
+            "(9000041, 1, 1, 1, 0, 1, 0, 'coin', 0), (2702, 1, 0, 1, 0, 1, 0, 'cloak', 0)",
+        "INSERT INTO achievement_objectives (id, achievement_id, or_unit_reqs, record_id) VALUES " +
+            "(1, 1681, 0, 9001), (2, 3668, 0, 9002), (3, 9000041, 0, 9003), (4, 2702, 0, 9004)",
+        "INSERT INTO char_records (id, kind_id, value1, value2) VALUES " +
+            "(9001, 18, 1, 0), (9002, 78, 0, 0), (9003, 29, 8001114, 0), (9004, 29, 38679, 8)"
+    ];
+
     private static readonly string[] SwitchedOffRows =
     [
         "INSERT INTO achievements (id, complete_num, complete_or, is_active, is_hidden, item_num, item_id, name, or_unit_reqs) VALUES " +

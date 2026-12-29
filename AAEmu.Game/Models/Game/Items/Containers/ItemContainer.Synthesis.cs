@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Network.Game;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
@@ -61,12 +62,15 @@ public partial class ItemContainer
         NotifyBagConsumption(owner, consumed, removed);
         owner.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.Evolving, tasks, []));
         owner.SendPacket(new SCItemEvolvingPacket(target.Id, beforeGrade, plan.Grade, added));
+        if (plan.Grade != beforeGrade)
+            AchievementManager.Instance.ReportItemGradeRaised(owner, target.TemplateId, beforeGrade, plan.Grade);
         if (target.SlotType == SlotType.Equipment)
         {
             if (plan.Grade != beforeGrade)
                 owner.UpdateGearBonuses(target, null);
             else if (target.EvolvedAttributeGroupIds.ContainsAnyExcept(0u))
                 owner.RebuildGearBonuses();
+            AchievementManager.Instance.ReportGearScore(owner);
         }
         return ErrorMessageType.NoErrorMessage;
 

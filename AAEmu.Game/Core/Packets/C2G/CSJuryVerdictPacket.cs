@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 
 namespace AAEmu.Game.Core.Packets.C2G;
@@ -11,6 +12,8 @@ public class CSJuryVerdictPacket() : GamePacket(CSOffsets.CSJuryVerdictPacket, 5
         var jury = stream.ReadInt32();
         var sentence = stream.ReadByte();
 
-        Logger.Warn("JuryVerdict, Trial: {0}, Jury: {1}, Sentence: {2}", trial, jury, sentence);
+        var trialData = TrialManager.Instance.GetTrial(trial);
+        if (trialData != null)
+            TrialManager.JuryVerdict(Connection.ActiveChar, trialData, jury, sentence);
     }
 }

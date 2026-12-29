@@ -45,6 +45,26 @@ public class ExpeditionManagerTests
     }
 
     [Test]
+    public async Task SpentContribution_NeedsEnoughPointsAndIsSavedDownToZero()
+    {
+        var expedition = new Expedition();
+        var member = new ExpeditionMember { CharacterId = 91456 };
+        expedition.AddMember(member);
+        var quests = new CharacterQuests(new Character(null) { Id = member.CharacterId, Expedition = expedition });
+
+        await Assert.That(expedition.SpendContributionPoint(member.CharacterId, 30)).IsNull();
+        await Assert.That(quests.CaptureCompletionSaveState().IsContributionChanged).IsFalse();
+
+        expedition.AwardContributionPoint(member.CharacterId, 30);
+        await Assert.That(expedition.SpendContributionPoint(member.CharacterId, 31)).IsNull();
+        await Assert.That(expedition.SpendContributionPoint(member.CharacterId, -5)).IsNull();
+        await Assert.That(expedition.SpendContributionPoint(123, 30)).IsNull();
+        await Assert.That(expedition.SpendContributionPoint(member.CharacterId, 30)).IsEqualTo(member);
+        await Assert.That(member.ContributionPoint).IsEqualTo(0);
+        await Assert.That(quests.CaptureCompletionSaveState().IsContributionChanged).IsTrue();
+    }
+
+    [Test]
     public async Task QuestSaveStateKeepsCompletedFlagsAndContributionFromOneSnapshot()
     {
         var expedition = new Expedition();

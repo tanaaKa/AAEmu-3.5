@@ -922,11 +922,20 @@ public partial class Npc : Unit
         return true;
     }
 
+    /// <summary>Set for npcs that give neither experience nor loot</summary>
+    public bool GivesNothing { get; set; }
+
+    /// <summary>How far this npc hunts its target, in meters. 0 leaves it to the game data.</summary>
+    public float HuntDistance { get; set; }
+
+    /// <summary>How close this npc goes to its target, in meters. 0 leaves it to the game data.</summary>
+    public float FightDistance { get; set; }
+
     public int KillExp
     {
         get
         {
-            if (Template.NoExp)
+            if (Template.NoExp || GivesNothing)
                 return 0;
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Npc, UnitFormulaKind.KillExp);
             var parameters = new Dictionary<string, double>

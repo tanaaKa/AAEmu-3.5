@@ -153,7 +153,14 @@ public class Dungeon
     {
         if (EnterRequests.Contains(character))
             return true;
-        
+
+        // Whoever stands trial or sits on a jury has to stay for it
+        if (TrialManager.Instance.IsPlayerInCourt(character.Id))
+        {
+            character.SendErrorMessage(ErrorMessageType.CannotUsePortalInTrial);
+            return false;
+        }
+
         var hasCounted = HasCounted(character.Id);
         if (!hasCounted && !IndunManager.Instance.CheckEntryAttemptCount(character.Id, GetZoneGroupId, _indunZone))
         {

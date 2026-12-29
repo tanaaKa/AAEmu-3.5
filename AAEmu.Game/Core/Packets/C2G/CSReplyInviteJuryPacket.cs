@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 
 namespace AAEmu.Game.Core.Packets.C2G;
@@ -10,6 +11,6 @@ public class CSReplyInviteJuryPacket() : GamePacket(CSOffsets.CSReplyInviteJuryP
         var accept = stream.ReadBoolean();
         var trial = stream.ReadUInt32();
 
-        Logger.Warn("ReplyInviteJury, Accept: {0}, Trial: {1}", accept, trial);
+        TrialManager.Instance.ProcessTrialInviteReply(Connection.ActiveChar, accept, trial);
     }
 }

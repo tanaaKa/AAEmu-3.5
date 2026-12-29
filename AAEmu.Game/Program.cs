@@ -151,6 +151,9 @@ public static class Program
                 services.AddSingleton<CrimeManager>();
                 services.AddSingleton<ICrimeManager>(sp => sp.GetRequiredService<CrimeManager>());
 
+                services.AddSingleton<TrialManager>();
+                services.AddSingleton<ITrialManager>(sp => sp.GetRequiredService<TrialManager>());
+
                 services.AddSingleton<DuelManager>();
                 services.AddSingleton<IDuelManager>(sp => sp.GetRequiredService<DuelManager>());
 
@@ -174,6 +177,8 @@ public static class Program
 
                 services.AddSingleton<FishSchoolManager>();
                 services.AddSingleton<IFishSchoolManager>(sp => sp.GetRequiredService<FishSchoolManager>());
+                services.AddSingleton<PackRaidManager>();
+                services.AddSingleton<IPackRaidManager>(sp => sp.GetRequiredService<PackRaidManager>());
                 services.AddSingleton<TowerDefManager>();
                 services.AddSingleton<ITowerDefManager>(sp => sp.GetRequiredService<TowerDefManager>());
 
@@ -338,6 +343,9 @@ public static class Program
 
                 services.AddSingleton<CrimeIdManager>();
                 services.AddSingleton<ICrimeIdManager>(sp => sp.GetRequiredService<CrimeIdManager>());
+
+                services.AddSingleton<TrialIdManager>();
+                services.AddSingleton<ITrialIdManager>(sp => sp.GetRequiredService<TrialIdManager>());
 
                 services.AddSingleton<ExpeditionIdManager>();
                 services.AddSingleton<IExpeditionIdManager>(sp => sp.GetRequiredService<ExpeditionIdManager>());

@@ -488,16 +488,18 @@ public class DamageEffect : EffectTemplate
 
         if (CheckCrime && caster.GetRelationStateTo(trg) == RelationState.Friendly)
         {
+            var targetOwner = trg.GetOwnerCharacter();
+            var sourceOwner = caster.GetOwnerCharacter();
+            var isLawful = trg.Buffs.CheckBuff((uint)BuffConstants.Retribution) || targetOwner?.IsOutlaw == true;
+
             // Set Purple state
-            if (!trg.Buffs.CheckBuff((uint)BuffConstants.Retribution))
+            if (!isLawful)
             {
                 ((Unit)caster).SetCriminalState(true, trg);
             }
 
             // Mark the owner of this unit as being assaulted
-            var targetOwner = trg.GetOwnerCharacter();
-            var sourceOwner = caster.GetOwnerCharacter();
-            if (targetOwner != null && sourceOwner != null)
+            if (targetOwner != null && sourceOwner != null && !isLawful)
             {
                 // If both players haven't interacted with each other yet, then generate evidence for the initiator 
                 if ((!sourceOwner.AssaultedBy.Contains(targetOwner.Id)) && (!targetOwner.AssaultedBy.Contains(sourceOwner.Id)))

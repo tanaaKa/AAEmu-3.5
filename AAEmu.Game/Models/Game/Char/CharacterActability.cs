@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Utils.DB;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Items.Actions;
@@ -37,6 +38,8 @@ public class CharacterActability(Character owner)
         var template = CharacterManager.Instance.GetExpertLimit(actability.Step);
         if (actability.Point > template.UpLimit)
             actability.Point = template.UpLimit;
+        if (actability.Point > previousPoints)
+            AchievementManager.Instance.ReportActability(Owner, id, actability.Point);
         return actability.Point - previousPoints;
     }
 

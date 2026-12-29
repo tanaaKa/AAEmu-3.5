@@ -41,8 +41,19 @@ public class BotDeaths(Bot bot)
     private static int s_straysSentHome;
     private static int s_nearRevivePoint;
 
+    /// <summary>A bot that dies this soon after it revived has not got away from what killed it</summary>
+    private static readonly TimeSpan s_shortLife = TimeSpan.FromMinutes(3);
+
+    /// <summary>A second loop within this time means that lying low did not help</summary>
+    private static readonly TimeSpan s_loopMemory = TimeSpan.FromMinutes(45);
+
     private readonly List<DateTime> _deaths = [];
     private Vector3 _lastDeathAt;
+    private DateTime _revivedAt;
+    private DateTime _lastLoopAt;
+    private int _shortLives;
+    private Character _watched;
+    private Units.Unit _killer;
 
     /// <summary>For /bot info</summary>
     public static string Diagnostics =>
@@ -62,6 +73,21 @@ public class BotDeaths(Bot bot)
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// How many deaths count for a loop. Whoever dies often has to wait minutes before it may revive, so deaths that
+    /// each came soon after a revive count however long ago they were.
+    /// </summary>
+    public static int DeathsThatCount(int recentDeaths, int shortLivesInARow)
+    {
+        return shortLivesInARow <= 0 ? recentDeaths : Math.Max(recentDeaths, shortLivesInARow + 1);
+    }
+
+    /// <summary>A bot that lay low and still ended up in the next loop has to leave the place</summary>
+    public static BotDeathVerdict Escalate(BotDeathVerdict verdict, bool loopedLately)
+    {
+        return verdict == BotDeathVerdict.LieLow && loopedLately ? BotDeathVerdict.Relocate : verdict;
     }
 
     /// <summary>What a revived bot does</summary>
@@ -113,6 +139,9 @@ public class BotDeaths(Bot bot)
         _lastDeathAt = character.Transform.World.Position;
         _deaths.Add(now);
         _deaths.RemoveAll(death => now - death > TimeSpan.FromMinutes(Math.Max(1, Config.DeathLoopMinutes)));
+        _shortLives = _revivedAt != default && now - _revivedAt <= s_shortLife ? _shortLives + 1 : 0;
+        var killer = _killer;
+        _killer = null;
 
         try
         {
@@ -148,6 +177,13 @@ public class BotDeaths(Bot bot)
             }
 
             Interlocked.Add(ref s_straysSentHome, sentHome);
+            if (killer != null)
+            {
+                return ReferenceEquals(killer, character)
+                    ? "by a fall, drowning or its own doing"
+                    : $"killed by {(killer is Npc npc ? $"mob {npc.TemplateId}" : killer.Name)} (level {killer.Level})";
+            }
+
             if (nearest == null)
                 return "nothing fighting near it";
 
@@ -164,7 +200,7 @@ public class BotDeaths(Bot bot)
     /// <summary>True when the bot died so often lately that it should not get up at the same place again</summary>
     public bool IsLooping(DateTime now)
     {
-        return Judge(CountRecent(_deaths, now, Math.Max(1, Config.DeathLoopMinutes)), Config.DeathLoopCount, 0f, 0f) != BotDeathVerdict.GoBack;
+        return Judge(Counted(now), Config.DeathLoopCount, 0f, 0f) != BotDeathVerdict.GoBack;
     }
 
     /// <summary>The bot revived at <paramref name="revivePoint"/>: may it run back?</summary>
@@ -174,17 +210,43 @@ public class BotDeaths(Bot bot)
         if (fromRevivePoint <= UnsafeReviveDistance)
             Interlocked.Increment(ref s_nearRevivePoint);
 
-        var verdict = Judge(CountRecent(_deaths, now, Math.Max(1, Config.DeathLoopMinutes)), Config.DeathLoopCount,
-            fromRevivePoint, UnsafeReviveDistance);
+        _revivedAt = now;
+        var verdict = Judge(Counted(now), Config.DeathLoopCount, fromRevivePoint, UnsafeReviveDistance);
         if (verdict == BotDeathVerdict.GoBack)
             return verdict;
 
+        verdict = Escalate(verdict, _lastLoopAt != default && now - _lastLoopAt <= s_loopMemory);
+        _lastLoopAt = now;
+
         // The count starts over, the bot gets a new chance once it has laid low
         _deaths.Clear();
+        _shortLives = 0;
         Interlocked.Increment(ref s_loops);
         if (verdict == BotDeathVerdict.Relocate)
             Interlocked.Increment(ref s_relocated);
         return verdict;
+    }
+
+    private int Counted(DateTime now)
+    {
+        return DeathsThatCount(CountRecent(_deaths, now, Math.Max(1, Config.DeathLoopMinutes)), _shortLives);
+    }
+
+    /// <summary>Remembers who kills the character, the monsters have already turned away when the bot looks around</summary>
+    public void Watch(Character character)
+    {
+        if (ReferenceEquals(_watched, character))
+            return;
+
+        if (_watched != null)
+            _watched.Events.OnDeath -= OnKilled;
+        _watched = character;
+        character.Events.OnDeath += OnKilled;
+    }
+
+    private void OnKilled(object sender, Units.OnDeathArgs args)
+    {
+        _killer = args.Killer;
     }
 
     /// <summary>Where characters of the bot's race start, null when unknown</summary>
@@ -197,5 +259,8 @@ public class BotDeaths(Bot bot)
     public void Reset()
     {
         _deaths.Clear();
+        _shortLives = 0;
+        _revivedAt = default;
+        _lastLoopAt = default;
     }
 }

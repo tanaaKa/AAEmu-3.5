@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Network.Game;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
@@ -57,7 +58,10 @@ public partial class ItemContainer
             owner.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.Socketing, tasks, []));
             owner.SendPacket(new SCItemSocketingLunagemResultPacket(1, target.Id, material.TemplateId, true));
             if (ReferenceEquals(target.HoldingContainer, owner.Equipment))
+            {
                 owner.RebuildGearBonuses();
+                AchievementManager.Instance.ReportGearScore(owner);
+            }
         };
         return ErrorMessageType.NoErrorMessage;
     }

@@ -78,10 +78,24 @@ public partial class Character
             lock (_resurrectionLock)
                 _deathInProgress = false;
         }
+
+        if (killer is Character arrestor && !_arenaAutoResurrection && MayBeArrested())
+            TrialManager.Instance.ArrestCriminal(this, arrestor);
+    }
+
+    /// <summary>
+    /// A wanted character is arrested by whoever kills it. The pirates have places where the law does not reach them.
+    /// </summary>
+    private bool MayBeArrested()
+    {
+        return Buffs.CheckBuffTag((uint)BuffConstants.TagWanted) && !TrialManager.Instance.IsPlayerInCourt(Id)
+               && (!Buffs.CheckBuff((uint)BuffConstants.Contemptuous) || !ZoneManager.Instance.IsPirateDesperadoZone(Transform.ZoneId));
     }
 
     private void HandleDeath(BaseUnit killer, KillReason killReason)
     {
+        // Dying clears both the list of attackers and the mark of an attacker
+        var isMurder = IsMurder(killer.GetOwnerCharacter());
         SCUnitDeathPacket death = null;
         if (killer is Character opponent)
             CurrentInstantGame?.TryHandleRoundDeath(this, opponent, out death);
@@ -124,7 +138,7 @@ public partial class Character
         if (!arenaDeath)
         {
             ApplyDeathDurabilityLoss(durabilityRatio);
-            ApplyWorldPvpDeath(killer);
+            ApplyWorldPvpDeath(killer, isMurder);
         }
 
         DropTradePackToFloor();
@@ -134,7 +148,15 @@ public partial class Character
         _pvpDamageHistory.Clear();
     }
 
-    private void ApplyWorldPvpDeath(BaseUnit killer)
+    /// <summary>
+    /// Whether it is a crime of somebody of the same side to kill this character. Defending oneself and killing an outlaw is none.
+    /// </summary>
+    internal bool IsMurder(Character killerOwner)
+    {
+        return killerOwner != null && killerOwner != this && !killerOwner.AssaultedBy.Contains(Id) && !IsOutlaw;
+    }
+
+    private void ApplyWorldPvpDeath(BaseUnit killer, bool isMurder)
     {
         // Resolve the victim's zone-conflict state once for both PvP-honor award and War-zone honor-loss
         var victimZone = ZoneManager.Instance.GetZoneByKey(Transform.ZoneId);
@@ -179,9 +201,7 @@ public partial class Character
             }
             else
             {
-                // Friendly-fire kill → generate crime evidence (unless retaliation)
-                var killerOwner = killer.GetOwnerCharacter();
-                if (killerOwner != null && !AssaultedBy.Contains(killerOwner.Id))
+                if (isMurder)
                     _ = CrimeManager.Instance.GenerateEvidenceFromKill(killer, this);
             }
         }

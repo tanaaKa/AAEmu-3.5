@@ -153,6 +153,10 @@ public class NpcSpawner : Spawner<Npc>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool StaysDead { get; set; }
 
+    /// <summary>Changes a new npc before anybody sees it</summary>
+    [JsonIgnore]
+    public Action<Npc> Prepare { get; set; }
+
     /// <summary>ArcheageZones population: no player-radius spawn/despawn in <see cref="Update"/>.</summary>
     public bool ZonePopulationManaged { get; set; }
 

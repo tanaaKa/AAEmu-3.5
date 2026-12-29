@@ -639,7 +639,8 @@ public class Unit : BaseUnit, IUnit
         }
 
         // Generate the loot for this Npc
-        LootingContainer.GenerateLoot(killer);
+        if (this is not Npc { GivesNothing: true })
+            LootingContainer.GenerateLoot(killer);
 
         // Cleanup targeting and aggro packets
         if (CurrentTarget != null)

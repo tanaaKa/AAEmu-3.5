@@ -181,8 +181,6 @@ public class Gimmick : Unit
         TaskManager.Instance.Schedule(new UseSkillTask(useSkill, caster, skillCaster, this, skillCastTarget, skillObject), TimeSpan.FromMilliseconds(0));
         // var skill = new Skill(SkillManager.Instance.GetSkillTemplate(skillId));
         // var skillResult = skill.Use(caster, skillCaster, skillCastTarget, null, true, out _);
-
-        BroadcastPacket(new SCChatMessagePacket(ChatType.System, $"Gimmick {ObjId} used skill {skillId}"), false);
     }
 
     public void GimmickTick(TimeSpan delta)

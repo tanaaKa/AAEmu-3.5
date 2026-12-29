@@ -10,7 +10,8 @@ public class CSICSGoodsListPacket() : GamePacket(CSOffsets.CSICSGoodsListPacket,
     {
         var mainTabId = stream.ReadByte();
         var subTabId = stream.ReadByte();
-        var page = stream.ReadUInt16();
+        // One byte in 3.5, the bytes after it are padding with random content
+        var page = stream.ReadByte();
 
         CashShopManager.Instance.SendICSPage(Connection, mainTabId, subTabId, page);
     }

@@ -670,6 +670,9 @@ public class HousingManager(
         house.PlaceDate = DateTime.UtcNow;
         house.ProtectionEndDate = DateTime.UtcNow.AddDays(AppConfiguration.Instance.World.DaysForTaxPayment);
         _houses.TryAdd(house.Id, house);
+        // A building without steps was finished before it had an owner
+        if (house.CurrentStep == -1)
+            AchievementManager.Instance.ReportHousingBuilt(connection.ActiveChar, house.TemplateId);
         _housesTl.TryAdd(house.TlId, house);
         connection.ActiveChar.SendPacket(new SCMyHousePacket(house));
         house.Spawn();

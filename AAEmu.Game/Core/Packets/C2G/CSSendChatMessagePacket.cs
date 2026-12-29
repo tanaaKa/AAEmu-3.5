@@ -117,14 +117,9 @@ public class CSSendChatMessagePacket() : GamePacket(CSOffsets.CSSendChatMessageP
                     Connection.ActiveChar.SendErrorMessage(ErrorMessageType.ChatNotInFamily);
                 }
                 break;
-            /*
-        case ChatType.Judge:
-            // TODO: Need a check so only defendant and jury can talk here, the client does some checks too, but let's make sure
-            ChatManager.Instance.GetNationChat(Connection.ActiveChar.Race).SendPacket(
-                new SCChatMessagePacket(type, Connection.ActiveChar, message, ability, languageType)
-                );
-            break;
-            */
+            case ChatType.Judge: // everyone in the courtroom
+                ChatManager.Instance.GetTrialChat(Connection.ActiveChar)?.SendMessage(Connection.ActiveChar, message, ability, languageType);
+                break;
             case ChatType.Region: //nation (birth place/race, includes pirates etc)
                 ChatManager.Instance.GetNationChat(Connection.ActiveChar.Race).SendMessage(Connection.ActiveChar, message, ability, languageType);
                 break;

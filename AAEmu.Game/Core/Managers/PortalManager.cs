@@ -439,6 +439,12 @@ public class PortalManager(ILocalizationManager localizationManager, IWorldManag
             return;
         }
 
+        if (TrialManager.Instance.IsPlayerInCourt(character.Id))
+        {
+            character.SendErrorMessage(ErrorMessageType.CannotUsePortalInTrial);
+            return;
+        }
+
         character.PortalUseAvailableAt = DateTime.UtcNow + PortalRules.ReuseCooldown;
 
         // The gate's "someone went through" effect; the client looks the id up in its unit

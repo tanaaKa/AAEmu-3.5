@@ -3,6 +3,7 @@ using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Chat;
+using AAEmu.Game.Models.Game.Crime;
 using AAEmu.Game.Models.Game.Expeditions;
 using AAEmu.Game.Models.Game.Team;
 using AAEmu.Game.Models.StaticValues;
@@ -31,6 +32,7 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
     private ConcurrentDictionary<long, ChatChannel> RaidChannels { get; }= new();
     private ConcurrentDictionary<FactionsEnum, ChatChannel> GuildChannels { get; }= new();
     private ConcurrentDictionary<long, ChatChannel> FamilyChannels { get; } = new();
+    private ConcurrentDictionary<CourtRoomRegion, ChatChannel> CourtRoomChannels { get; } = new();
 
     /// <summary>
     /// Creates default channels
@@ -48,6 +50,10 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
         // Create Nation Channels
         _ = AddNationChannel(Race.Nuian, FactionsEnum.NuiaAlliance, "Nuian-Elf-Dwarf");
         _ = AddNationChannel(Race.Hariharan, FactionsEnum.HaranyaAlliance, "Harani-Firran-Warborn");
+
+        // Create the channels of the two courts
+        _ = AddTrialChatChannel(CourtRoomRegion.Nuian, FactionsEnum.NuiaAlliance, "Nuian Court");
+        _ = AddTrialChatChannel(CourtRoomRegion.Haranyan, FactionsEnum.HaranyaAlliance, "Haranyan Court");
 
         // Zone, Party/Raid, Guild, Family channels are created on the fly
     }
@@ -69,6 +75,7 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
         res.AddRange(RaidChannels.Values);
         res.AddRange(GuildChannels.Values);
         res.AddRange(FamilyChannels.Values);
+        res.AddRange(CourtRoomChannels.Values);
         return res;
     }
 
@@ -91,6 +98,8 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
         foreach (var c in GuildChannels)
             c.Value?.LeaveChannel(character);
         foreach (var c in FamilyChannels)
+            c.Value?.LeaveChannel(character);
+        foreach (var c in CourtRoomChannels)
             c.Value?.LeaveChannel(character);
     }
 
@@ -143,6 +152,33 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
     {
         var channel = new ChatChannel { ChatType = ChatType.Ally, Faction = factionId, InternalId = (uint)factionId, InternalName = name };
         return FactionChannels.TryAdd(factionId, channel);
+    }
+
+    /// <summary>
+    /// Creates the chat channel of a court
+    /// </summary>
+    private bool AddTrialChatChannel(CourtRoomRegion region, FactionsEnum factionId, string name)
+    {
+        var channel = new ChatChannel { ChatType = ChatType.Judge, Faction = factionId, InternalId = (uint)factionId, InternalName = name };
+        return CourtRoomChannels.TryAdd(region, channel);
+    }
+
+    /// <summary>
+    /// Gets the chat channel of a court
+    /// </summary>
+    public ChatChannel GetTrialChat(CourtRoomRegion courtRegion)
+    {
+        return CourtRoomChannels.GetValueOrDefault(courtRegion, NullChannel);
+    }
+
+    /// <summary>
+    /// Gets the chat channel of the trial a character takes part in or watches
+    /// </summary>
+    /// <returns>Null for somebody who has nothing to do with a trial</returns>
+    public ChatChannel GetTrialChat(Character character)
+    {
+        var trial = TrialManager.Instance.GetParticipatingTrial(character);
+        return trial == null ? null : GetTrialChat(trial.CourtRegion);
     }
 
     /// <summary>

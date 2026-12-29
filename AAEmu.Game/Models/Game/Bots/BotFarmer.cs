@@ -49,6 +49,7 @@ public class BotFarmer(Bot bot)
     private const float SameFieldDistance = 40f;
 
     private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_theftInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan s_refreshInterval = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan s_travelTimeout = TimeSpan.FromMinutes(6);
     private static readonly TimeSpan s_plantTimeout = TimeSpan.FromMinutes(2);
@@ -76,6 +77,7 @@ public class BotFarmer(Bot bot)
     private static int s_noLabor;
     private static int s_noSpot;
     private static int s_seedsGiven;
+    private static int s_stolen;
     private static int s_feedGiven;
 
     private readonly List<Doodad> _plants = [];
@@ -85,6 +87,7 @@ public class BotFarmer(Bot bot)
     private DateTime _nextCheck;
     private DateTime _nextRefresh;
     private DateTime _nextPlantAt;
+    private DateTime _nextTheft;
     private DateTime _nextAction;
     private DateTime _nextGoto;
     private bool _plantTimeSet;
@@ -117,7 +120,7 @@ public class BotFarmer(Bot bot)
                 : $"{s_farms.Count} public farms ({s_farms.Count(farm => BotFarmerRules.IsPlantableKind(farm.Kind))} to plant on), " +
                   $"{s_seeds.Count(seed => seed.Kind == FarmType.Farm)} seeds, {s_seeds.Count(seed => seed.Kind == FarmType.Nursery)} saplings";
             return $"{s_planted} planted of {s_plantAttempts} tries ({s_plantRefused} refused) on {s_visits} visits ({s_openGroundVisits} on open ground), " +
-                   $"{s_harvested} harvested of {s_harvestAttempts} tries ({s_harvestRefused} refused), {s_seedsGiven} seeds given, {s_feedGiven} feed given, " +
+                   $"{s_harvested} harvested of {s_harvestAttempts} tries ({s_harvestRefused} refused), {s_stolen} stolen, {s_seedsGiven} seeds given, {s_feedGiven} feed given, " +
                    $"held back: {s_noSite} no place, {s_noSeeds} no seeds, {s_noLabor} no labor, {s_noSpot} no free spot; {data}";
         }
     }
@@ -228,8 +231,19 @@ public class BotFarmer(Bot bot)
         if (BotFarmerRules.MayHarvest(IsPlayerOwned(doodad), doodad.OwnerId, character.Id, doodad.OwnerType == DoodadOwnerType.System))
             return true;
 
-        // A thief also takes what others planted on open ground, and leaves footprints doing it
-        if (doodad.OwnerType != DoodadOwnerType.Character || !BotJusticeRules.IsThief(character.Name, Config.ThiefPercent, character.CrimePoint))
+        return IsLoot(character, doodad);
+    }
+
+    /// <summary>
+    /// What a thief takes, which is what others planted on open ground. It leaves footprints doing it.
+    /// </summary>
+    private static bool IsLoot(Character character, Doodad doodad)
+    {
+        if (doodad.OwnerType != DoodadOwnerType.Character || !BotJusticeRules.IsThief(character.Name, Config.ThiefPercent))
+            return false;
+
+        if (doodad.IsPublicPropertyByAge(DateTime.UtcNow)
+            || PublicFarmManager.Instance.InPublicFarm(character.ParentWorld.Template, doodad.Transform.World.Position))
             return false;
 
         var owner = WorldManager.Instance.GetCharacterById(doodad.OwnerId);
@@ -277,7 +291,7 @@ public class BotFarmer(Bot bot)
         }
 
         RefreshPlants(character, now);
-        if (StartHarvest(character, now, Config.FarmSearchRadius))
+        if (StartHarvest(character, now, Config.FarmSearchRadius) || StartTheft(character, now, Config.ThiefSearchRadius))
             return true;
 
         return now >= _nextPlantAt && StartPlanting(character, now);
@@ -352,6 +366,34 @@ public class BotFarmer(Bot bot)
         return true;
     }
 
+    /// <summary>
+    /// Has a thief go for the closest ripe plant of somebody else
+    /// </summary>
+    private bool StartTheft(Character character, DateTime now, float maxDistance)
+    {
+        if (!Config.Justice || now < _nextTheft || !BotJusticeRules.IsThief(character.Name, Config.ThiefPercent))
+            return false;
+        _nextTheft = now + s_theftInterval;
+
+        var plant = WorldManager.GetAround<Doodad>(character, maxDistance)
+            .Where(doodad => doodad != null && doodad.OwnerId != character.Id && !_ignoredUntil.ContainsKey(doodad.ObjId)
+                             && IsLoot(character, doodad) && IsRipe(doodad)
+                             && SkillManager.Instance.GetSkillTemplate(HarvestSkill(doodad))?.CrimePoint > 0)
+            .MinBy(doodad => character.GetDistanceTo(doodad));
+        if (plant == null)
+            return false;
+
+        var skillId = HarvestSkill(plant);
+        if (!HasLabor(character, LaborCost(skillId)))
+            return false;
+
+        _harvest = plant;
+        _harvestSkillId = skillId;
+        _used = false;
+        SetState(FarmState.Harvest, now);
+        return true;
+    }
+
     private bool UpdateHarvest(Character character, DateTime now)
     {
         // The cast runs by itself, and the bot must not walk off while it does
@@ -372,6 +414,16 @@ public class BotFarmer(Bot bot)
                 _ignoredUntil[plant.ObjId] = now + s_ignoreTime;
             else
                 Interlocked.Increment(ref s_harvested);
+
+            if (plant.OwnerId != character.Id && IsPlayerOwned(plant))
+            {
+                // A thief clears the field it is on
+                if (!_ignoredUntil.ContainsKey(plant.ObjId))
+                    Interlocked.Increment(ref s_stolen);
+                _nextTheft = default;
+                Reset();
+                return StartTheft(character, now, SameFieldDistance);
+            }
 
             if (IsGone(plant))
                 _plants.Remove(plant);
@@ -525,7 +577,7 @@ public class BotFarmer(Bot bot)
             kind = farms[farmIndex].Kind;
             site = PointInFarm(character, farms[farmIndex], farmIndex);
         }
-        else if (Config.FarmOpenGround && IsOpenGround(character, position))
+        else if ((Config.FarmOpenGround || Random.Shared.Next(100) < Config.FarmOpenGroundPercent) && IsOpenGround(character, position))
         {
             kind = FarmType.Invalid;
             site = position;

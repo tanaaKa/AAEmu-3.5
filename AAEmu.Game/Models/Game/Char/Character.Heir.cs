@@ -39,6 +39,7 @@ public partial class Character
             SetHeirExperience(requirement.ReqTotalExp);
             Expedition?.OnCharacterRefresh(this);
             BroadcastPacket(new SCHeirLevelUpPacket(ObjId), true);
+            AchievementManager.Instance.ReportHeirLevel(this);
             return true;
         }
     }

@@ -8,7 +8,6 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
 
 ## Different from 1.2
 
-- **No trials.** The 3.5 server has no court and no jail. Bots steal and report crimes, and that is all.
 - **Pets.** A pet that dies disappears at once and is worn out for 5 minutes. A bot makes it well again with a recovery potion or waits.
 - **Coming back after a death.** The game lets a character wait longer after each death, up to 4 minutes, and forgets it after 5 minutes without dying. Bots wait like players.
 - **Races.** Dwarves and Warborn are created as well when the server allows them.
@@ -201,10 +200,17 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - Help someone of their own side nearby who is attacked by a hostile player (`PvpAssist`). Every bot that helps goes for the same attacker, the weakest one. Not against attackers more than `PvpAssistMaxLevelsAbove` levels above the bot, and not against other bots unless `PvpBotsFightBots` is on.
 - Arena (`Arena`). When a player waits in an arena queue, bots of a fitting level join it until the match is full, accept the invitation, fight whoever they may attack inside and come back when it ends. With `ArenaBotsAlone` they also fill matches among themselves.
 
-## Crime and war zones (untested)
+## Crime, trials and war zones (untested)
 
-- **Reporting**: a bot reports `ReportCrimePercent` of the footprints and bloodstains it comes within `ReportCrimeRadius` meters of (`ReportCrimes`).
-- **Theft**: `ThiefPercent` of bots also harvest what others planted on open ground, which leaves footprints. They only rob other bots unless `ThievesRobPlayers` is on.
+- **Arrest**: a wanted bot that a player or another bot kills is arrested by the game like anyone else. It waits in the cell, then asks for a trial (`TrialPercent`) or pleads guilty, stands in the dock, skips its closing statement, sits out its jail time and goes back to where it was (`Justice`).
+- **Jury duty**: `JurorPercent` of bots from level `JurorMinLevel` take a free jury seat at a trial of their faction, at most `JuryMaxBots` per jury. They confirm the record and vote, harder the more crimes are on record and "not guilty" `JuryMercyPercent` of the time.
+- **Reporting**: a bot notices footprints and bloodstains within `ReportCrimeRadius` meters, walks up to `ReportCrimePercent` of them and reports them (`ReportCrimes`). The game only takes a report from somebody next to the evidence.
+- **Trial chat**: faction chat goes off at every stage of a trial. `TrialChatPercent` of the faction's bots, at most `TrialChatMaxLines` per stage, shout things like "GUILTY", "free <name>" and remarks about the jail time, spread over most of a minute. The bot on trial complains about its arrest, its sentence, its time in jail (every `JailChatMinutes`) and its release, and jurors remark on their vote (`TrialChat`, `TrialChatOwnPercent`).
+- **Theft**: `ThiefPercent` of bots look for ripe crops of others on open ground within `ThiefSearchRadius` meters and take them, which leaves footprints. They only rob other bots unless `ThievesRobPlayers` is on. So that there is something to steal, a bot without a public farm near plants on open ground `FarmOpenGroundPercent` of the time.
+- **Assault and murder**: `OutlawPercent` of bots from level `OutlawMinLevel` attack a bot of their own side about every `OutlawPauseMinutes` minutes, in zones that do not protect the victim and are not at peace. They leave players alone unless `OutlawsAttackPlayers` is on, and do not start or go on with a player within 25 m who could be hit.
+- **Hunting the wanted**: `HunterPercent` of the other bots attack wanted bots of their own side (`HuntWanted`), which is how those get arrested. Wanted players are left alone unless `HuntWantedPlayers` is on. A wanted bot fights back.
+- **Jail time**: a bot sits at most `MaxJailMinutes`, anybody at most `Justice.MaxJailMinutes`.
+- **Rules for everybody**: hitting or killing somebody who is wanted or flagged is no crime, killing in self-defence is none either. No zone protects a wanted character from its own side. After the arrest the law protects it again.
 - **War zones**: when the zone a bot is in goes to war, `WarZoneLeavePercent` of the bots that do not fight players walk to the nearest place of their level outside the war. Bots that fight players, and bots above level `WarZoneStayAboveLevel`, stay (`WarZones`). Honor for kills and the honor lost on a death in a war zone are the game's own rules and apply to bots as they are.
 - **Kills lead to war**. Kills between players count in contested zones now and push them from tension towards a conflict, a war and then peace. `World.ConflictKillRate` says how much one kill counts for. The game asks for 250 kills in one zone, with 5 it takes about 50. Contested zones start at tension after a server start, before they all went to war at once.
 
@@ -238,7 +244,6 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - Sport fishing on the sea. Bots only fish in lakes.
 - Several packs on one ship. The clippers of the bots have no room for packs.
 - Furniture inside a house (bots only decorate the garden).
-- Trials, jury duty and jail. The 3.5 server has none of it, the 1.2 server has.
 - Bounties, castles and sieges. Bots take no part in them.
 - A player's own other characters as bots.
 - Showing up in the who list (the emulator has no who list yet).

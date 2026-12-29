@@ -24,6 +24,11 @@
         public bool FarmOpenGround { get; set; } = false;
 
         /// <summary>
+        /// How often such a bot plants on open ground all the same, in percent. Those plants are what thieves live on.
+        /// </summary>
+        public int FarmOpenGroundPercent { get; set; } = 30;
+
+        /// <summary>
         /// Most plants one bot has in the ground at a time
         /// </summary>
         public int FarmMaxPlants { get; set; } = 6;

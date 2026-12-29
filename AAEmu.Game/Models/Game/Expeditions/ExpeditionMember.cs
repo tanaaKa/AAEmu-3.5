@@ -26,6 +26,9 @@ public class ExpeditionMember : PacketMarshaler
     public DateTime TransferRequestedTime { get; set; }
     public DateTime NationJoinTime { get; set; }
     public int ContributionPoint { get; set; }
+
+    /// <summary>From then on the saved points may also go down</summary>
+    internal bool HasSpentContribution { get; set; }
     public int GearScore { get; set; }
 
     public void Refresh(Character character)
@@ -75,9 +78,10 @@ public class ExpeditionMember : PacketMarshaler
         command.Transaction = transaction;
         command.CommandText = """
             UPDATE expedition_members SET contribution_point = @points
-            WHERE character_id = @character_id AND expedition_id = @expedition_id AND contribution_point < @points
+            WHERE character_id = @character_id AND expedition_id = @expedition_id AND (@spent OR contribution_point < @points)
             """;
         command.Parameters.AddWithValue("@points", points);
+        command.Parameters.AddWithValue("@spent", HasSpentContribution);
         command.Parameters.AddWithValue("@character_id", CharacterId);
         command.Parameters.AddWithValue("@expedition_id", (uint)ExpeditionId);
         command.ExecuteNonQuery();

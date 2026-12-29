@@ -337,7 +337,8 @@ public static class BotArenaQueue
     private static bool CanQueue(Bot bot, int playerLevel, int arenaLevel)
     {
         var character = bot.Character;
-        if (character == null || bot.IsLeaving || !bot.Arena.IsFree || !bot.Brain.Grind || bot.Brain.Passenger.IsBusy || bot.Brain.Outing.IsBusy)
+        if (character == null || bot.IsLeaving || !bot.Arena.IsFree || !bot.Brain.Grind || bot.Brain.Passenger.IsBusy || bot.Brain.Outing.IsBusy
+            || bot.Brain.Justice.IsBusy)
             return false;
         if (bot.Social.Leader != null || bot.Brain.Target != null || character.IsInDuel)
             return false;

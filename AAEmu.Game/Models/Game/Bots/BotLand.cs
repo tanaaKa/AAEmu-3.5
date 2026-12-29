@@ -93,6 +93,18 @@ public static class BotLandRules
         return best;
     }
 
+    /// <summary>Scarecrow gardens, scarecrow farms and gazebo farms</summary>
+    public static bool IsFarm(uint categoryId)
+    {
+        return categoryId is 16 or 17 or 18 or 21;
+    }
+
+    /// <summary>Cottages, manors, villas and mansions to live in, not workshops, walls or towers</summary>
+    public static bool IsHome(uint categoryId)
+    {
+        return categoryId is 1 or 10 or 11 or 12 or 22 or 23 or 24;
+    }
+
     /// <summary>Whether a bot is one of those that build a house and not a farm, decided by its name so that it stays the same</summary>
     public static bool WantsHouse(string botName, int percent)
     {
@@ -207,6 +219,9 @@ public class BotLand(Bot bot)
 
     private sealed record Decor(uint DesignId, uint ItemId, int Price);
 
+    /// <summary>What a building skill uses up, one item and how many of it</summary>
+    private sealed record Material(ItemTemplate Item, int Count);
+
     private enum Stage
     {
         None,
@@ -230,7 +245,7 @@ public class BotLand(Bot bot)
     private static readonly object s_lock = new();
     private static List<HousingArea> s_areas;
     private static List<Decor> s_decor;
-    private static Dictionary<uint, ItemTemplate> s_packs;
+    private static Dictionary<uint, Material> s_materials;
     private static uint s_designId = uint.MaxValue;
     private static uint s_houseDesignId = uint.MaxValue;
     private static int s_trips;
@@ -259,7 +274,7 @@ public class BotLand(Bot bot)
     private int _packsThisVisit;
     private int _decorPlaced;
     private bool _castPending;
-    private ulong _packItemId;
+    private Material _material;
     private (int Step, int Action) _before;
 
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
@@ -421,6 +436,7 @@ public class BotLand(Bot bot)
 
         var position = character.Transform.World.Position;
         var area = areas
+            .Where(candidate => HousingGameData.Instance.AreaTakes(candidate.Id, template.CategoryId))
             .Where(candidate => BotTravelRules.Distance(position, candidate.Center) <= Config.LandSearchRadius)
             .OrderBy(candidate => BotTravelRules.Distance(position, candidate.Center))
             .FirstOrDefault();
@@ -658,7 +674,7 @@ public class BotLand(Bot bot)
         var house = Plot.HasValue ? HousingManager.Instance.GetHouseById(Plot.Value.HouseId) : null;
         if (house == null || now - _stageSince > s_buildTimeout)
         {
-            DropPack(character);
+            DropMaterial(character);
             _stage = Stage.None;
             return false;
         }
@@ -666,7 +682,7 @@ public class BotLand(Bot bot)
         if (_castPending)
         {
             _castPending = false;
-            DropPack(character);
+            DropMaterial(character);
             if ((house.CurrentStep, house.NumAction) == _before)
             {
                 Interlocked.Increment(ref s_packsRefused);
@@ -702,31 +718,29 @@ public class BotLand(Bot bot)
         if (character.IsRiding)
             return true;
 
-        if (!house.Template.BuildSteps.TryGetValue(house.CurrentStep, out var step) || !Packs().TryGetValue(step.SkillId, out var packTemplate))
+        if (!house.Template.BuildSteps.TryGetValue(house.CurrentStep, out var step) || !Materials().TryGetValue(step.SkillId, out var material))
         {
             _stage = Stage.None;
             return false;
         }
 
         var skillTemplate = SkillManager.Instance.GetSkillTemplate(step.SkillId);
-        var pack = skillTemplate == null || !BotGatherer.EnsureLabor(character, step.SkillId) ? null : GivePack(character, packTemplate);
-        if (pack == null)
+        if (skillTemplate == null || !BotGatherer.EnsureLabor(character, step.SkillId) || !GiveMaterial(character, material))
         {
             Interlocked.Increment(ref s_tooPoor);
             _stage = Stage.None;
             return false;
         }
 
-        _packItemId = pack.Id;
         _before = (house.CurrentStep, house.NumAction);
-        var caster = new SkillItem { ObjId = character.ObjId, ItemId = pack.Id };
-        var result = new Skill(skillTemplate, character).Use(character, caster, new SkillCastUnitTarget(house.ObjId),
+        // The skill is used on the house directly and takes the material from the bag or the back
+        var result = new Skill(skillTemplate, character).Use(character, new SkillCasterUnit(character.ObjId), new SkillCastUnitTarget(house.ObjId),
             SkillObject.GetByType(SkillObjectType.None), true, out _);
         if (result != SkillResult.Success)
         {
             if (Interlocked.Increment(ref s_packsRefused) <= 10)
-                Logger.Warn($"Bot {bot.Name} could not use building pack {packTemplate.Id} with skill {step.SkillId} on its house: {result}");
-            DropPack(character);
+                Logger.Warn($"Bot {bot.Name} could not use building material {material.Item.Id} with skill {step.SkillId} on its house: {result}");
+            DropMaterial(character);
             _stage = Stage.None;
             return false;
         }
@@ -736,56 +750,52 @@ public class BotLand(Bot bot)
     }
 
     /// <summary>
-    /// Hands the bot a building pack for its price. A pack that is carried goes on its back, like a trade pack.
+    /// Hands the bot the material of a building step for its price. A pack that is carried goes on its back, like a trade pack.
     /// </summary>
-    private static Item GivePack(Character character, ItemTemplate template)
+    private bool GiveMaterial(Character character, Material material)
     {
-        var price = Config.LandPackPrice > 0 ? Config.LandPackPrice : Math.Max(0, template.Price);
-        if (character.Money < price)
-            return null;
-
-        Item pack;
-        if (template is BackpackTemplate)
+        var template = material.Item;
+        var price = (long)(Config.LandPackPrice > 0 ? Config.LandPackPrice : Math.Max(0, template.Price)) * material.Count;
+        if (template is not BackpackTemplate)
         {
-            if (!character.Inventory.CanReplaceGliderInBackpackSlot()
-                || !character.Inventory.TryEquipNewBackPack(ItemTaskType.CraftPickupProduct, template.Id, 1, -1, character.Id))
-                return null;
-
-            pack = character.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
+            if (!Give(character, template.Id, material.Count, price))
+                return false;
         }
         else
         {
-            if (character.Inventory.Bag.FreeSlotCount < 1)
-                return null;
+            if (character.Money < price || !character.Inventory.CanReplaceGliderInBackpackSlot()
+                || !character.Inventory.TryEquipNewBackPack(ItemTaskType.CraftPickupProduct, template.Id, 1, -1, character.Id))
+                return false;
 
-            var item = ItemManager.Instance.Create(template.Id, 1, 0);
-            if (item == null || !character.Inventory.Bag.AddOrMoveExistingItem(ItemTaskType.Invalid, item))
-                return null;
-
-            pack = character.Inventory.Bag.Items.FirstOrDefault(bagItem => bagItem != null && bagItem.TemplateId == template.Id);
+            if (price > 0)
+                character.SubtractMoney(SlotType.Inventory, (int)price);
         }
 
-        if (pack == null || pack.TemplateId != template.Id)
-            return null;
-
-        if (price > 0)
-            character.SubtractMoney(SlotType.Inventory, price);
-        return pack;
+        _material = material;
+        return true;
     }
 
     /// <summary>
-    /// Takes away a building pack the skill did not use up, so that the bot's back is free again
+    /// Takes away the material the skill did not use up, so that the bot's back is free again
     /// </summary>
-    private void DropPack(Character character)
+    private void DropMaterial(Character character)
     {
-        var itemId = _packItemId;
-        _packItemId = 0;
-        if (itemId == 0)
+        var material = _material;
+        _material = null;
+        if (material == null)
             return;
 
-        var pack = ItemManager.Instance.GetItemByItemId(itemId);
-        if (pack?.HoldingContainer is { } container && container.OwnerId == character.Id)
-            container.ConsumeItem(ItemTaskType.HouseBuilding, pack.TemplateId, 1, pack);
+        if (material.Item is BackpackTemplate)
+        {
+            var worn = character.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
+            if (worn != null && worn.TemplateId == material.Item.Id)
+                worn.HoldingContainer?.ConsumeItem(ItemTaskType.HouseBuilding, worn.TemplateId, 1, worn);
+            return;
+        }
+
+        var left = character.Inventory.GetItemsCount(SlotType.Inventory, material.Item.Id);
+        if (left > 0)
+            character.Inventory.Bag.ConsumeItem(ItemTaskType.HouseBuilding, material.Item.Id, Math.Min(left, material.Count), null);
     }
 
     /// <summary>
@@ -945,20 +955,30 @@ public class BotLand(Bot bot)
 #pragma warning restore CA1508
 
             var templates = HousingGameData.Instance.GetTemplates();
-            var packs = Packs();
+            var materials = Materials();
             var farm = Config.LandDesignId > 0
                 ? Config.LandDesignId
                 : BotLandRules.PickDesign(templates.Select(template => (template.Id, template.BuildSteps.Count, template.GardenRadius,
-                    (long)(template.Taxation?.Tax ?? 0), HousingGameData.Instance.GetItemIdByDesign(template.Id) != 0)));
+                    (long)(template.Taxation?.Tax ?? 0), IsReleased(template) && BotLandRules.IsFarm(template.CategoryId))));
             var house = Config.LandHouseDesignId > 0
                 ? Config.LandHouseDesignId
                 : BotLandRules.PickHouseDesign(templates.Select(template => (template.Id, template.BuildSteps.Values.Sum(step => step.NumActions),
                     template.GardenRadius, (long)(template.Taxation?.Tax ?? 0),
-                    HousingGameData.Instance.GetItemIdByDesign(template.Id) != 0 && template.BuildSteps.Values.All(step => packs.ContainsKey(step.SkillId)))));
+                    IsReleased(template) && BotLandRules.IsHome(template.CategoryId) && template.BuildSteps.Values.All(step => materials.ContainsKey(step.SkillId)))));
 
             s_houseDesignId = Usable(house, "house", templates.Count);
             s_designId = Usable(farm, "farm", templates.Count);
         }
+    }
+
+    /// <summary>
+    /// Whether players can get this design. Unfinished ones have no translated name, no price or no tax.
+    /// </summary>
+    private static bool IsReleased(HousingTemplate template)
+    {
+        var item = ItemManager.Instance.GetTemplate(HousingGameData.Instance.GetItemIdByDesign(template.Id));
+        return item is { Price: > 0 } && template.Taxation is { Tax: > 0 } &&
+               LocalizationManager.Instance.Get("items", "name", item.Id, "") != "";
     }
 
     private static uint Usable(uint designId, string what, int designs)
@@ -976,18 +996,18 @@ public class BotLand(Bot bot)
     }
 
     /// <summary>
-    /// The building packs by the skill that uses them on a house, found once
+    /// What every building skill uses up, found once
     /// </summary>
-    private static Dictionary<uint, ItemTemplate> Packs()
+    private static Dictionary<uint, Material> Materials()
     {
-        if (s_packs != null)
-            return s_packs;
+        if (s_materials != null)
+            return s_materials;
 
         lock (s_lock)
         {
 #pragma warning disable CA1508 // Another thread may have built it while this one waited for the lock
-            if (s_packs != null)
-                return s_packs;
+            if (s_materials != null)
+                return s_materials;
 #pragma warning restore CA1508
 
             var skills = HousingGameData.Instance.GetTemplates()
@@ -995,19 +1015,17 @@ public class BotLand(Bot bot)
                 .Select(step => step.SkillId)
                 .Where(skillId => skillId != 0)
                 .ToHashSet();
-            var packs = new Dictionary<uint, ItemTemplate>();
-            foreach (var item in ItemManager.Instance.GetAllItems())
+            var materials = new Dictionary<uint, Material>();
+            foreach (var skillId in skills)
             {
-                // Among several items with the skill the cheapest will do
-                if (item == null || !skills.Contains(item.UseSkillId))
-                    continue;
-                if (!packs.TryGetValue(item.UseSkillId, out var known) || item.Price < known.Price)
-                    packs[item.UseSkillId] = item;
+                var effect = SkillManager.Instance.GetSkillTemplate(skillId)?.Effects.Find(e => e.ConsumeItemId > 0 && e.ConsumeItemCount > 0);
+                if (effect != null && ItemManager.Instance.GetTemplate(effect.ConsumeItemId) is { } item)
+                    materials[skillId] = new Material(item, effect.ConsumeItemCount);
             }
 
-            Logger.Info($"Bot land: {skills.Count} building skills in the game data, items found for {packs.Count} of them");
-            s_packs = packs;
-            return packs;
+            Logger.Info($"Bot land: {skills.Count} building skills in the game data, materials found for {materials.Count} of them");
+            s_materials = materials;
+            return materials;
         }
     }
 

@@ -1036,7 +1036,7 @@ public class BotManager : Singleton<BotManager>
             return false;
 
         return bot.Social.Leader == null && bot.Brain.Target == null && !character.IsInBattle && !character.IsInDuel && !character.IsDead
-               && bot.Arena.IsFree && !bot.Brain.Passenger.IsBusy && !bot.Brain.Outing.IsBusy;
+               && bot.Arena.IsFree && !bot.Brain.Justice.IsBusy && !bot.Brain.Passenger.IsBusy && !bot.Brain.Outing.IsBusy;
     }
 
     /// <summary>Sessions that ended to make room for another bot since the server started, for the bot list</summary>

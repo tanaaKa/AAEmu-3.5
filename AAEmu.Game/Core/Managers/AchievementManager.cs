@@ -4,6 +4,7 @@ using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Achievement;
 using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Housing;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Mails;
 using AAEmu.Game.Models.Game.Skills;
@@ -51,6 +52,8 @@ public class AchievementManager : Singleton<AchievementManager>
             return;
 
         ReportCharacterProgress(character, sendPackets: false);
+        ReportMemberships(character);
+        ReportOwnedHouses(character);
         RefreshAll(character);
         SendList(character);
     }
@@ -135,13 +138,9 @@ public class AchievementManager : Singleton<AchievementManager>
     }
 
     /// <summary>
-    /// Reports the two records the engine can fill on its own: the character's level and each
-    /// ability's level.
+    /// Reports the records that can be read straight off the state of the character, such as levels,
+    /// money, vocations and gear.
     /// </summary>
-    /// <remarks>
-    /// Every other record kind is a gameplay event this slice does not own yet, so nothing reports
-    /// them. These two are read straight off state the character already carries.
-    /// </remarks>
     public int ReportCharacterProgress(Character character, bool sendPackets = true)
     {
         if (character == null)
@@ -150,7 +149,85 @@ public class AchievementManager : Singleton<AchievementManager>
         return ReportLevel(character, sendPackets)
                + ReportAbilityLevels(character, sendPackets)
                + ReportPlayTime(character, sendPackets)
-               + ReportGold(character, sendPackets);
+               + ReportGold(character, sendPackets)
+               + ReportHeirLevel(character, sendPackets)
+               + ReportActabilities(character, sendPackets)
+               + ReportGearScore(character, sendPackets);
+    }
+
+    /// <summary>Reports the ancestral level.</summary>
+    public int ReportHeirLevel(Character character, bool sendPackets = true)
+    {
+        if (character == null)
+            return 0;
+
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKind(CharRecordKind.HeirLevel))
+            moved += Report(character, record.Id, character.HeirLevel, sendPackets);
+        return moved;
+    }
+
+    /// <summary>Reports the points of every vocation.</summary>
+    public int ReportActabilities(Character character, bool sendPackets = true)
+    {
+        if (character?.Actability == null)
+            return 0;
+
+        return character.Actability.Actabilities.Values.Sum(actability => ReportActability(character, actability.Id, actability.Point, sendPackets));
+    }
+
+    /// <summary>Reports the points of one vocation. The record names the vocation in <c>value1</c>.</summary>
+    public int ReportActability(Character character, uint actabilityId, int points, bool sendPackets = true)
+    {
+        if (character == null)
+            return 0;
+
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(CharRecordKind.GetActability, (int)actabilityId))
+            moved += Report(character, record.Id, points, sendPackets);
+        return moved;
+    }
+
+    /// <summary>
+    /// Reports the gear score. The record names the score to reach in <c>value1</c> and is a flag.
+    /// The score is only worked out while there is still one to reach.
+    /// </summary>
+    public int ReportGearScore(Character character, bool sendPackets = true)
+    {
+        if (character?.Records == null)
+            return 0;
+
+        var open = AchievementGameData.Instance.GetRecordsOfKind(CharRecordKind.GearScoreReached)
+            .Where(record => character.Records.Get(record.Id) == 0).ToList();
+        if (open.Count == 0)
+            return 0;
+
+        var score = GearScoreCalculator.Calculate(character);
+        return open.Where(record => score >= record.Value1).Sum(record => Report(character, record.Id, 1, sendPackets));
+    }
+
+    /// <summary>Reports the guild and the family a character already belongs to.</summary>
+    private void ReportMemberships(Character character)
+    {
+        if (character.Expedition != null)
+            ReportEnrollment(character, CharRecordKind.EnrollGuild, sendPackets: false);
+        if (character.Family > 0)
+            ReportEnrollment(character, CharRecordKind.EnrollFamily, sendPackets: false);
+    }
+
+    /// <summary>Reports finished buildings that were not counted, for example because the owner was away.</summary>
+    private void ReportOwnedHouses(Character character)
+    {
+        var houses = new Dictionary<uint, House>();
+        HousingManager.Instance.GetByCharacterId(houses, character.Id);
+        foreach (var designId in houses.Values.Where(house => house.CurrentStep == -1).Select(house => house.TemplateId).Distinct())
+        {
+            foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(CharRecordKind.MakeHousing, (int)designId))
+            {
+                if (character.Records.Get(record.Id) == 0)
+                    Report(character, record.Id, 1, sendPackets: false);
+            }
+        }
     }
 
     /// <summary>Reports the character's accumulated online time, in whole hours.</summary>
@@ -284,7 +361,8 @@ public class AchievementManager : Singleton<AchievementManager>
             foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(
                          CharRecordKind.GetItemType, (int)templateId))
             {
-                if (record.Value2 >= 0 && record.Value2 != grade)
+                // Zero stands for any grade, some of these items only exist in a higher one
+                if (record.Value2 > 0 && record.Value2 != grade)
                     continue;
 
                 moved += Report(character, record.Id, character.Records.Get(record.Id) + count, sendPackets);
@@ -296,6 +374,24 @@ public class AchievementManager : Singleton<AchievementManager>
         {
             s_reportingItemAcquisition = false;
         }
+    }
+
+    /// <summary>
+    /// Reports an item that was raised to a higher grade. Goals that ask for a certain grade count it like a new item.
+    /// </summary>
+    public int ReportItemGradeRaised(Character character, uint templateId, int previousGrade, int grade, bool sendPackets = true)
+    {
+        if (character == null)
+            return 0;
+
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(CharRecordKind.GetItemType, (int)templateId))
+        {
+            if (record.Value2 > 0 && record.Value2 > previousGrade && record.Value2 <= grade)
+                moved += Report(character, record.Id, character.Records.Get(record.Id) + 1, sendPackets);
+        }
+
+        return moved;
     }
 
     /// <summary>Reports one completed, non-cancelled skill cast.</summary>
@@ -359,7 +455,7 @@ public class AchievementManager : Singleton<AchievementManager>
         foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(
                      CharRecordKind.MakeItemType, (int)itemId))
         {
-            if (record.Value2 >= 0 && record.Value2 != grade)
+            if (record.Value2 > 0 && record.Value2 != grade)
                 continue;
 
             moved += Report(character, record.Id, character.Records.Get(record.Id) + count, sendPackets);

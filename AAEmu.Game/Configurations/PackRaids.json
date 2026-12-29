@@ -1,0 +1,24 @@
+{
+	"PackRaids": {
+		"Enabled": true,
+		"Chance": 95,
+		"FirstAfterMin": 250,
+		"FirstAfterMax": 700,
+		"NextAfterMin": 1200,
+		"NextAfterMax": 2500,
+		"NextAfterEscape": 350,
+		"Raiders": 2,
+		"RaidersPerPlayer": 2,
+		"RaidersPerPack": 0.5,
+		"MaxRaiders": 14,
+		"PacksPerShip": 6,
+		"MaxShips": 3,
+		"ShipHealth": 20,
+		"LevelOffset": 0,
+		"FastestRaider": 13,
+		"StealSeconds": 45,
+		"MaxMinutes": 8,
+		"NoRewards": true,
+		"Bots": false
+	}
+}

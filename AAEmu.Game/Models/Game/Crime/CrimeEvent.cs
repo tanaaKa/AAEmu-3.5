@@ -21,4 +21,7 @@ public class CrimeEvent
     public uint Arg2 { get; set; }
     public uint Arg3 { get; set; }
     public string Msg { get; set; } = string.Empty;
+
+    /// <summary>When a court dealt with the crime, the lowest value while none has</summary>
+    public DateTime JudgementTime { get; set; } = DateTime.MinValue;
 }

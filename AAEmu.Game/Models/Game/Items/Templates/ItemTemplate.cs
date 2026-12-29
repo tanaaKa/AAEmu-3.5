@@ -44,6 +44,12 @@ public class ItemTemplate
     public int FixedGrade { get; set; }
     public bool Disenchantable { get; set; }
     public int LivingPointPrice { get; set; }
+
+    /// <summary>Price in the guild shop, paid with guild contribution points.</summary>
+    public int ContributionPointPrice { get; set; }
+
+    /// <summary>Level the guild needs before its shop sells the item.</summary>
+    public int ExpeditionLevel { get; set; }
     public byte CharGender { get; set; }
     public uint SpecialtyZoneId { get; set; }
     public AuctionSettings AuctionSettings { get; set; }

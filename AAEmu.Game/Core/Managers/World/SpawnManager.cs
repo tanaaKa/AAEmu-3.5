@@ -1086,6 +1086,14 @@ public class SpawnManager(WorldInstance parentWorld)
 
             // you have to wait for all the doodads to spawn before trying to initialize the fish schools
             FishSchoolManager.Instance.Load(World);
+
+            // The courtrooms need their seats and judges, which only the main world has
+            if (World.Id == WorldManager.DefaultInstanceId)
+            {
+                TrialManager.Instance.Load();
+                TrialManager.Instance.InitializeDoodads(World);
+                TrialManager.Instance.InitializeNpc(World);
+            }
         }));
 
         Logger.Info("Spawning Transfers...");
@@ -1564,6 +1572,15 @@ public class SpawnManager(WorldInstance parentWorld)
         if (chestTemplateIds == null)
             return [];
         return DoodadSpawners.Values.Where(ds => chestTemplateIds.Contains(ds.RespawnDoodadTemplateId) || chestTemplateIds.Contains(ds.UnitId)).ToList();
+    }
+
+    /// <summary>
+    /// Gets the spawners of an npc
+    /// </summary>
+    public List<NpcSpawner> GetNpcSpawnersOf(uint unitId)
+    {
+        lock (NpcSpawners)
+            return [.. _spawnersOfNpc.GetValueOrDefault(unitId, [])];
     }
 
     /// <summary>

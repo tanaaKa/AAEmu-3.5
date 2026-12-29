@@ -149,6 +149,9 @@ public abstract class BaseCombatBehavior : Behavior
             range -= 1f; // Fix that ID=7927, Plateau Earth Elemental can hit with a melee attack
         }
 
+        if (Ai.Owner.FightDistance > 0)
+            range = Ai.Owner.FightDistance;
+
         var distanceToTarget = Ai.Owner.GetDistanceTo(target, true);
         var chaseStart = CombatChaseRules.ChaseStartRange(range, Ai.CombatApproachMoving);
         var chaseStop = CombatChaseRules.ChaseStopRange(range);
@@ -301,6 +304,9 @@ public abstract class BaseCombatBehavior : Behavior
                 returnDistance = Ai.Owner.Template.ReturnDistance;
             }
 
+            if (Ai.Owner.HuntDistance > 0)
+                returnDistance = Ai.Owner.HuntDistance;
+
             if (Ai.Owner.CurrentTarget == null)
                 return true; // no target, returning
 
@@ -420,7 +426,7 @@ public abstract class BaseCombatBehavior : Behavior
             Ai.Owner.Transform.Local.SetHeight(Ai.Owner.Transform.Local.Position.Z + 15f);
             Ai.Owner.StopMovement();
         }
-        else if (_pipeName == "phase_dragon_fly_path")
+        else if (_pipeName == "phase_dragon_fly_path" && Ai.Owner.HuntDistance <= 0) // a hunter has no route to go back to
         {
             Ai.GoToFollowPath();
         }

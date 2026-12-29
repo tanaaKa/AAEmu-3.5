@@ -1,4 +1,6 @@
-﻿using AAEmu.Game.Core.Packets.G2C;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Units;
 
@@ -202,6 +204,8 @@ public class EquipmentContainer : ItemContainer
         base.OnEnterContainer(item, lastContainer, previousSlot);
         ParentUnit?.BroadcastPacket(new SCUnitEquipmentsChangedPacket(ParentUnit.ObjId, (byte)item.Slot, item), false);
         ParentUnit?.UpdateGearBonuses(item, null);
+        if (ParentUnit is Character { IsOnline: true } character)
+            AchievementManager.Instance.ReportGearScore(character);
     }
 
     public override void OnLeaveContainer(Item item, ItemContainer newContainer, byte previousSlot)

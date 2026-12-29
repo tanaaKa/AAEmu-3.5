@@ -1,5 +1,6 @@
 ﻿using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Units.Static;
 
 namespace AAEmu.Game.Models.Game.Char;
 
@@ -48,6 +49,33 @@ public partial class Character
             recovery = inPlace ? _resurrectionOffer ?? (1, 1) : (10, 10);
             _resurrectionInProgress = true;
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Puts a character that was killed on the run back on its feet, as nobody stands trial dead
+    /// </summary>
+    internal void ReviveForCourt()
+    {
+        if (!TryBeginResurrection(true, out _))
+            return;
+
+        try
+        {
+            DiedInPvp = false;
+            DiedInPvpWarZone = false;
+            Hp = Math.Max(1, MaxHp / 10);
+            Mp = Math.Max(1, MaxMp / 10);
+            var place = Transform.World;
+            BroadcastPacket(new SCCharacterResurrectedPacket(ObjId, place.Position.X, place.Position.Y, place.Position.Z, place.Rotation.Z), true);
+            BroadcastPacket(new SCUnitPointsPacket(ObjId, Hp, Mp, HighAbilityRsc), true);
+            PostUpdateCurrentHp(this, 0, Hp, KillReason.Unknown);
+            IsUnderWater = false;
+            Breath = LungCapacity;
+        }
+        finally
+        {
+            EndResurrection(true);
         }
     }
 

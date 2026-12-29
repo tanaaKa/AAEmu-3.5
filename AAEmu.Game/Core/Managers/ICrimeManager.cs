@@ -10,7 +10,7 @@ public interface ICrimeManager: ILoadable
 {
     (int,int) Save(MySqlConnection connection, MySqlTransaction transaction);
     CrimeEvent ReportCrime(Character reporter, Doodad evidence, uint arg1, uint arg2, uint arg3, string message);
-    List<CrimeEvent> GetCrimesOfPlayer(uint playerId);
+    List<CrimeEvent> GetCrimesOfPlayer(uint playerId, bool includeOld = false);
     Doodad GenerateEvidenceFromDamage(BaseUnit criminal, Unit victim);
     Doodad GenerateEvidenceFromKill(BaseUnit criminal, Unit victim);
 }

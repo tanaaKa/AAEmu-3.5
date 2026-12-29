@@ -48,6 +48,7 @@ public class QuestActability : ICommand
 
         actability.Point = points;
         character.Actability.Send();
+        AchievementManager.Instance.ReportActability(character, actId, points);
         foreach (var quest in character.Quests.ActiveQuests.Values)
             quest.RequestEvaluation();
 

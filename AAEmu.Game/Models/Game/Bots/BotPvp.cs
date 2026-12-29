@@ -49,8 +49,7 @@ public readonly record struct BotPvpRules(bool Enabled, int AggressionPercent, i
 /// Open-world fights between bots and players. A bot fights back when a player attacks it, and when the server
 /// is set up for it some bots attack players of a hostile faction where the zone allows it.
 /// Whether an attack is possible at all is always left to the server's own check, <see cref="BaseUnit.CanAttack"/>;
-/// the rules here only make a bot more careful than that. Bots never switch on the attack on their own faction,
-/// so they commit no crimes.
+/// the rules here only make a bot more careful than that. Fights within one side are the business of <see cref="BotOutlaw"/>.
 /// </summary>
 public class BotPvp(Bot bot)
 {
@@ -557,7 +556,7 @@ public class BotPvp(Bot bot)
     /// Looks up what the zone the player stands in means for a fight between the two. The player's zone counts,
     /// the same one the server looks at.
     /// </summary>
-    private static void ReadZone(Character character, Character player, out BotPvpZone zone, out bool playerProtected,
+    internal static void ReadZone(Character character, Character player, out BotPvpZone zone, out bool playerProtected,
         out bool botInOwnZone)
     {
         var data = ZoneManager.Instance.GetZoneByKey(player.Transform.ZoneId);

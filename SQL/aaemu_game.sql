@@ -194,6 +194,16 @@ CREATE TABLE IF NOT EXISTS `characters` (
   `online_time` INT(11) NOT NULL DEFAULT 0 COMMENT 'Time that the character has been online',
   `usable_abil_set_slot_count` tinyint unsigned NOT NULL DEFAULT 1,
   `used_free_abil_set_activation` tinyint unsigned NOT NULL DEFAULT 0,
+  `arrest_count` int NOT NULL DEFAULT 0,
+  `accept_guilty_count` int NOT NULL DEFAULT 0,
+  `accept_trial_count` int NOT NULL DEFAULT 0,
+  `not_guilty_count` int NOT NULL DEFAULT 0,
+  `guilty_count` int NOT NULL DEFAULT 0,
+  `evidence_reported_count` int NOT NULL DEFAULT 0,
+  `bot_reported_count` int NOT NULL DEFAULT 0,
+  `reported_as_bot_count` int NOT NULL DEFAULT 0,
+  `offline_guilty_time` int NOT NULL DEFAULT 0,
+  `offline_guilty_region` int NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`, `account_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8 COLLATE = utf8_general_ci COMMENT = 'Basic player character data' ROW_FORMAT = DYNAMIC;
 
@@ -915,6 +925,7 @@ CREATE TABLE IF NOT EXISTS `crime` (
 	`arg2` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Argument2 of reported crime',
 	`arg3` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Argument3 of reported crime',
 	`msg` TEXT NULL DEFAULT NULL COLLATE 'utf8mb4_general_ci',
+	`judgement_time` DATETIME NULL DEFAULT NULL COMMENT 'When a court dealt with it',
 	PRIMARY KEY (`id`) USING BTREE
 )
 COMMENT='Keeps track of the crime events'

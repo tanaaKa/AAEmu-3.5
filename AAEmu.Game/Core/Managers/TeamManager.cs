@@ -275,8 +275,7 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
                     chatManager.GetRaidChat(activeTeam).JoinChannel(target);
                 chatManager.GetPartyChat(activeTeam, target).JoinChannel(target);
                 activeTeam.BroadcastPacket(new SCTeamMemberJoinedPacket(activeTeam.Id, newTeamMember, party), target.Id);
-                AchievementManager.Instance.ReportEnrollment(target,
-                    activeTeam.IsParty ? CharRecordKind.EnrollParty : CharRecordKind.EnrollRaidGroup);
+                ReportTeamJoined(activeTeam, target);
 
                 // Make sure team-mates outside render distance learn each other's ObjId
                 RefreshTeamMemberObjIds(activeTeam, target);
@@ -379,10 +378,17 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
         // Trigger events
         activeInvitation.Owner.Events?.OnTeamJoin(activeInvitation, new OnTeamJoinArgs { Team = newTeam, Player = activeInvitation.Owner });
         activeInvitation.Target.Events?.OnTeamJoin(activeInvitation, new OnTeamJoinArgs { Team = newTeam, Player = activeInvitation.Target });
+        ReportTeamJoined(newTeam, activeInvitation.Owner);
+        ReportTeamJoined(newTeam, activeInvitation.Target);
 
         // Owner and target may be out of each other's render distance — make sure
         // both clients know each other's ObjId.
         RefreshTeamMemberObjIds(newTeam, activeInvitation.Target);
+    }
+
+    private static void ReportTeamJoined(Team team, Character character)
+    {
+        AchievementManager.Instance.ReportEnrollment(character, team.IsParty ? CharRecordKind.EnrollParty : CharRecordKind.EnrollRaidGroup);
     }
 
     public void CreateSoloTeam(Character character, bool asParty)
@@ -526,8 +532,11 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
 
         foreach (var m in activeTeam.Members)
         {
-            if (m?.Character != null)
-                chatManager.GetRaidChat(activeTeam).JoinChannel(m.Character);
+            if (m?.Character == null)
+                continue;
+
+            chatManager.GetRaidChat(activeTeam).JoinChannel(m.Character);
+            ReportTeamJoined(activeTeam, m.Character);
         }
 
         // Once the party becomes a raid, members spread out across the world, so the

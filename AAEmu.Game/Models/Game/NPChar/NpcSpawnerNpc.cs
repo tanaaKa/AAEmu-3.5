@@ -110,6 +110,7 @@ public class NpcSpawnerNpc : Spawner<Npc>
         npc.ParentWorld = npcSpawner.ParentWorld;
         npc.OwnerId = ownerId;
         npc.GroupSpawnToken = groupSpawnToken;
+        npcSpawner.Prepare?.Invoke(npc);
 
         npc.RegisterNpcEvents();
 

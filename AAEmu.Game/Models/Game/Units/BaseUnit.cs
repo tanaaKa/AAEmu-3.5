@@ -72,7 +72,11 @@ public class BaseUnit : GameObject, IBaseUnit
             zoneFaction = FactionManager.Instance.GetFaction(FactionsEnum.Neutral);
         }
         var targetMotherFaction = target.Faction?.MotherId ?? 0;
-        if (this is Character && !IsFightingNpc(target, ObjId) && targetMotherFaction != 0 && (targetMotherFaction == zoneFaction.MotherId || targetMotherFaction == zoneFaction.Id))
+
+        // No zone protects an outlaw from its own side, nor anyone from an outlaw it attacked first
+        var isFeud = me != null && targetOtherOwner != null && relation == RelationState.Friendly
+                     && (targetOtherOwner.IsOutlaw || (me.IsOutlaw && me.IsActivelyHostile(targetOtherOwner)));
+        if (this is Character && !isFeud && !IsFightingNpc(target, ObjId) && targetMotherFaction != 0 && (targetMotherFaction == zoneFaction.MotherId || targetMotherFaction == zoneFaction.Id))
         {
             // Target is protected by mother zone, can't attack it
             return false;
@@ -83,7 +87,7 @@ public class BaseUnit : GameObject, IBaseUnit
             var trgIsFlagged = targetOtherOwner.Buffs.CheckBuff((uint)BuffConstants.Retribution);
 
             // Check Safe-zone
-            if (targetOtherOwner.Faction.MotherId != 0 &&
+            if (!isFeud && targetOtherOwner.Faction.MotherId != 0 &&
                 targetOtherOwner.Faction.MotherId == zoneFactionId
                 && !me.IsActivelyHostile(targetOtherOwner) &&
                 !trgIsFlagged)

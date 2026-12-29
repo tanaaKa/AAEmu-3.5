@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 
 namespace AAEmu.Game.Core.Packets.C2G;
@@ -9,6 +10,8 @@ public class CSSkipFinalStatementPacket() : GamePacket(CSOffsets.CSSkipFinalStat
     {
         var trial = stream.ReadUInt32();
 
-        Logger.Warn("SkipFinalStatement, Trial: {0}", trial);
+        var trialData = TrialManager.Instance.GetTrial(trial);
+        if (trialData != null)
+            TrialManager.SkipFinalStatementReply(Connection.ActiveChar, trialData);
     }
 }

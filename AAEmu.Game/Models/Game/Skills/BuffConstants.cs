@@ -13,6 +13,13 @@ public enum BuffConstants : uint
     RespawnCooldown = 2385, // 5 min cooldown after temple-revive
     WarZoneLeech = 4424, // PvP death penalty in War zones
     TempleRevival = 4620,
+    Prisoner_Nuian = 631,
+    Prisoner_Haranyan = 2028,
+    ForciblyAwaitingTrial = 3619,
+    Jury = 3621,
+    Trial_Defendant = 3623,
+    CourtHouse = 4970,
+    CannotEscapeBuff = 6729,
     TeleportProtection = 6237,
     BattlefieldParticipant = 6295,
     Cloth4P = 713,
@@ -45,6 +52,7 @@ public enum BuffConstants : uint
     SearchSchoolOfFish = 5736,
     OwnersMark = 4867,  // Vehicle ownership buff, prevents non-owners from attaching to the vehicle.
     // Tags
+    TagPrisoner = 344,
     TagOverburdened = 831, // SustainBuff - Carrying heavy objects reduces movement speed and prevents teleporting or gliding.
     TagWanted = 894,
     TagOffender = 1008,

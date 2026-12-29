@@ -368,6 +368,7 @@ public class BotCmd : ICommand
         ("arena", "Arena", () => BotArena.Diagnostics),
         ("dungeons", "Dungeons", () => $"{BotDungeon.Diagnostics}. {BotOutings.Diagnostics}"),
         ("justice", "Justice", () => BotJustice.Diagnostics),
+        ("outlaws", "Outlaws", () => BotOutlaw.Diagnostics),
         ("warzones", "War zones", () => $"{BotWarZone.Diagnostics}. {BotOutings.Battles}"),
         ("character", "Character", () => $"{BotGrowth.Diagnostics}, {BotErrands.Songs} songs played, {BotChair.Sat} times on a chair"),
         ("savings", "Savings", () => BotSavings.Diagnostics),

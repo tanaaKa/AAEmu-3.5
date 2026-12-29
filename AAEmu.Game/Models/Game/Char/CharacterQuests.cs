@@ -25,7 +25,7 @@ public class CharacterQuests(Character owner)
     private readonly ConcurrentDictionary<uint, byte> _starting = new();
     private readonly Lock _completionLock = new();
 
-    internal readonly record struct CompletionSaveState(ExpeditionMember Member, int ContributionPoint, (uint Id, byte[] Body)[] Quests);
+    internal readonly record struct CompletionSaveState(ExpeditionMember Member, int ContributionPoint, bool IsContributionChanged, (uint Id, byte[] Body)[] Quests);
 
     private Character Owner { get; set; } = owner;
     public ConcurrentDictionary<uint, Quest> ActiveQuests { get; } = new();
@@ -551,7 +551,7 @@ public class CharacterQuests(Character owner)
                 quest.Body.CopyTo(body, 0);
                 completed[index++] = (quest.Id, body);
             }
-            return new CompletionSaveState(member, member?.ContributionPoint ?? 0, completed);
+            return new CompletionSaveState(member, member?.ContributionPoint ?? 0, member is { ContributionPoint: > 0 } or { HasSpentContribution: true }, completed);
         }
     }
 

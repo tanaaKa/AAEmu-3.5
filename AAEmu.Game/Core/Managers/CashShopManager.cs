@@ -186,37 +186,31 @@ public class CashShopManager(IWorldManager worldManager, IAccountManager account
 
     public void SendICSPage(GameConnection connection, byte mainTabId, byte subTabId, ushort page)
     {
-        var thisTabItems = MenuItems.Where(t => t.MainTab == mainTabId && t.SubTab == subTabId).ToList();
+        var thisTabItems = MenuItems.Where(t => t.MainTab == mainTabId && t.SubTab == subTabId && t.ShopItem != null).ToList();
+        if (thisTabItems.Count == 0)
+        {
+            Logger.Warn($"{connection.ActiveChar?.Name} asked for shop tab {mainTabId}-{subTabId}, which has no items");
+            return;
+        }
+
         var isLimitedTab = mainTabId == 1 && subTabId == 1;
         var itemsPerPage = isLimitedTab ? 4 : 8;
         var numberOfPages = (ushort)Math.Ceiling((float)thisTabItems.Count / itemsPerPage);
+        // The client waits until it gets an answer, so a page past the end shows the last one
+        page = Math.Min(page, numberOfPages);
         var thisPageItems = thisTabItems.Skip(itemsPerPage * (page - 1)).Take(itemsPerPage).ToList();
 
         for (var i = 0; i < thisPageItems.Count; i++)
         {
             var isLast = i == thisPageItems.Count - 1;
             var shopItem = thisPageItems[i].ShopItem;
-            if (shopItem == null)
-                continue;
-
             connection.SendPacket(new SCICSGoodListPacket(isLast, (byte)page, (byte)numberOfPages, mainTabId, subTabId, shopItem));
         }
 
-        for (var i = 0; i < thisPageItems.Count; i++)
-        {
-            var isLastItem = i >= thisPageItems.Count - 1;
-            var shopItem = thisPageItems[i].ShopItem;
-            if (shopItem == null)
-                continue;
-
-            var n = 0;
-            foreach (var sku in shopItem.Skus.Values)
-            {
-                var isLastSku = n >= shopItem.Skus.Count - 1;
-                connection.SendPacket(new SCICSGoodDetailPacket(isLastSku && isLastItem, sku));
-                n++;
-            }
-        }
+        // The last detail has to be marked even if the last item has none
+        var details = thisPageItems.SelectMany(t => t.ShopItem.Skus.Values).ToList();
+        for (var i = 0; i < details.Count; i++)
+            connection.SendPacket(new SCICSGoodDetailPacket(i == details.Count - 1, details[i]));
     }
 
     /// <summary>

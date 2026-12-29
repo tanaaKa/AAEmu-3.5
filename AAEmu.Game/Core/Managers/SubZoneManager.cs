@@ -205,7 +205,12 @@ public class SubZoneManager(IWorldManager worldManager, IZoneManager zoneManager
                                     var startVector = new Point();
 
                                     //GET ID
-                                    if (areaAttribs.TryGetValue("Id", out var id))
+                                    // The row in housing_areas is in value1, Id is 0 almost everywhere
+                                    if (areaAttribs.TryGetValue("value1", out var areaId) && uint.TryParse(areaId, out var housingAreaId) && housingAreaId > 0)
+                                    {
+                                        template.Id = housingAreaId;
+                                    }
+                                    else if (areaAttribs.TryGetValue("Id", out var id))
                                     {
                                         template.Id = uint.Parse(id);
                                     }

@@ -1165,6 +1165,8 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                         template.FixedGrade = reader.GetInt32("fixed_grade");
                         template.Disenchantable = reader.GetBoolean("disenchantable", true);
                         template.LivingPointPrice = reader.GetInt32("living_point_price");
+                        template.ContributionPointPrice = reader.GetInt32("contribution_point_price", 0);
+                        template.ExpeditionLevel = reader.GetInt32("expedition_level", 0);
                         template.CharGender = reader.GetByte("char_gender_id");
 
                         template.AuctionSettings = new AuctionSettings(

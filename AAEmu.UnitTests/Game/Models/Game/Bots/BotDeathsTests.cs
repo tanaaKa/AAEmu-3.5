@@ -39,6 +39,22 @@ public class BotDeathsTests
     }
 
     [Test]
+    public async Task DeathsThatCount_ShortLives_CountHoweverLongAgo()
+    {
+        await Assert.That(BotDeaths.DeathsThatCount(2, 0)).IsEqualTo(2);
+        await Assert.That(BotDeaths.DeathsThatCount(1, 3)).IsEqualTo(4);
+        await Assert.That(BotDeaths.DeathsThatCount(6, 1)).IsEqualTo(6);
+    }
+
+    [Test]
+    public async Task Escalate_SecondLoopInAShortTime_Relocates()
+    {
+        await Assert.That(BotDeaths.Escalate(BotDeathVerdict.LieLow, true)).IsEqualTo(BotDeathVerdict.Relocate);
+        await Assert.That(BotDeaths.Escalate(BotDeathVerdict.LieLow, false)).IsEqualTo(BotDeathVerdict.LieLow);
+        await Assert.That(BotDeaths.Escalate(BotDeathVerdict.GoBack, true)).IsEqualTo(BotDeathVerdict.GoBack);
+    }
+
+    [Test]
     public async Task IsStray_MobFarFromItsPlace_IsAStray()
     {
         await Assert.That(BotDeaths.IsStray(120f, 60f)).IsTrue();

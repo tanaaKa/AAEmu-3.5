@@ -135,7 +135,7 @@ public partial class Character : Unit, ICharacter
         {
             if (value != field)
             {
-                field = value;
+                field = Math.Max((short)0, value);
                 CheckWantedThreshold();
             }
         }
@@ -150,13 +150,27 @@ public partial class Character : Unit, ICharacter
         {
             if (value != field)
             {
-                field = value;
+                field = Math.Max(0, value);
                 CheckWantedThreshold();
             }
         }
     }
     public short CrimeScore { get; set; }
-    public int JuryPoint { get; set; }
+
+    /// <summary>
+    /// Trials the character sat on the jury of plus one, 0 for somebody who has not unlocked jury duty
+    /// </summary>
+    public int JuryPoint
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+            field = value;
+            SendPacket(new SCJuryPointChangedPacket(value));
+        }
+    }
     public DateTime DeleteRequestTime { get; set; }
     public DateTime TransferRequestTime { get; set; }
     public DateTime DeleteTime { get; set; }
@@ -2358,6 +2372,7 @@ public partial class Character : Unit, ICharacter
                     character.CrimePoint = reader.GetInt16("crime_point");
                     character.CrimeRecord = reader.GetInt32("crime_record");
                     character.JuryPoint = reader.GetInt32("jury_point");
+                    character.LoadCounters(reader);
                     character.HostileFactionKills = reader.GetUInt32("hostile_faction_kills");
                     character.HonorGainedInCombat = reader.GetUInt32("pvp_honor");
                     character.DiedInPvp = reader.GetBoolean("died_in_pvp");
@@ -2479,7 +2494,8 @@ public partial class Character : Unit, ICharacter
                     character.LeadershipPoint = reader.GetInt32("leadership_point");
                     character.CrimePoint = reader.GetInt16("crime_point");
                     character.CrimeRecord = reader.GetInt32("crime_record");
-                    character.JuryPoint = reader.GetInt16("jury_point");
+                    character.JuryPoint = reader.GetInt32("jury_point");
+                    character.LoadCounters(reader);
                     character.HostileFactionKills = reader.GetUInt32("hostile_faction_kills");
                     character.HonorGainedInCombat = reader.GetUInt32("pvp_honor");
                     character.DiedInPvp = reader.GetBoolean("died_in_pvp");
@@ -2733,12 +2749,12 @@ public partial class Character : Unit, ICharacter
             Updated = DateTime.UtcNow; // обновим время записи информации
 
             // Guild removal updates the membership row before the character row as well.
-            if (completion is { ContributionPoint: > 0 } gathered && batch != null)
+            if (completion is { IsContributionChanged: true } gathered && batch != null)
             {
                 batch.Defer((batchConnection, batchTransaction) =>
                     gathered.Member.SaveContributionPoint(batchConnection, batchTransaction, gathered.ContributionPoint));
             }
-            else if (completion is { ContributionPoint: > 0 } completed)
+            else if (completion is { IsContributionChanged: true } completed)
             {
                 ExecuteContributionSavepoint(connection, transaction, "SAVEPOINT character_contribution");
                 savingContribution = true;
@@ -2768,7 +2784,9 @@ public partial class Character : Unit, ICharacter
                 "`rez_time`,`rez_penalty_duration`,`leave_time`,`money`,`money2`,`honor_point`,`vocation_point`,`leadership_point`,`crime_point`," +
                 "`crime_record`,`jury_point`,`hostile_faction_kills`,`pvp_honor`,`died_in_pvp`,`died_in_pvp_war_zone`,`delete_request_time`," +
                 "`transfer_request_time`,`delete_time`,`auto_use_aapoint`,`prev_point`,`point`,`gift`,`num_inv_slot`,`num_bank_slot`," +
-                "`expanded_expert`,`slots`,`created_at`,`updated_at`,`return_district`,`online_time`,`usable_abil_set_slot_count`)",
+                "`expanded_expert`,`slots`,`created_at`,`updated_at`,`return_district`,`online_time`,`usable_abil_set_slot_count`," +
+                "`arrest_count`,`accept_guilty_count`,`accept_trial_count`,`not_guilty_count`,`guilty_count`,`evidence_reported_count`," +
+                "`bot_reported_count`,`reported_as_bot_count`,`offline_guilty_time`,`offline_guilty_region`)",
                 [[
                     Id, AccountId, Name, AccessLevel, (byte)Race, (byte)Gender, unitModelParams, progression.Level, progression.Experience,
                     progression.HeirExp, progression.RecoverableExp, progression.PenaltiedExp, Hp, Mp, ConsumedLaborPower, (byte)Ability1, (byte)Ability2,
@@ -2777,7 +2795,8 @@ public partial class Character : Unit, ICharacter
                     RezTime, RezPenaltyDuration, LeaveTime, money, Money2, HonorPoint, VocationPoint, LeadershipPoint, CrimePoint, CrimeRecord, JuryPoint, HostileFactionKills,
                     HonorGainedInCombat, DiedInPvp, DiedInPvpWarZone, DeleteRequestTime, TransferRequestTime, DeleteTime, AutoUseAAPoint, PrevPoint, Point,
                     Gift, NumInventorySlots, NumBankSlots, ExpandedExpert, GetActionSlotsAsBlob(), Created, Updated, ReturnDistrictId, OnlineTime.TotalSeconds,
-                    AbilitySetsState?.UsableSlotCount ?? (byte)1
+                    AbilitySetsState?.UsableSlotCount ?? (byte)1, ArrestCount, AcceptGuiltyCount, AcceptTrialCount, NotGuiltyCount, GuiltyCount,
+                    EvidenceReportedCount, BotReportedCount, ReportedAsBotCount, OfflineGuiltyTime, (int)OfflineGuiltyRegion
                 ]]);
 
             MySqlRows.Write(connection, transaction, "REPLACE INTO `options` (`key`,`value`,`owner`)",
@@ -2968,8 +2987,27 @@ public partial class Character : Unit, ICharacter
         CrimePoint = (short)Math.Clamp((long)CrimePoint + amount, 0, short.MaxValue);
         CrimeRecord = (int)Math.Clamp((long)CrimeRecord + amount, 0, int.MaxValue);
 
-        SendPacket(new SCCrimeChangedPacket(amount, CrimePoint, CrimeRecord, 0));
+        SendPacket(new SCCrimeChangedPacket(amount, CrimePoint, CrimeRecord, GetCrimeState()));
     }
+
+    /// <summary>
+    /// What the client shows about the character's standing with the law
+    /// </summary>
+    /// <returns>1 for a wanted character, 2 for an arrested one</returns>
+    public short GetCrimeState()
+    {
+        if (Buffs.CheckBuff((uint)BuffConstants.ForciblyAwaitingTrial))
+            return 2;
+
+        return (short)(Buffs.CheckBuff((uint)BuffConstants.Wanted) ? 1 : 0);
+    }
+
+    /// <summary>
+    /// True for somebody the others may hit without breaking the law, which are attackers of their own side and wanted criminals.
+    /// Once arrested the law protects them again.
+    /// </summary>
+    internal bool IsOutlaw => (Buffs.CheckBuff((uint)BuffConstants.Retribution) || Buffs.CheckBuffTag((uint)BuffConstants.TagWanted))
+                              && !TrialManager.Instance.IsPlayerInCourt(Id);
 
     /// <summary>
     /// Called if the player moved, used to handle events that need to happen after the loading screen
