@@ -7,6 +7,7 @@ using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Tasks;
 using AAEmu.Game.Models.Tasks.SaveTask;
+using AAEmu.Game.Models.Game.DoodadObj;
 
 using MySql.Data.MySqlClient;
 
@@ -128,6 +129,9 @@ public class SaveManager(
                         if (ExpeditionManager.TryGetInstance(out var expeditions))
                             expeditions.SaveProgress(connection, transaction);
                         EndPart("guild levels");
+                        // Community centers
+                        var savedCenters = DonationObjects.Instance.Save(connection, transaction) + ResidentManager.Instance.Save(connection, transaction);
+                        EndPart("community centers");
 
                         // Slaves
                         var savedSlaves = 0;
@@ -171,6 +175,7 @@ public class SaveManager(
                         totalCommits += savedCharacters;
                         totalCommits += savedSlaves;
                         totalCommits += savedShipyards;
+                        totalCommits += savedCenters;
                         written = totalCommits;
 
                         if (totalCommits <= 0)

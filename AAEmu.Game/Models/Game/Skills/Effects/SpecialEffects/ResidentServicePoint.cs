@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Models.Game.Char;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Units;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
@@ -18,7 +19,11 @@ public class ResidentServicePoint : SpecialEffectAction
         int value3,
         int value4)
     {
-        // TODO ...
-        if (caster is Character) { Logger.Debug("Special effects: ResidentServicePoint value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
+        if (caster is not Character character || skill == null)
+            return;
+
+        // The points belong to the donated token, some skills take it by themselves and others leave that to the object
+        if (ResidentManager.Instance.TakeDonation(character.Id, skill.Template.Id) || SkillManager.Instance.GetSkillReagentsBySkillId(skill.Template.Id).Count > 0)
+            ResidentManager.Instance.AddPoints(character, value1);
     }
 }

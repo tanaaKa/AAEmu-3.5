@@ -328,7 +328,10 @@ public class CharacterCraft(Character owner)
         }
 
         if (CurrentCraft.MoneyCost > 0)
+        {
             Owner.ChangeMoney(SlotType.Inventory, SlotType.None, CurrentCraft.MoneyCost, ItemTaskType.CraftActSaved);
+            ResidentManager.Instance.AddFee(Owner, CurrentCraft.MoneyCost);
+        }
 
         //Owner.Quests.OnCraft(_craft); // TODO added for quest Id=6024
         // инициируем событие

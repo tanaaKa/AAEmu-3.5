@@ -46,6 +46,7 @@ public class CSNotifyInGamePacket() : GamePacket(CSOffsets.CSNotifyInGamePacket,
         ScheduleItemManager.Instance.OnEnterWorld(Connection.ActiveChar);
         AttendanceManager.Instance.PayRewards(Connection.ActiveChar, DateTime.UtcNow);
         DominionManager.Instance.SendTo(Connection.ActiveChar);
+        ResidentManager.Instance.OnEnterWorld(Connection.ActiveChar);
         GameScheduleManager.Instance.SendScheduledEvents(Connection.ActiveChar);
         TrialManager.Instance.HandlePlayerLogin(Connection.ActiveChar);
 

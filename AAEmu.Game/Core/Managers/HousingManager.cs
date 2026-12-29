@@ -176,6 +176,20 @@ public class HousingManager(
                 Logger.Error(exception, "Failed to load persistent building health");
             }
 
+            var expandedLimits = new Dictionary<uint, int>();
+            try
+            {
+                using var limitCommand = connection.CreateCommand();
+                limitCommand.CommandText = "SELECT housing_id, expanded_limit FROM housing_deco_limits";
+                using var limitReader = limitCommand.ExecuteReader();
+                while (limitReader.Read())
+                    expandedLimits[limitReader.GetUInt32("housing_id")] = limitReader.GetInt32("expanded_limit");
+            }
+            catch (Exception exception)
+            {
+                Logger.Error(exception, "The furniture limits of the houses could not be loaded");
+            }
+
             using (var command = connection.CreateCommand())
             {
                 command.Connection = connection;
@@ -217,6 +231,7 @@ public class HousingManager(
                         house.AllowRecover = reader.GetBoolean("allow_recover");
                         house.Hp = HousingHealthRules.RestoreHp(
                             savedHealth.GetValueOrDefault(house.Id), house.MaxHp);
+                        house.ExpandedDecoLimit = expandedLimits.GetValueOrDefault(house.Id);
                         _houses.TryAdd(house.Id, house);
                         _housesTl.TryAdd(house.TlId, house);
 
@@ -579,57 +594,8 @@ public class HousingManager(
         if (buildPropertyTax.HasAuthority)
             totalTaxAmountDue += buildPropertyTax.Revenue;
 
-        if (FeaturesManager.Fsets.Check(Models.Game.Features.Feature.taxItem))
-        {
-            // Pay in Tax Certificate
-
-            var userTaxCount = connection.ActiveChar.Inventory.GetItemsCount((uint)SlotType.Inventory, (int)ItemConstants.TaxCertificate);
-            var userBoundTaxCount = connection.ActiveChar.Inventory.GetItemsCount((uint)SlotType.Inventory, (int)ItemConstants.BoundTaxCertificate);
-            var totalUserTaxCount = userTaxCount + userBoundTaxCount;
-            var totalCertsCost = (int)Math.Ceiling(totalTaxAmountDue / 10000f);
-
-            // Annoyingly complex item consumption, maybe we need a separate function in inventory to handle this kind of thing
-            var consumedCerts = totalCertsCost;
-            if (totalCertsCost > totalUserTaxCount)
-            {
-                connection.ActiveChar.SendErrorMessage(ErrorMessageType.MailNotEnoughMoneyToPayTaxes);
-                return;
-            }
-            else
-            {
-                var c = consumedCerts;
-                // Use Bound First
-                if (userBoundTaxCount > 0 && c > 0)
-                {
-                    if (c > userBoundTaxCount)
-                        c = userBoundTaxCount;
-                    connection.ActiveChar.Inventory.Bag.ConsumeItem(ItemTaskType.HouseCreation, (uint)ItemConstants.BoundTaxCertificate, c, null);
-                    consumedCerts -= c;
-                }
-                c = consumedCerts;
-                if (userTaxCount > 0 && c > 0)
-                {
-                    if (c > userTaxCount)
-                        c = userTaxCount;
-                    connection.ActiveChar.Inventory.Bag.ConsumeItem(ItemTaskType.HouseCreation, (uint)ItemConstants.TaxCertificate, c, null);
-                    consumedCerts -= c;
-                }
-
-                if (consumedCerts != 0)
-                    Logger.Error($"Something went wrong when paying tax for new building for player {connection.ActiveChar.Name}");
-            }
-        }
-        else
-        {
-            // Pay in Gold
-            // TODO: test house with actual gold tax
-            if (totalTaxAmountDue > connection.ActiveChar.Money)
-            {
-                connection.ActiveChar.SendErrorMessage(ErrorMessageType.MailNotEnoughMoneyToPayTaxes);
-                return;
-            }
-            connection.ActiveChar.SubtractMoney(SlotType.Inventory, totalTaxAmountDue, ItemTaskType.HouseCreation);
-        }
+        if (!PayConstructionTax(connection.ActiveChar, totalTaxAmountDue))
+            return;
 
         if (buildPropertyTax.HasAuthority)
             DominionManager.Instance.CreditPropertyTax(buildZoneGroupId, buildPropertyTax.Revenue);
@@ -682,10 +648,72 @@ public class HousingManager(
         if (house.CurrentStep == -1)
             AchievementManager.Instance.ReportHousingBuilt(connection.ActiveChar, house.TemplateId);
         _housesTl.TryAdd(house.TlId, house);
+        ResidentManager.Instance.Refresh(house.OwnerId);
         connection.ActiveChar.SendPacket(new SCAddHousePacket([house]));
         house.Spawn();
         UpdateTaxInfo(house);
         Logger.Info($"{connection.ActiveChar.Name} placed house {house.Id}, design {designId} \"{house.Name}\", at {posX:F1} {posY:F1} {posZ:F1}, objId {house.ObjId}, step {house.CurrentStep}");
+    }
+
+    /// <summary>
+    /// Takes the deposit and the tax for a new building, in Tax Certificates or in gold
+    /// </summary>
+    /// <returns>False when the character cannot pay, nothing is taken then</returns>
+    private static bool PayConstructionTax(Character character, int totalTaxAmountDue)
+    {
+        if (FeaturesManager.Fsets.Check(Models.Game.Features.Feature.taxItem))
+        {
+            // Pay in Tax Certificate
+
+            var userTaxCount = character.Inventory.GetItemsCount(SlotType.Inventory, (uint)ItemConstants.TaxCertificate);
+            var userBoundTaxCount = character.Inventory.GetItemsCount(SlotType.Inventory, (uint)ItemConstants.BoundTaxCertificate);
+            var totalUserTaxCount = userTaxCount + userBoundTaxCount;
+            var totalCertsCost = (int)Math.Ceiling(totalTaxAmountDue / 10000f);
+
+            // Annoyingly complex item consumption, maybe we need a separate function in inventory to handle this kind of thing
+            var consumedCerts = totalCertsCost;
+            if (totalCertsCost > totalUserTaxCount)
+            {
+                character.SendErrorMessage(ErrorMessageType.MailNotEnoughMoneyToPayTaxes);
+                return false;
+            }
+            else
+            {
+                var c = consumedCerts;
+                // Use Bound First
+                if (userBoundTaxCount > 0 && c > 0)
+                {
+                    if (c > userBoundTaxCount)
+                        c = userBoundTaxCount;
+                    character.Inventory.Bag.ConsumeItem(ItemTaskType.HouseCreation, (uint)ItemConstants.BoundTaxCertificate, c, null);
+                    consumedCerts -= c;
+                }
+                c = consumedCerts;
+                if (userTaxCount > 0 && c > 0)
+                {
+                    if (c > userTaxCount)
+                        c = userTaxCount;
+                    character.Inventory.Bag.ConsumeItem(ItemTaskType.HouseCreation, (uint)ItemConstants.TaxCertificate, c, null);
+                    consumedCerts -= c;
+                }
+
+                if (consumedCerts != 0)
+                    Logger.Error($"Something went wrong when paying tax for new building for player {character.Name}");
+            }
+        }
+        else
+        {
+            // Pay in Gold
+            // TODO: test house with actual gold tax
+            if (totalTaxAmountDue > character.Money)
+            {
+                character.SendErrorMessage(ErrorMessageType.MailNotEnoughMoneyToPayTaxes);
+                return false;
+            }
+            character.SubtractMoney(SlotType.Inventory, totalTaxAmountDue, ItemTaskType.HouseCreation);
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -751,7 +779,8 @@ public class HousingManager(
                 return;
             }
             */
-            var ownerChar = worldManager.GetCharacterById(house.OwnerId);
+            var ownerId = house.OwnerId;
+            var ownerChar = worldManager.GetCharacterById(ownerId);
 
             // Mark it as expired protection
             house.ProtectionEndDate = DateTime.UtcNow.AddSeconds(-1);
@@ -779,6 +808,7 @@ public class HousingManager(
 
             // TODO: better house killing handling
             _removedHousings.Add(house.Id);
+            ResidentManager.Instance.Refresh(ownerId);
         }
         else
         {
@@ -799,6 +829,7 @@ public class HousingManager(
         _housesTl.TryRemove(house.TlId, out _);
         housingTldManager.ReleaseId(house.TlId);
         housingIdManager.ReleaseId(house.Id);
+        ResidentManager.Instance.Refresh(house.OwnerId);
         // TODO: not sure how to handle this, just instant delete it for now
         house.Delete();
         // TODO: Add to despawn handler
@@ -818,7 +849,11 @@ public class HousingManager(
     /// <param name="hostileTaxRate"></param>
     /// <param name="oneWeekTaxCount"></param>
     /// <returns></returns>
-    public bool CalculateBuildingTaxInfo(ulong accountId, HousingTemplate newHouseTemplate, bool buildingNewHouse, out int totalTaxToPay, out int heavyHouseCount, out int normalHouseCount, out int hostileTaxRate, out int oneWeekTaxCount)
+    public bool CalculateBuildingTaxInfo(ulong accountId, HousingTemplate newHouseTemplate, bool buildingNewHouse, out int totalTaxToPay, out int heavyHouseCount, out int normalHouseCount, out int hostileTaxRate, out int oneWeekTaxCount) =>
+        CalculateBuildingTaxInfo(accountId, newHouseTemplate, buildingNewHouse, null, out totalTaxToPay, out heavyHouseCount, out normalHouseCount, out hostileTaxRate, out oneWeekTaxCount);
+
+    /// <param name="replacedHouse">A house that the new building replaces and that does not count any more</param>
+    private bool CalculateBuildingTaxInfo(ulong accountId, HousingTemplate newHouseTemplate, bool buildingNewHouse, House replacedHouse, out int totalTaxToPay, out int heavyHouseCount, out int normalHouseCount, out int hostileTaxRate, out int oneWeekTaxCount)
     {
         totalTaxToPay = 0;
         heavyHouseCount = 0;
@@ -831,7 +866,7 @@ public class HousingManager(
             return false;
 
         // Count the houses on this account
-        foreach (var h in userHouses)
+        foreach (var h in userHouses.Where(h => h.Value != replacedHouse))
         {
             if (h.Value.Template.HeavyTax)
                 heavyHouseCount++;
@@ -990,7 +1025,8 @@ public class HousingManager(
     /// <param name="failedToPayTax">Set true if demolishing due to failed tax, this adds a delay to the mail</param>
     /// <param name="forceRestoreAllDecor">For GM commands or server merges. Will try to send ALL placed furniture if set to true, even those that normally don't get returned.</param>
     /// <param name="newOwner">New owner Character if buying, otherwise leave null</param>
-    private void ReturnHouseItemsToOwner(House house, bool failedToPayTax, bool forceRestoreAllDecor, Character newOwner)
+    /// <param name="rebuiltInto">The new building when remodeling, the old design is lost then</param>
+    private void ReturnHouseItemsToOwner(House house, bool failedToPayTax, bool forceRestoreAllDecor, Character newOwner, HousingTemplate rebuiltInto = null)
     {
         if (house.OwnerId <= 0)
             return;
@@ -1003,8 +1039,8 @@ public class HousingManager(
         {
             // TODO: proper grades for design
             // TODO: for future versions: Support Full-Kit demolition
-            var designItemId = HousingGameData.Instance.GetItemIdByDesign(house.Template.Id);
-            var designItem = itemManager.Create(designItemId, 1, 0);
+            var designItemId = rebuiltInto != null ? 0 : HousingGameData.Instance.GetItemIdByDesign(house.Template.Id);
+            var designItem = rebuiltInto != null ? null : itemManager.Create(designItemId, 1, 0);
             var designTemplate = itemManager.GetTemplate(designItemId);
             if (designTemplate != null && designItem != null)
             {
@@ -1013,7 +1049,7 @@ public class HousingManager(
                 designItem.SlotType = SlotType.Mail;
                 returnedItems.Add(designItem);
             }
-            else
+            else if (rebuiltInto == null)
             {
                 Logger.Error($"Was unable to find design items for demolishing {house.Name} ({house.Id}). HouseTemplateId: {house.Template.Id}, DesignItemId: {designItemId}");
             }
@@ -1192,25 +1228,7 @@ public class HousingManager(
             // Split items into mails of maximum 10 attachments
             if (i % 10 == 0)
             {
-                // TODO: proper mail handler
-                newMail = new BaseMail
-                {
-                    MailType = MailType.Demolish,
-                    ReceiverName = nameManager.GetCharacterName(house.OwnerId), // Doesn't seem like this needs to be set
-                    Header =
-                    {
-                        ReceiverId = house.OwnerId,
-                        SenderId = 0,
-                        SenderName = ".houseDemolish",
-                        Extra = house.Id
-                    },
-                    Title = "title",
-                    Body = {
-                        Text = "body", // Yes, that's indeed what it needs to be set to
-                        SendDate = DateTime.UtcNow,
-                        RecvDate = DateTime.UtcNow.AddHours(failedToPayTax ? HoursForFailedTaxToReturnHouse : 0)
-                    }
-                };
+                newMail = CreateReturnMail(house, failedToPayTax, rebuiltInto);
             }
             // Only attach money to first mail
             if (returnedMoney > 0 && i == 0)
@@ -1232,11 +1250,196 @@ public class HousingManager(
                 newMail.Send();
         }
 
+        // Without anything else to return the money needs a letter of its own
+        if (returnedItems.Count == 0 && returnedMoney > 0)
+        {
+            newMail = CreateReturnMail(house, failedToPayTax, rebuiltInto);
+            newMail.AttachMoney(returnedMoney);
+            newMail.Send();
+        }
+
         if (newMail != null)
         {
             Logger.Trace($"Demolition mail sent to {newMail.ReceiverName}");
         }
     }
+
+    private BaseMail CreateReturnMail(House house, bool failedToPayTax, HousingTemplate rebuiltInto)
+    {
+        return new BaseMail
+        {
+            MailType = rebuiltInto != null ? MailType.HousingRebuild : MailType.Demolish,
+            ReceiverName = nameManager.GetCharacterName(house.OwnerId), // Doesn't seem like this needs to be set
+            Header =
+            {
+                ReceiverId = house.OwnerId,
+                SenderId = 0,
+                SenderName = rebuiltInto != null ? ".houseRebuild" : ".houseDemolish",
+                Extra = house.Id
+            },
+            Title = "title",
+            Body =
+            {
+                // A demolition has no numbers in its letter
+                Text = rebuiltInto != null
+                    ? $"body('{house.Template.Taxation.Tax * 2}', '{BaseMail.EscapeLuaString(house.Name)}', '{BaseMail.EscapeLuaString(rebuiltInto.Name)}')"
+                    : "body",
+                SendDate = DateTime.UtcNow,
+                RecvDate = DateTime.UtcNow.AddHours(failedToPayTax ? HoursForFailedTaxToReturnHouse : 0)
+            }
+        };
+    }
+
+    #region Remodeling
+
+    private const float MaxHouseActionDistance = 30f;
+
+    /// <summary>
+    /// Checks what turning, extending and remodeling a house have in common and tells the character what is wrong
+    /// </summary>
+    /// <param name="character"></param>
+    /// <param name="house"></param>
+    /// <param name="taxesPaid">Whether the taxes of the house have to be paid</param>
+    private static bool CanChangeHouse(Character character, House house, bool taxesPaid = false)
+    {
+        if (house == null || house.OwnerId != character.Id || house.CurrentStep != -1)
+            character.SendErrorMessage(ErrorMessageType.InvalidHouseInfo);
+        else if (house.SellPrice > 0)
+            character.SendErrorMessage(ErrorMessageType.HouseCannotSellAsAlreadyForSale);
+        else if (taxesPaid && house.TaxDueDate <= DateTime.UtcNow)
+            character.SendErrorMessage(ErrorMessageType.HouseCannotDemolishUnpaidTax);
+        else if (character.GetDistanceTo(house) > MaxHouseActionDistance)
+            character.SendErrorMessage(ErrorMessageType.TooFarAway);
+        else
+            return true;
+
+        return false;
+    }
+
+    /// <summary>
+    /// Turns a house on its plot. Nothing may stand in the house or its garden, it would not turn with it.
+    /// </summary>
+    public bool RotateHouse(Character character, uint objId, float zRot)
+    {
+        var house = _houses.Values.FirstOrDefault(h => h.ObjId == objId);
+        if (!AppConfiguration.Instance.ExtraFeatures.HouseRotation || !float.IsFinite(zRot) || !CanChangeHouse(character, house))
+            return false;
+
+        if (house.ParentWorld.GetDoodadByHouseDbId(house.Id).Any(doodad => doodad.AttachPoint == AttachPointKind.None && doodad.TemplateId != ForSaleMarkerDoodadId))
+        {
+            character.SendErrorMessage(ErrorMessageType.HouseNotDecoratableState);
+            return false;
+        }
+
+        if (house.Template.RotateItemId > 0 && house.Template.RotateItemCount > 0
+            && !character.Inventory.Bag.TryConsumeExact(ItemTaskType.HouseBuilding, house.Template.RotateItemId, house.Template.RotateItemCount))
+        {
+            character.SendErrorMessage(ErrorMessageType.NotEnoughItem);
+            return false;
+        }
+
+        // The 3.x client reads the full angle, so it needs no rounding as in Build
+        house.Transform.Local.SetRotation(0, 0, MathF.IEEERemainder(zRot, MathF.Tau));
+        house.IsDirty = true;
+        house.BroadcastPacket(new SCHouseRotatedPacket(house.ObjId, house.Transform.Local.Rotation.Z), false);
+        Logger.Info($"[HOUSE] {character.Name} turned house {house.Id} to {zRot:F2}");
+        return true;
+    }
+
+    /// <summary>
+    /// Raises the furniture limit of a house, which works once for each house
+    /// </summary>
+    public bool ExpandDecoLimit(Character character, House house, int count)
+    {
+        if (!AppConfiguration.Instance.ExtraFeatures.HouseDecorLimit || count <= 0 || !CanChangeHouse(character, house))
+            return false;
+
+        if (!house.Template.DecoExpandable || house.ExpandedDecoLimit > 0)
+        {
+            character.SendErrorMessage(ErrorMessageType.HouseNotDecoratableState);
+            return false;
+        }
+
+        house.ExpandedDecoLimit = count;
+        house.BroadcastPacket(new SCHousingDecoLimitExpandedPacket(house.TlId, count), false);
+        Logger.Info($"[HOUSE] {character.Name} raised the furniture limit of house {house.Id} by {count}");
+        return true;
+    }
+
+    /// <summary>
+    /// Turns a house into another design. The deposit and the furniture come back by mail,
+    /// the old design and the paid taxes are lost.
+    /// </summary>
+    public bool RebuildHouse(Character character, House house, uint housingId)
+    {
+        if (!AppConfiguration.Instance.ExtraFeatures.HouseRemodeling || !CanChangeHouse(character, house, taxesPaid: true))
+            return false;
+
+        var target = HousingGameData.Instance.GetTemplate(housingId);
+        var rebuilding = target == null ? null : HousingGameData.Instance.GetRebuilding(house.Template, housingId);
+        if (rebuilding == null || target.Taxation == null)
+        {
+            Logger.Warn($"[HOUSE] {character.Name} asked to remodel house {house.Id} of design {house.TemplateId} into {housingId}, which is not possible");
+            character.SendErrorMessage(ErrorMessageType.InvalidHouseInfo);
+            return false;
+        }
+
+        if (rebuilding.Materials.Any(material => character.Inventory.GetItemsCount(SlotType.Inventory, material.ItemId) < material.Count))
+        {
+            character.SendErrorMessage(ErrorMessageType.NotEnoughRequiredItem);
+            return false;
+        }
+
+        if (!CalculateBuildingTaxInfo(house.AccountId, target, true, house, out var totalTax, out _, out _, out _, out _) || !PayConstructionTax(character, totalTax))
+            return false;
+
+        foreach (var (itemId, count) in rebuilding.Materials)
+            character.Inventory.Bag.TryConsumeExact(ItemTaskType.HouseBuilding, itemId, count);
+
+        ReturnHouseItemsToOwner(house, false, true, null, target);
+
+        var oldTemplate = house.Template;
+        house.Hide();
+        house.ChangeInto(target);
+        // A name of the player's own stays
+        if (house.Name == oldTemplate.Name || string.IsNullOrEmpty(house.Name))
+            house.Name = target.Name;
+        if (target.AlwaysPublic)
+            house.Permission = HousingPermission.Public;
+        house.ProtectionEndDate = DateTime.UtcNow.AddDays(AppConfiguration.Instance.World.DaysForTaxPayment);
+        house.IsDirty = true;
+        UpdateTaxInfo(house);
+
+        character.SendPacket(new SCMyHouseRemovedPacket(house.TlId));
+        character.SendPacket(new SCAddHousePacket([house]));
+        house.Show();
+        ResidentManager.Instance.Refresh(character.Id);
+        AchievementManager.Instance.ReportHousingRebuilt(character, target.Id);
+        Logger.Info($"[HOUSE] {character.Name} remodeled house {house.Id} from {oldTemplate.Id} into {target.Id}, step {house.CurrentStep}");
+        return true;
+    }
+
+    /// <summary>
+    /// Answers the remodeling window, which waits for the taxes of the house before it opens its list
+    /// </summary>
+    /// <param name="character"></param>
+    /// <param name="houseTlId">The house, or 65535 for the one the character stands at</param>
+    /// <returns>False when the number is no house that the character could remodel here</returns>
+    public bool SendRebuildTaxInfo(Character character, ushort houseTlId)
+    {
+        if (character == null || !AppConfiguration.Instance.ExtraFeatures.HouseRemodeling)
+            return false;
+
+        var house = _houses.Values.Where(h => h.OwnerId == character.Id && h.Template.RebuildingPackId > 0 && (houseTlId == ushort.MaxValue || h.TlId == houseTlId))
+            .MinBy(h => character.GetDistanceTo(h));
+        if (house == null || character.GetDistanceTo(house) > MaxHouseActionDistance)
+            return false;
+
+        character.SendPacket(new SCRebuildHouseTaxInfoPacket(house.TlId, 0, []));
+        return true;
+    }
+
+    #endregion
 
     /* Unused
     /// <summary>
@@ -1599,6 +1802,8 @@ public class HousingManager(
             oldOwner.SendPacket(new SCMyHouseRemovedPacket(house.TlId));
 
         UpdateFurnitureOwner(house, character.Id, character.Faction.Id);
+        ResidentManager.Instance.Refresh(previousOwner);
+        ResidentManager.Instance.Refresh(character.Id);
 
         house.IsDirty = true;
 

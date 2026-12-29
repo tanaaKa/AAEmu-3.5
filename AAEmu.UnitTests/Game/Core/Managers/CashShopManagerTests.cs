@@ -1,4 +1,5 @@
 using AAEmu.Game.Models.Game.CashShop;
+using AAEmu.Game.Models.Tasks.CashShop;
 
 namespace AAEmu.UnitTests.Game.Core.Managers;
 
@@ -44,5 +45,20 @@ public class CashShopManagerTests
         await Assert.That(type.GetProperty("Remaining")).IsNotNull();
         await Assert.That(type.GetProperty("ShopButtons")).IsNotNull();
         await Assert.That(type.GetProperty("Skus")).IsNotNull();
+    }
+
+    [Test]
+    public async Task ItemCosts_MixedCart_AddsUpOnlyGoodsPaidWithItems()
+    {
+        var costs = CashShopBuyTask.ItemCosts([
+            new IcsSku { Price = 5, PayItemType = 40491 },
+            new IcsSku { Price = 9, DiscountPrice = 4, PayItemType = 40491 },
+            new IcsSku { Price = 2, PayItemType = 23633 },
+            new IcsSku { Price = 1000 }
+        ]);
+
+        await Assert.That(costs.Count).IsEqualTo(2);
+        await Assert.That(costs[40491]).IsEqualTo(9L);
+        await Assert.That(costs[23633]).IsEqualTo(2L);
     }
 }

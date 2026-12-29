@@ -785,5 +785,7 @@ public enum ErrorMessageType : short
     OnlyExpeditionMember = 808,											// "only_expedition_member";
     AucPostAlreadyAuthority = 831,										// "auc_post_already_authority";
     AucPostNonAuthority = 832,											// "auc_post_non_authority";
-    ChatNotInTrial = 841												// "chat_not_in_trial";
+    ChatNotInTrial = 841,												// "chat_not_in_trial";
+    NonResident = 962,
+    NeedMoreResidentServicePoint = 963
 }

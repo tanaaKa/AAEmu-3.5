@@ -576,6 +576,7 @@ CREATE TABLE IF NOT EXISTS `ics_skus` (
   `discount_price` int(10) unsigned NOT NULL DEFAULT '0' COMMENT 'Discounted price (this is used if set)',
   `bonus_item_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT 'Bonus item included for this purchase',
   `bonus_item_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT 'Amount of bonus items included',
+  `pay_item_type` INT(10) UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Item the price is paid with instead of the currency',
   PRIMARY KEY (`sku`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1000189 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Has the actual sales items for the details';
 

@@ -24,6 +24,8 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
     private List<HousingItemHousings> _housingItemHousings = [];
     private Dictionary<uint, HousingTemplate> _housingTemplates = [];
     private Dictionary<uint, uint> _areaGroups = [];
+    private ILookup<uint, HousingRebuilding> _rebuildingPacks = Array.Empty<HousingRebuilding>().ToLookup(_ => 0u);
+    private HashSet<uint> _rebuildingSkills = [];
     private HashSet<(uint GroupId, uint CategoryId)> _groupCategories = [];
 
     public void Load(SqliteConnection connection, SqliteConnection connection2)
@@ -57,6 +59,7 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
         }
 
         LoadAreaRules(connection);
+        LoadRebuildings(connection);
         var gardenRadii = LoadGardenRadii(connection);
 
         using (var command = connection.CreateCommand())
@@ -95,7 +98,11 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
                         HousingDecoLimitId = reader.GetUInt32("housing_deco_limit_id", 0),
                         IsSellable = reader.GetBoolean("is_sellable", true),
                         HeavyTax = reader.GetBoolean("heavy_tax", true),
-                        AlwaysPublic = reader.GetBoolean("always_public", true)
+                        AlwaysPublic = reader.GetBoolean("always_public", true),
+                        DecoExpandable = reader.GetBoolean("deco_expandability", true),
+                        RotateItemId = reader.GetUInt32("rotate_item_id", 0),
+                        RotateItemCount = reader.GetInt32("rotate_item_count", 0),
+                        RebuildingPackId = reader.GetUInt32("housing_rebuilding_pack_id", 0)
                     };
                     _housingTemplates.Add(template.Id, template);
 
@@ -212,6 +219,56 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
         }
 
     }
+
+    /// <summary>
+    /// Loads the designs a building can be remodeled into
+    /// </summary>
+    private void LoadRebuildings(SqliteConnection connection)
+    {
+        var rebuildings = new Dictionary<uint, HousingRebuilding>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM housing_rebuildings";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+                rebuildings.Add(reader.GetUInt32("id"), new HousingRebuilding(reader.GetUInt32("housing_id"), reader.GetUInt32("skill_id", 0), []));
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM housing_rebuilding_materials";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+            {
+                if (rebuildings.TryGetValue(reader.GetUInt32("housing_rebuilding_id"), out var rebuilding))
+                    rebuilding.Materials.Add((reader.GetUInt32("item_id"), reader.GetInt32("count")));
+            }
+        }
+
+        var packs = new List<(uint PackId, HousingRebuilding Rebuilding)>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM housing_rebuilding_pack_rebuildings";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+            {
+                if (rebuildings.TryGetValue(reader.GetUInt32("housing_rebuilding_id"), out var rebuilding))
+                    packs.Add((reader.GetUInt32("housing_rebuilding_pack_id"), rebuilding));
+            }
+        }
+
+        _rebuildingPacks = packs.ToLookup(pack => pack.PackId, pack => pack.Rebuilding);
+        _rebuildingSkills = rebuildings.Values.Select(rebuilding => rebuilding.SkillId).ToHashSet();
+    }
+
+    /// <summary>
+    /// Finds how a building becomes another one
+    /// </summary>
+    /// <returns>null when the building cannot be remodeled into that design</returns>
+    public HousingRebuilding GetRebuilding(HousingTemplate from, uint housingId) =>
+        from.RebuildingPackId == 0 ? null : _rebuildingPacks[from.RebuildingPackId].FirstOrDefault(rebuilding => rebuilding.HousingId == housingId);
+
+    public bool IsRebuildingSkill(uint skillId) => _rebuildingSkills.Contains(skillId);
 
     public void PostLoad()
     {

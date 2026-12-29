@@ -328,6 +328,11 @@ public class UnitReqs
                     (!player?.Quests.HasQuestCompleted(Value1) ?? false) &&
                     exceptReadyActiveQuest is not { Step: QuestComponentKind.Ready });
 
+            case UnitReqsKindType.IsResident:
+                return Ret(SkillResultKeys.skill_urk_housing, ResidentManager.Instance.Meets(player, Value1, 0));
+            case UnitReqsKindType.ResidentServicePoint:
+                return Ret(SkillResultKeys.skill_urk_housing, ResidentManager.Instance.Meets(player, Value1, Value2));
+
             // --- Below is not used in 1.2 ---
 
             // case UnitReqsKindType.OwnItemNot:
@@ -346,8 +351,6 @@ public class UnitReqs
             // case UnitReqsKindType.DominionMemberNot:
             // case UnitReqsKindType.InZoneGroupHousingExist:
             // case UnitReqsKindType.TargetNoBuffTag:
-            // case UnitReqsKindType.IsResident:
-            // case UnitReqsKindType.ResidentServicePoint:
             // case UnitReqsKindType.HighAbilityLevel:
             // case UnitReqsKindType.FamilyRole:
             // case UnitReqsKindType.TargetManaLessThan:

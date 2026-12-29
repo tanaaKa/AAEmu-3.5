@@ -83,7 +83,7 @@ public class IcsSku
     public uint BonusItemCount { get; set; }
 
     /// <summary>
-    /// Additional currency item type used for alternate payment (0 when unused).
+    /// Item the price is paid with, 0 when unused. The currency then only decides how the client shows the price.
     /// </summary>
     public uint PayItemType { get; set; }
 }

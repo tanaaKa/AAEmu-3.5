@@ -528,7 +528,9 @@ public partial class Doodad : BaseUnit
                 if (DoFunc(caster, startedSkillId, funcWithSkill))
                 {
                     // FuncGroupId will be equal to either the current phase, func.NextPhase, or OverridePhase
-                    DoChangePhase(caster, (int)FuncGroupId);
+                    // A single donation must not start the timer of the phase again
+                    if (!DonationObjects.Instance.IsBuiltUp(TemplateId))
+                        DoChangePhase(caster, (int)FuncGroupId);
                     return;
                 }
             }
@@ -635,7 +637,7 @@ public partial class Doodad : BaseUnit
             {
                 // We don't need to change phase, we stay in the current phase.
                 // the check is needed for Windstone id=1473
-                if (!HasOnlyGroupKindStart())
+                if (!HasOnlyGroupKindStart() && !DonationObjects.Instance.IsBuiltUp(TemplateId))
                 {
                     if (FuncTask != null)
                     {
@@ -834,8 +836,18 @@ public partial class Doodad : BaseUnit
 
         // the phase change packet call must be after the phase functions to have the correct FuncGroupId in the packet
         BroadcastPacket(new SCDoodadPhaseChangedPacket(this), true); // change the phase to display doodad
+        DonationObjects.Instance.Remember(this);
 
         return stop; // if true, it did not pass the check for the quest (it must be aborted)
+    }
+
+    /// <summary>
+    /// Moves this Doodad to a phase on behalf of something other than its own functions
+    /// </summary>
+    internal void SwitchPhase(BaseUnit caster, uint phase)
+    {
+        ListGroupId.Clear();
+        DoChangePhase(caster, (int)phase);
     }
 
     /// <summary>
@@ -895,7 +907,15 @@ public partial class Doodad : BaseUnit
     public bool ReactsToSkillHit(uint skillId)
     {
         return DoodadManager.Instance.GetFuncsForGroup(FuncGroupId)?.Any(func => func.FuncType == nameof(DoodadFuncSkillHit)
-            && DoodadManager.Instance.GetFuncTemplate(func.FuncId, func.FuncType) is DoodadFuncSkillHit hit && hit.SkillId == skillId) == true;
+            && DoodadManager.Instance.GetFuncTemplate(func.FuncId, func.FuncType) is DoodadFuncSkillHit hit && hit.SkillId == skillId) == true
+            || FindReactDevote(skillId) != null;
+    }
+
+    private DoodadFuncReactDevote FindReactDevote(uint skillId)
+    {
+        return DoodadManager.Instance.GetPhaseFunc(FuncGroupId)?.Where(func => func.FuncType == nameof(DoodadFuncReactDevote))
+            .Select(func => DoodadManager.Instance.GetPhaseFuncTemplate(func.FuncId, func.FuncType)).OfType<DoodadFuncReactDevote>()
+            .FirstOrDefault(func => func.SkillId == skillId);
     }
 
     /// <summary>
@@ -905,6 +925,12 @@ public partial class Doodad : BaseUnit
     /// <param name="skillId"></param>
     public void OnSkillHit(BaseUnit caster, uint skillId)
     {
+        if (FindReactDevote(skillId) is { } reactDevote)
+        {
+            reactDevote.Hit(caster, this);
+            return;
+        }
+
         var funcs = DoodadManager.Instance.GetFuncsForGroup(FuncGroupId);
         if (funcs == null) { return; }
 

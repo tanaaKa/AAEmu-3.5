@@ -33,6 +33,12 @@ public class HousingTemplate
     public bool IsSellable { get; init; }
     public bool HeavyTax { get; init; }
     public bool AlwaysPublic { get; init; }
+    /// <summary>Whether a certificate can raise the furniture limit</summary>
+    public bool DecoExpandable { get; init; }
+    public uint RotateItemId { get; init; }
+    public int RotateItemCount { get; init; }
+    /// <summary>The designs this building can be remodeled into, 0 for none</summary>
+    public uint RebuildingPackId { get; init; }
 
     public Dictionary<int, HousingBuildStep> BuildSteps { get; } = [];
     public HousingBindingDoodad[] HousingBindingDoodad { get; set; }

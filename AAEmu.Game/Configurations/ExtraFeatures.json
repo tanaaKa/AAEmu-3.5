@@ -5,6 +5,12 @@
         "RaidLeaderOffers": true,
         "ItemSmelting": true,
         "KeyCrates": true,
-        "GenderChange": true
+        "GenderChange": true,
+        "Donations": true,
+        "CommunityCenters": true,
+        "CommunityCenterFeePercent": 10,
+        "HouseRemodeling": true,
+        "HouseRotation": true,
+        "HouseDecorLimit": true
     }
 }

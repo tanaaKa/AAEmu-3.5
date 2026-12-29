@@ -50,6 +50,16 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
 
         var flag = stream.ReadByte();
         var skillObject = SkillObject.ReadFrom(stream, flag);
+        if (HousingGameData.Instance.IsRebuildingSkill(skillId))
+        {
+            Logger.Info($"[HOUSE] {player.Name} casts remodeling skill {skillId}, flag {flag}, target {skillCastTarget.ObjId}, left {Convert.ToHexString(stream.Buffer, stream.Pos, stream.LeftBytes)}");
+            if (skillObject is not SkillObjectHouseRebuilding)
+            {
+                skillObject = new SkillObjectHouseRebuilding();
+                skillObject.Read(stream);
+            }
+        }
+
         var flagType = (int)skillObject.Flag;
         if (skillCaster is SkillItem { ItemTemplateId: > 0 } crate && KeyCrateGameData.Instance.IsCrate(crate.ItemTemplateId))
             Logger.Info($"[CRATE] {player.Name} uses {crate.ItemTemplateId}, flag {flag}, target {skillCastTarget.GetType().Name}, left {Convert.ToHexString(stream.Buffer, stream.Pos, stream.LeftBytes)}");

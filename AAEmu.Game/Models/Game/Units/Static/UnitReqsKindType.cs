@@ -95,8 +95,8 @@ public enum UnitReqsKindType : uint
     InZoneGroupHousingExist = 0x58,     // unused, unused, there are no entries using this
     TargetNoBuffTag = 0x59,             // unused, unused, there are no entries using this
     ExpeditionLevel = 0x5A,             // unused, unused, there are no entries using this
-    IsResident = 0x5B,                  // unused, unused, there are no entries using this
-    ResidentServicePoint = 0x5C,        // unused, unused, there are no entries using this
+    IsResident = 0x5B,                  // zone group or 0 for the current one, unused
+    ResidentServicePoint = 0x5C,        // zone group or 0 for the current one, contribution points
     HighAbilityLevel = 0x5D,            // unused, unused, there are no entries using this
     FamilyRole = 0x5E,                  // unused, unused, there are no entries using this
     TargetManaLessThan = 0x5F,          // unused, unused, there are no entries using this

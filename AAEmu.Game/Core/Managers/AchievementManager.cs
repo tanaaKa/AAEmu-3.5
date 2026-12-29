@@ -702,6 +702,19 @@ public class AchievementManager : Singleton<AchievementManager>
         return moved;
     }
 
+    /// <summary>Reports a remodeled house (kind <c>RebuildHousing</c>, value1 = the new design id).</summary>
+    public int ReportHousingRebuilt(Character character, uint housingDesignId, bool sendPackets = true)
+    {
+        if (character == null || housingDesignId == 0)
+            return 0;
+
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(
+                     CharRecordKind.RebuildHousing, (int)housingDesignId))
+            moved += Report(character, record.Id, character.Records.Get(record.Id) + 1, sendPackets);
+        return moved;
+    }
+
     /// <summary>
     /// Reports honor gained in a conflict zone. Only the zone-conflict records (<c>value1 = 0</c>)
     /// match; a record may name a zone group in <c>value2</c> (0 = any zone).

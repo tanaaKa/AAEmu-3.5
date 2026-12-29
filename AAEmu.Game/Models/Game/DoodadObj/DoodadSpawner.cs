@@ -152,7 +152,8 @@ public class DoodadSpawner : Spawner<Doodad>
         var newUnitId = RespawnDoodadTemplateId > 0 ? RespawnDoodadTemplateId : UnitId;
         RespawnDoodadTemplateId = 0; // reset it after 1 spawn
 
-        var doodad = DoodadManager.Instance.Create(ParentWorld, objId, newUnitId);
+        var takesDonations = DonationObjects.Instance.Includes(newUnitId);
+        var doodad = DoodadManager.Instance.Create(ParentWorld, objId, newUnitId, skipPhaseInitialization: takesDonations);
         if (doodad == null)
         {
             Logger.Warn($"Doodad Temaplte {newUnitId}, used in Spawn() does not exist in db");
@@ -177,6 +178,9 @@ public class DoodadSpawner : Spawner<Doodad>
             Logger.Error($"Can't spawn doodad {newUnitId} from spawn {Id}");
             return null;
         }
+
+        if (takesDonations)
+            DonationObjects.Instance.Start(doodad); // its progress is kept by its place
 
         Last = doodad;
         DoSpawn();// schedule check and spawn

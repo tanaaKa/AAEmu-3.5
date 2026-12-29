@@ -90,6 +90,8 @@ public sealed class House : Unit
             if (value == -1 && previousStep != -1 && !_isBeingLoadedFromDb && OwnerId > 0 &&
                 WorldManager.Instance.GetCharacterById(OwnerId) is { } owner)
                 AchievementManager.Instance.ReportHousingBuilt(owner, Template.Id);
+            if (!_isBeingLoadedFromDb && OwnerId > 0 && (previousStep == -1) != (value == -1))
+                ResidentManager.Instance.Refresh(OwnerId);
             ModelId = _currentStep == -1 ? Template.MainModelId : Template.BuildSteps[_currentStep].ModelId;
             if (_currentStep == -1) // TODO ...
             {
@@ -138,7 +140,8 @@ public sealed class House : Unit
                 AttachedDoodads.Clear();
             }
 
-            if (_currentStep > 0)
+            // A remodeled house starts again with its first step
+            if (_currentStep >= 0)
             {
                 BaseAction = 0;
                 for (var i = 0; i < _currentStep; i++)
@@ -350,8 +353,51 @@ public sealed class House : Unit
             healthCommand.ExecuteNonQuery();
         }
 
+        SaveExpandedDecoLimit(connection, transaction);
         IsDirty = false;
         return true;
+    }
+
+    private void SaveExpandedDecoLimit(MySqlConnection connection, MySqlTransaction transaction)
+    {
+        try
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            // Ids of removed houses are used again, so a house without the certificate has to clear the row
+            command.CommandText = ExpandedDecoLimit > 0
+                ? "REPLACE INTO `housing_deco_limits` (`housing_id`,`expanded_limit`) VALUES (@id,@expanded_limit)"
+                : "DELETE FROM `housing_deco_limits` WHERE `housing_id` = @id";
+            command.Parameters.AddWithValue("@id", Id);
+            if (ExpandedDecoLimit > 0)
+                command.Parameters.AddWithValue("@expanded_limit", ExpandedDecoLimit);
+            command.ExecuteNonQuery();
+        }
+        catch (MySqlException e)
+        {
+            Logger.Error(e, $"The furniture limit of house {Id} could not be saved");
+        }
+    }
+
+    /// <summary>
+    /// Turns the house into another building that is not finished yet, unless that has no steps
+    /// </summary>
+    internal void ChangeInto(HousingTemplate template)
+    {
+        foreach (var doodad in AttachedDoodads)
+        {
+            doodad.Delete();
+            if (doodad.ObjId > 0)
+                doodad.ReleaseObjId();
+        }
+
+        AttachedDoodads.Clear();
+        Template = template;
+        TemplateId = template.Id;
+        NumAction = 0;
+        BaseAction = 0;
+        CurrentStep = template.BuildSteps.Count > 0 ? 0 : -1;
+        Hp = MaxHp;
     }
 
     public PacketStream Write(PacketStream stream)

@@ -6,6 +6,7 @@ using System.Text;
 using AAEmu.Commons.Cryptography;
 using AAEmu.Commons.Network;
 using AAEmu.Commons.Network.Core;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Connections;
 
@@ -16,6 +17,9 @@ namespace AAEmu.Game.Core.Network.Game;
 public class GameProtocolHandler : BaseProtocolHandler
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
+
+    /// <summary>Unknown packets seen in ordinary play, none of them has to do with houses</summary>
+    private static readonly HashSet<uint> s_otherUnknownPackets = [0x61, 0x0C7, 0x0C9, 0x0F1, 0x190, 0x1B7];
 
     /// <summary>
     /// List of packet handlers (level, id, class type)
@@ -259,6 +263,11 @@ public class GameProtocolHandler : BaseProtocolHandler
         for (var i = stream.Pos; i < stream.Count; i++)
             dump.AppendFormat("{0:x2} ", stream.Buffer[i]);
         Logger.Error($"Unknown packet 0x{type:x2}({level}) from {connection.Ip}:\n{dump}");
+        // The number of the request for the remodeling window is not known, its body is a house
+        if (level == 5 && stream.LeftBytes >= sizeof(ushort) && !s_otherUnknownPackets.Contains(type)
+            && HousingManager.TryGetInstance(out var housingManager)
+            && housingManager.SendRebuildTaxInfo(connection.ActiveChar, BitConverter.ToUInt16(stream.Buffer, stream.Pos)))
+            Logger.Info($"[HOUSE] answered packet 0x{type:x2} as the request of the remodeling window");
         if (type > 0x1ff)
         {
             EncryptionManager.needNewkey1 = true;

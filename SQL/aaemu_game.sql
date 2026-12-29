@@ -722,6 +722,35 @@ CREATE TABLE IF NOT EXISTS `housing_health` (
   PRIMARY KEY (`housing_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Persistent building health';
 
+CREATE TABLE IF NOT EXISTS `donation_objects` (
+  `template_id` int unsigned NOT NULL,
+  `x`           int NOT NULL,
+  `y`           int NOT NULL,
+  `phase`       int unsigned NOT NULL,
+  `progress`    int NOT NULL DEFAULT 0,
+  `phase_time`  datetime NOT NULL,
+  PRIMARY KEY (`template_id`, `x`, `y`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Progress of community centers and other donation objects';
+
+CREATE TABLE IF NOT EXISTS `resident_zones` (
+  `zone_group` int unsigned NOT NULL,
+  `fees`       bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`zone_group`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fees of the zones with a community center';
+
+CREATE TABLE IF NOT EXISTS `resident_members` (
+  `character_id` int unsigned NOT NULL,
+  `zone_group`   int unsigned NOT NULL,
+  `points`       int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`character_id`, `zone_group`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Contribution points of residents';
+
+CREATE TABLE IF NOT EXISTS `housing_deco_limits` (
+  `housing_id`     int unsigned NOT NULL,
+  `expanded_limit` int NOT NULL,
+  PRIMARY KEY (`housing_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Raised furniture limits of houses';
+
 CREATE TABLE IF NOT EXISTS `dominion_siege_participants` (
   `zone_group_id` int unsigned NOT NULL,
   `character_id`  int unsigned NOT NULL,
@@ -823,6 +852,7 @@ CREATE TABLE IF NOT EXISTS `ics_skus` (
     `discount_price` INT(10) UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Discounted price (this is used if set)',
     `bonus_item_id` INT(10) UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Bonus item included for this purchase',
     `bonus_item_count` INT(10) UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Amount of bonus items included',
+    `pay_item_type` INT(10) UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Item the price is paid with instead of the currency',
     PRIMARY KEY (`sku`) USING BTREE
 )
 COMMENT='Has the actual sales items for the details'

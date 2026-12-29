@@ -71,7 +71,8 @@ public class CashShopManager(IWorldManager worldManager, IAccountManager account
                     Price = reader.GetUInt32("price"),
                     DiscountPrice = reader.GetUInt32("discount_price"),
                     BonusItemId = reader.GetUInt32("bonus_item_id"),
-                    BonusItemCount = reader.GetUInt32("bonus_item_count")
+                    BonusItemCount = reader.GetUInt32("bonus_item_count"),
+                    PayItemType = reader.GetUInt32("pay_item_type")
                 };
 
                 if (!SKUs.TryAdd(entry.Sku, entry))

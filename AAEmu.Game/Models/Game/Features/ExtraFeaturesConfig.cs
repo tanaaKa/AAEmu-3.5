@@ -22,4 +22,22 @@ public class ExtraFeaturesConfig
 
     /// <summary>The Gender Swap Certificate</summary>
     public bool GenderChange { get; set; } = true;
+
+    /// <summary>Community centers, bridges and other objects that players build up with donations</summary>
+    public bool Donations { get; set; } = true;
+
+    /// <summary>Residents of a zone, their contribution points and their share of the fees</summary>
+    public bool CommunityCenters { get; set; } = true;
+
+    /// <summary>How much of the money spent on shops and crafting in a zone goes to its residents, in percent</summary>
+    public double CommunityCenterFeePercent { get; set; } = 10;
+
+    /// <summary>Rebuilding a house into another design</summary>
+    public bool HouseRemodeling { get; set; } = true;
+
+    /// <summary>Turning a house with a Housing Rotation Certificate</summary>
+    public bool HouseRotation { get; set; } = true;
+
+    /// <summary>The certificate that lets a house hold more furniture</summary>
+    public bool HouseDecorLimit { get; set; } = true;
 }

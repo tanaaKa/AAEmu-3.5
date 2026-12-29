@@ -625,6 +625,7 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
             }
 
             LoadPrivateCoffers(connection);
+            LoadDonations(connection);
 
             // doodad_func_conditional_uses
             using (var command = connection.CreateCommand())
@@ -2815,6 +2816,68 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
                     coffer.AllowedItemCategoryIds.Add(reader.GetInt32("item_category_id"));
             }
         }
+    }
+
+    /// <summary>
+    /// Loads the functions of objects that players build up with donations
+    /// </summary>
+    private void LoadDonations(Microsoft.Data.Sqlite.SqliteConnection connection)
+    {
+        var devotes = _funcTemplates[nameof(DoodadFuncDevote)] = [];
+        var reactDevotes = _phaseFuncTemplates[nameof(DoodadFuncReactDevote)] = [];
+        var changes = _phaseFuncTemplates[nameof(DoodadFuncChangeOtherDoodadPhase)] = [];
+        var balances = _phaseFuncTemplates[nameof(DoodadFuncResidentBalance)] = [];
+        DonationObjects.Instance.SetKinds([], [], Array.Empty<uint>().ToLookup(id => id));
+        if (!AppConfiguration.Instance.ExtraFeatures.Donations)
+            return;
+
+        void Read(string source, Action<SQLiteWrapperReader> add)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT * FROM {source}";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+                add(reader);
+        }
+
+        Read("doodad_func_devotes", reader =>
+        {
+            var func = new DoodadFuncDevote { Id = reader.GetUInt32("id"), Count = reader.GetInt32("count"), ItemId = reader.GetUInt32("item_id", 0), ItemCount = reader.GetInt32("item_count", 0) };
+            devotes.Add(func.Id, func);
+        });
+        Read("doodad_func_react_devotes", reader =>
+        {
+            var func = new DoodadFuncReactDevote { Id = reader.GetUInt32("id"), Count = reader.GetInt32("count"), SkillId = reader.GetUInt32("skill_id", 0), NextPhase = reader.GetInt32("next_phase", -1) };
+            reactDevotes.Add(func.Id, func);
+        });
+        Read("doodad_func_change_other_doodad_phases", reader =>
+        {
+            var func = new DoodadFuncChangeOtherDoodadPhase { Id = reader.GetUInt32("id"), TargetDoodadId = reader.GetUInt32("target_doodad_id", 0), TargetPhase = reader.GetInt32("target_phase", 0), NextPhase = reader.GetInt32("next_phase", -1) };
+            changes.Add(func.Id, func);
+        });
+        Read("doodad_func_resident_balances", reader =>
+        {
+            var func = new DoodadFuncResidentBalance { Id = reader.GetUInt32("id"), NextPhase = reader.GetInt32("next_phase", -1) };
+            balances.Add(func.Id, func);
+        });
+
+        // The objects themselves are loaded later, so their ids come from the database
+        const string OwnerOf = "JOIN doodad_func_groups g ON g.id = f.doodad_func_group_id WHERE f.actual_func_type =";
+        var builtUp = new HashSet<uint>();
+        Read($"doodad_funcs f {OwnerOf} 'DoodadFuncDevote'", reader => builtUp.Add(reader.GetUInt32("doodad_almighty_id")));
+        Read($"doodad_phase_funcs f {OwnerOf} 'DoodadFuncReactDevote'", reader => builtUp.Add(reader.GetUInt32("doodad_almighty_id")));
+
+        var switching = new HashSet<uint>();
+        var switched = new List<(uint Owner, uint Target)>();
+        Read($"doodad_phase_funcs f {OwnerOf} 'DoodadFuncChangeOtherDoodadPhase'", reader =>
+        {
+            var owner = reader.GetUInt32("doodad_almighty_id");
+            switching.Add(owner);
+            if (changes.GetValueOrDefault(reader.GetUInt32("actual_func_id")) is DoodadFuncChangeOtherDoodadPhase { TargetDoodadId: > 0 } change)
+                switched.Add((owner, change.TargetDoodadId));
+        });
+
+        DonationObjects.Instance.SetKinds(builtUp, switching, switched.ToLookup(pair => pair.Owner, pair => pair.Target));
     }
 
     /// <summary>

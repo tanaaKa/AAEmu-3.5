@@ -69,6 +69,7 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
         }
 
         var money = 0L;
+        var nonRefundable = 0L;
         var honorPoints = 0L;
         var vocationBadges = 0L;
 
@@ -113,7 +114,10 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
 
             itemsBuy.Add((itemId, grade, count));
             if (currency == ShopCurrencyType.Money)
+            {
                 money += (long)price * count;
+                nonRefundable += NonRefundablePart(price, ItemManager.Instance.GetTemplate(itemId).Refund, ItemManager.Instance.GetGradeTemplate(grade)?.RefundMultiplier ?? 100) * count;
+            }
             else if (currency == ShopCurrencyType.Honor)
                 honorPoints += (long)price * count;
             else
@@ -203,10 +207,17 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
         if (money > 0)
         {
             Connection.ActiveChar.ChangeMoney(SlotType.Inventory, -(int)money);
+            ResidentManager.Instance.AddFee(Connection.ActiveChar, nonRefundable);
         }
 
         Connection.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.StoreBuy, tasks, []));
     }
+
+    /// <summary>
+    /// The part of a price that is gone for good, because a shop gives the rest back for the item
+    /// </summary>
+    internal static long NonRefundablePart(int price, int refund, int refundMultiplier) =>
+        Math.Max(0, price - (long)refund * Math.Max(100, refundMultiplier) / 100);
 
     private static void BuyInGuildShop(Character character, uint itemId, int count, ShopCurrencyType currency, uint shopType)
     {

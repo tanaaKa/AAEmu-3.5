@@ -470,6 +470,8 @@ public class SpawnManager(WorldInstance parentWorld)
             Logger.Info($"Loading player housing for {World}");
             HousingManager.Instance.LoadPlayerHousing(World);
             HousingManager.Instance.SpawnAll(); // Houses need to be spawned before doodads
+            DonationObjects.Instance.Load();
+            ResidentManager.Instance.Load();
             
             Logger.Info($"Loading persistent doodads for {World}");
             var doodadsSpawned = 0;

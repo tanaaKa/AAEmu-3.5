@@ -14,6 +14,7 @@ public enum SkillObjectType
     Unk5 = 5,
     Unk6 = 6,
     ItemGradeEnchantingSupport = 7,
+    HouseRebuilding = 8,
     ItemEvolvingSupport = 9,
     ItemSocketingSupport = 11,
     ActiveAbilitySet = 14,
@@ -71,6 +72,9 @@ public class SkillObject : PacketMarshaler
             case SkillObjectType.ItemGradeEnchantingSupport:
                 obj = new SkillObjectItemGradeEnchantingSupport();
                 break;
+            case SkillObjectType.HouseRebuilding:
+                obj = new SkillObjectHouseRebuilding();
+                break;
             case SkillObjectType.ItemEvolvingSupport:
                 obj = new SkillObjectItemEvolvingSupport();
                 break;
@@ -111,6 +115,28 @@ public sealed class SkillObjectAbilitySet : SkillObject
         base.Write(stream);
         return stream.Write(SlotIndex);
     }
+}
+
+/// <summary>
+/// The design a house is remodeled into
+/// </summary>
+public sealed class SkillObjectHouseRebuilding : SkillObject
+{
+    public uint HousingId { get; set; }
+
+    public SkillObjectHouseRebuilding()
+    {
+        Flag = SkillObjectType.HouseRebuilding;
+    }
+
+    public override void Read(PacketStream stream)
+    {
+        if (stream.LeftBytes >= sizeof(uint))
+            HousingId = stream.ReadUInt32();
+    }
+
+    // The layout is not confirmed, a wrong echo would disconnect everybody nearby and nobody needs it
+    public override PacketStream Write(PacketStream stream) => stream.Write((byte)SkillObjectType.None);
 }
 
 public sealed class SkillObjectSpecialAbility : SkillObject

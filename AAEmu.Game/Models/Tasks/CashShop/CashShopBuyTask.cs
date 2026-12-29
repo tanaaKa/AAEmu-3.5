@@ -16,14 +16,31 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
+    /// <summary>
+    /// How many of which items a cart costs. Everything else in it is paid with a currency.
+    /// </summary>
+    internal static Dictionary<uint, long> ItemCosts(IEnumerable<IcsSku> cart) =>
+        cart.Where(sku => sku.PayItemType > 0).GroupBy(sku => sku.PayItemType).ToDictionary(group => group.Key, group => group.Sum(sku => (long)sku.Cost));
+
     public override void Execute()
     {
         #region check_costs
         // Calculate costs (of all different types in the cart)
         // Don't think this is actually possible to mix currencies in the cart, but let's handle it anyway
         var costs = new uint[(byte)CashShopCurrencyType.Max];
-        foreach (var sku in shoppingCart)
+        foreach (var sku in shoppingCart.Where(sku => sku.PayItemType == 0))
             costs[(byte)sku.Currency] += sku.Cost;
+
+        // Check goods that are paid with items
+        foreach (var (payItemId, needed) in ItemCosts(shoppingCart))
+        {
+            buyer.Inventory.Bag.GetAllItemsByTemplate(payItemId, -1, out _, out var owned);
+            if (owned >= needed)
+                continue;
+            buyer.SendErrorMessage(ErrorMessageType.NotEnoughRequiredItem);
+            buyer.SendPacket(new SCICSBuyResultPacket(false, buyMode, targetPlayer.Name, 0));
+            return;
+        }
 
         var beforeBuyAccountDetails = AccountManager.Instance.GetAccountDetails(buyer.AccountId);
         // Check Credits
@@ -225,9 +242,18 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
                 }
             }
 
+            // Without the payment item there is no sale
+            if (sku.PayItemType > 0 && sku.Cost > 0 && !buyer.Inventory.Bag.TryConsumeExact(ItemTaskType.StoreBuy, sku.PayItemType, (int)sku.Cost))
+            {
+                buyer.SendErrorMessage(ErrorMessageType.NotEnoughRequiredItem);
+                continue;
+            }
+
             // Reduce currency
             switch (sku.Currency)
             {
+                case var _ when sku.PayItemType > 0:
+                    break;
                 case CashShopCurrencyType.Credits:
                     if (!AccountManager.Instance.RemoveCredits(buyer.AccountId, (int)sku.Cost))
                         Logger.Error($"Sale validation failed for {buyer.Name}, {sku.Currency} x {sku.Price}");
@@ -278,7 +304,7 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
 
             Logger.Info($"ICSBuyGood {buyer.Name} -> {targetPlayer.Name} - {useName} x {sku.ItemCount}, SKU:{sku.Sku}");
             if (!CashShopManager.Instance.LogSale(buyer.AccountId, buyer.Id, targetPlayer.AccountId,
-                    targetPlayer.Id, DateTime.UtcNow, shopItem.ShopId, sku.Sku, sku.Cost, sku.Currency, string.Empty))
+                    targetPlayer.Id, DateTime.UtcNow, shopItem.ShopId, sku.Sku, sku.Cost, sku.Currency, sku.PayItemType > 0 ? $"Paid with item {sku.PayItemType}" : string.Empty))
                 Logger.Error(
                     $"ICSBuyGood {buyer.Name} -> {targetPlayer.Name} - {useName} x {sku.ItemCount}, SKU:{sku.Sku}, save failed!");
         }

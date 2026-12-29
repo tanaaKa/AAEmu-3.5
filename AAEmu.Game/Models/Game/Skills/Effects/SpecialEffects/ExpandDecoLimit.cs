@@ -1,4 +1,6 @@
-﻿using AAEmu.Game.Models.Game.Char;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Housing;
 using AAEmu.Game.Models.Game.Units;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
@@ -18,7 +20,8 @@ public class ExpandDecoLimit : SpecialEffectAction
         int value3,
         int value4)
     {
-        // TODO ...
-        if (caster is Character) { Logger.Debug("Special effects: ExpandDecoLimit value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
+        // A refused certificate must not be used up
+        if (caster is Character character && !HousingManager.Instance.ExpandDecoLimit(character, target as House, value1))
+            skill.Cancelled = true;
     }
 }
