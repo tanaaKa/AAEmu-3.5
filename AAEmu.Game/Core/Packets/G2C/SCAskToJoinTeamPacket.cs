@@ -14,6 +14,7 @@ public class SCAskToJoinTeamPacket(uint teamId, uint senderId, string senderName
         stream.Write(senderId);
         stream.Write(senderName);
         stream.Write(isParty);
+        stream.Write(0UL); // logEventId, without it the client throws the invite away
         return stream;
     }
 }
