@@ -30,7 +30,9 @@
 				"Level": 40
 			}
 		],
-		"TradeLevel": 20
+		"TradeLevel": 20,
+		"AuctionLevel": 20,
+		"MailLevel": 20
 	},
 	"Credits": {
 		"DailyLogin": 0,

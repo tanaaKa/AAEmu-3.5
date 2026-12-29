@@ -362,6 +362,16 @@ public class AccountConfig
     /// Level both players need to trade with each other, the client checks it
     /// </summary>
     public byte TradeLevel { get; set; } = 20;
+
+    /// <summary>
+    /// Level needed to search, bid and list in the auction house, the client checks it
+    /// </summary>
+    public byte AuctionLevel { get; set; } = 20;
+
+    /// <summary>
+    /// Level needed to send mail, the client checks it
+    /// </summary>
+    public byte MailLevel { get; set; } = 20;
 }
 
 public class CurrencyValuesConfig

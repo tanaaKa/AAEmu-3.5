@@ -46,7 +46,8 @@ public class FinishStatePacket() : GamePacket(PPOffsets.FinishStatePacket, 2)
                 Connection.SendPacket(new SCAccountInfoPacket((int)Connection.Payment.Method, Connection.Payment.Location, Connection.Payment.StartTime, Connection.Payment.EndTime));
                 Connection.SendPacket(new SCChatSpamDelayPacket());
                 Connection.SendPacket(new SCAccountAttributeConfigPacket(_scAccountInitPacket)); // TODO
-                Connection.SendPacket(new SCLevelRestrictionConfigPacket(45, 45, 45, AppConfiguration.Instance.Account.TradeLevel, 51, _scLevelRestrictionInitPacket)); // TODO - config files
+                var account = AppConfiguration.Instance.Account;
+                Connection.SendPacket(new SCLevelRestrictionConfigPacket(account.AuctionLevel, account.AuctionLevel, account.AuctionLevel, account.TradeLevel, account.MailLevel, _scLevelRestrictionInitPacket)); // TODO - config files
                 
                 Connection.SendPacket(new SCTaxItemConfigPacket(0));
                 Connection.SendPacket(new SCInGameShopConfigPacket(1, 2, 0));
