@@ -20,7 +20,7 @@ namespace AAEmu.Game.Core.Packets.C2G;
 public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
 {
     // The skill for buying reaches 4 m, and the displayed wagons and boats are large themselves
-    private const float MaxObjectDistance = 6f;
+    internal const float MaxObjectDistance = 6f;
 
     // Goods of the shop that opens from the guild window
     private const uint GuildShopPackId = 304;
@@ -72,14 +72,8 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
         var honorPoints = 0L;
         var vocationBadges = 0L;
 
-        // The 3.5 client has no packet of its own for goods that cost coins, such as the designs on Mirage Isle
-        var coinOffers = new List<DoodadFuncPurchase>();
         if (npcObjId == 0 && doodad != null)
-        {
             Logger.Info($"{Connection.ActiveChar.Name} buys at object {doodad.TemplateId} with shop type {unkId}, {nBuy} items");
-            if (nBuy == 0 && nBuyBack == 0 && CoinOffer(FunctionsOf(doodad), 0) is { } onlyOffer)
-                coinOffers.Add(onlyOffer);
-        }
 
         // The shop of the guild window has neither a merchant nor an object
         var isGuildShop = npcObjId == 0 && doodadObjId == 0;
@@ -107,12 +101,6 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
             // unkId value looks related to the "shop type" for buying, but unsure how it's all linked
             if (npcObjId == 0 && (doodad == null || !Sells(FunctionsOf(doodad), itemId, NpcManager.Instance.PackSells)))
             {
-                if (doodad != null && CoinOffer(FunctionsOf(doodad), itemId) is { } offer)
-                {
-                    coinOffers.Add(offer);
-                    continue;
-                }
-
                 Logger.Warn($"{Connection.ActiveChar.Name} asked for item {itemId} at object {doodad?.TemplateId ?? 0} with shop type {unkId}, which does not sell it");
                 continue;
             }
@@ -170,9 +158,6 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
             Connection.ActiveChar.SendErrorMessage(ErrorMessageType.NotEnoughLivingPoint);
             return;
         }
-
-        foreach (var offer in coinOffers)
-            offer.Use(Connection.ActiveChar, doodad, 0);
 
         var tasks = new List<ItemTask>();
         foreach (var (itemId, grade, count) in itemsBuy)
@@ -281,7 +266,7 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
     /// <param name="functions"></param>
     /// <param name="itemId"></param>
     /// <param name="isInPack">Looks an item up in a list of goods</param>
-    /// <returns>False as well for an item that costs coins, which the object hands out itself</returns>
+    /// <returns>False as well for an item that costs coins, which has a packet of its own</returns>
     internal static bool Sells(IEnumerable<DoodadFuncTemplate> functions, uint itemId, Func<uint, uint, bool> isInPack)
     {
         return functions.Any(function => function switch
@@ -290,20 +275,6 @@ public class CSBuyItemsPacket() : GamePacket(CSOffsets.CSBuyItemsPacket, 5)
             DoodadFuncStoreUi store => isInPack(store.MerchantPackId, itemId),
             _ => false
         });
-    }
-
-    /// <summary>
-    /// The offer of an object that is paid with coins such as Gilda Stars
-    /// </summary>
-    /// <param name="functions"></param>
-    /// <param name="itemId">0 for the only offer the object has</param>
-    /// <returns>Null when there is none, or several and no item was named</returns>
-    internal static DoodadFuncPurchase CoinOffer(IEnumerable<DoodadFuncTemplate> functions, uint itemId)
-    {
-        var offers = functions.OfType<DoodadFuncPurchase>()
-            .Where(purchase => purchase.CoinItemId != 0 && purchase.CoinCount > 0 && (itemId == 0 || purchase.ItemId == itemId))
-            .ToList();
-        return itemId != 0 || offers.Count == 1 ? offers.FirstOrDefault() : null;
     }
 
     /// <summary>

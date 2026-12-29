@@ -6,6 +6,7 @@ using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Char;
 
 namespace AAEmu.Game.Core.Packets.C2G;
@@ -25,7 +26,7 @@ public class CSAesXorKeyPacket : GamePacket
         var encXor = stream.ReadBytes(128);
         EncryptionManager.Instance.StoreClientKeys(encAes, encXor, Connection.AccountId, Connection.Id);
 
-        Connection.SendPacket(new SCGetSlotCountPacket(0));
+        Connection.SendPacket(new SCGetSlotCountPacket(AppConfiguration.Instance.Account.ExtraCharacterSlots));
         Connection.SendPacket(new SCAccountInfoPacket(Connection.Payment));
         Connection.SendPacket(new SCAccountAttendancePacket(AttendanceManager.Instance.LoadMonth(Connection.AccountId, DateTime.UtcNow)));
         Connection.LoadAccount();

@@ -253,6 +253,9 @@ public class BotBrain(Bot bot)
     /// <summary>What looks after the bot's bag, for orders from a party leader</summary>
     public BotOutfitter Outfitter => _outfitter;
 
+    /// <summary>What the bot does at the auction house</summary>
+    public BotTrader Trader => _trader;
+
     /// <summary>What makes things at workbenches, the trader asks it what to buy and what to sell</summary>
     public BotCrafter Crafter => _crafter;
 
@@ -502,6 +505,9 @@ public class BotBrain(Bot bot)
 
     /// <summary>The game is given this long to be answered by whatever teleported the bot</summary>
     private static readonly TimeSpan s_arrivalWait = TimeSpan.FromSeconds(4);
+
+    /// <summary>Nothing is loaded between two rounds of an arena, a client answers at once there</summary>
+    private static readonly TimeSpan s_roundWait = TimeSpan.FromSeconds(0.5);
     private DateTime _arrivalPendingSince;
 
     /// <summary>
@@ -522,7 +528,7 @@ public class BotBrain(Bot bot)
             return;
         }
 
-        if (now - _arrivalPendingSince < s_arrivalWait)
+        if (now - _arrivalPendingSince < (bot.Arena.InGame ? s_roundWait : s_arrivalWait))
             return;
 
         _arrivalPendingSince = default;

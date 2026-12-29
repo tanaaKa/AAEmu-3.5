@@ -28,10 +28,14 @@ public class BotOutfitter(Bot bot)
     /// <summary>Most items thrown out in one go, so a mistake in the rules cannot empty a bag at once</summary>
     private const int MaxDestroyedPerPass = 10;
 
+    /// <summary>Added to the value of goods the auction house is short of, so that everything else goes first</summary>
+    private const long WantedAtAuction = 1_000_000_000_000;
+
     /// <summary>At most this many item stacks are sold to a merchant in one go</summary>
     private const int MaxSoldPerPass = 15;
 
     private DateTime _nextCheck;
+    private readonly BotBoxes _boxes = new(bot);
 
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
@@ -278,6 +282,7 @@ public class BotOutfitter(Bot bot)
                 SellJunk(character);
             if (Config.CleanBags)
                 CleanBag(character);
+            _boxes.Update(character, now);
         }
         catch (Exception e)
         {
@@ -469,13 +474,14 @@ public class BotOutfitter(Bot bot)
     {
         var questItems = QuestItems(character);
         var reserved = BotCrafter.ReservedBy(character);
+        var trader = BotManager.Instance.GetBot(character.Name)?.Brain.Trader;
         var candidates = new List<(ulong ItemId, long Value)>();
         foreach (var item in items)
         {
             if (reserved != null && reserved.Contains(item.TemplateId))
                 continue;
             if (IsJunk(item.Template, questItems.Contains(item.TemplateId)))
-                candidates.Add((item.Id, (long)item.Template.Refund * item.Count));
+                candidates.Add((item.Id, (long)item.Template.Refund * item.Count + (trader?.IsMeantForAuction(item) == true ? WantedAtAuction : 0)));
         }
 
         return candidates;

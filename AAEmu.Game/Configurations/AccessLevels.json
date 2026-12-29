@@ -31,9 +31,11 @@
         
         // Admin
         "addbuff": 100,
+        "addcredits": 100,
         "addgold": 100,
         "additem": 100,
         "addlabor": 100,
+        "addloyalty": 100,
         "addportal": 100,
         "addxp": 100,
         "around": 100,

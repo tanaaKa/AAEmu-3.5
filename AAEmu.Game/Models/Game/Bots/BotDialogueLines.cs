@@ -53,7 +53,23 @@ public static class BotDialogueLines
         new("A i am going to be early to something for once", "B to what", "A not sure, i forgot", "C and there it is"),
         new("A was there always a tree there in {zone}", "B yes", "A i just ran into it", "C the tree says it was there first"),
         new("A level {level} and still scared of <critter1>s", "B everyone has something", "C mine is deep water", "B mine is mail", "A mail??", "B you never know what is in it"),
-        new("A anyone here actually sleeping enough", "B no", "C <no>", "A ok good, just checking")
+        new("A anyone here actually sleeping enough", "B no", "C <no>", "A ok good, just checking"),
+        new("A who wants to hear a bad joke", "B no", "C yes", "A my repair bill", "B i said no"),
+        new("A i am building a list of people who owe me money", "B how long is it", "A just you {b}", "C <laugh>"),
+        new("A what would you do with a thousand gold", "B a bigger boat", "C <many> farms", "A pay my debts and be broke again"),
+        new("A did anyone see where i parked my <mount1>", "B what color", "A brown", "C they are all brown", "A then i take any"),
+        new("A i tried cooking <when>", "B in the game or for real", "A both went the same way", "C burned?", "A legendary burned"),
+        new("A {b} you said <while> ago you would be right back", "B and here i am", "C a man of his word", "A its {day}"),
+        new("A two truths and a lie. i own a boat, i like {zone}, i never died", "B the last one", "C the last one", "A that was fast"),
+        new("A what is your lucky item", "B a <gear1>, never take it off", "C mine is a rock", "A does it work", "C still alive, so yes"),
+        new("A what do we do if the <critter1>s unite", "B join them", "C they have already", "A we are not ready"),
+        new("A i have <many> tabs open about <job1>", "B and what did you learn", "A that i have <many> tabs open", "C expert"),
+        new("A petition for a chair at every quest giver", "B signed", "C signed twice", "A thats fraud {c}", "C my legs signed the second one"),
+        new("A how do you all relax after a long day", "B <job>", "C fighting {mob}", "A so more work", "B different work"),
+        new("A new challenge, a whole day without <drink1>", "B why would you do that", "C day over, i lost", "A it started a minute ago"),
+        new("A my <relative1> says this game is for nerds", "B and", "A they asked for the download link", "C one of us"),
+        new("A which one of you taught the {mob} to run in packs", "B it was peer pressure", "C {b} looks guilty", "B i want my lawyer"),
+        new("A roses are red, my bags are full", "B the vendor is far", "C and my <mount1> is asleep", "A thats beautiful {c}")
     ];
 
     /// <summary>Shouted in a zone</summary>
@@ -78,7 +94,13 @@ public static class BotDialogueLines
         new("A there is a <critter1> staring at me", "B stare back", "A it did not blink", "B then you lost"),
         new("A nice farm by the road, whoever owns it", "B <thanks>, took me <while>", "A love the fence", "C the scarecrow is creepy though", "B thats the point"),
         new("A was there an earthquake or was that a wagon", "B wagon", "C my wagon, sorry", "A slow down {c}"),
-        new("A is the shop here any good", "B they sell arrows and regret", "C and they buy <goods>", "A regret it is")
+        new("A is the shop here any good", "B they sell arrows and regret", "C and they buy <goods>", "A regret it is"),
+        new("A can somebody look behind me", "B there is a {mob}", "A is it big", "B run"),
+        new("A whoever plays the drum in {zone}, more please", "B thats a <critter1> in a barrel", "A then more <critter1>"),
+        new("A i am stuck between two rocks", "B how", "A confidence", "C take a picture first, then we help"),
+        new("A shortcut through the <critter1>s, who is with me", "B no", "C no", "A see you on the other side", "B he is not coming back"),
+        new("A is this the line for the {mob}", "B yes, i am first", "C second", "A do we take numbers now"),
+        new("A who dropped <many> <goods1> on the road", "B breadcrumbs, so i find my way back", "C i picked them up", "B oh no")
     ];
 
     /// <summary>Trade chat. The first voice has something in its bags.</summary>
@@ -107,7 +129,11 @@ public static class BotDialogueLines
         new("A stop undercutting the <goods1>, we all lose", "B no", "C also no", "A i tried"),
         new("A wts {item}, bundle deal", "B whats in the bundle", "A {item} and my respect", "B how much without the respect", "A {less}", "B sold"),
         new("A i pay {price} for a {item}", "B i have one, meet me at <place>", "A two minutes", "B its yours"),
-        new("A whats selling well at the moment", "B <goods1>", "C dont tell everyone {b}", "B too late")
+        new("A whats selling well at the moment", "B <goods1>", "C dont tell everyone {b}", "B too late"),
+        new("A wts {item}, slightly used", "B how slightly", "A i looked at it once", "B {less}", "A sold"),
+        new("A how do i know if {price} is fair for {item}", "B if you feel bad its fair", "C ask twice, pay once", "A <thanks>, i feel bad"),
+        new("A wtb <goods1>, no jokes this time please", "B i have a stack, no jokes", "A really", "B really, its in the mail", "C proud of you {b}"),
+        new("A everything is <very> expensive today", "B its {day}", "A what does that have to do with it", "B nothing, but i sound smart")
     ];
 
     /// <summary>The channel for finding a group</summary>
@@ -126,7 +152,10 @@ public static class BotDialogueLines
         new("A who wants to go and hit a big thing", "B how big", "A very", "C im in", "B not without a healer", "C i bring bandages", "A that settles it"),
         new("A our healer went to bed", "B smart move", "A so we need a new one", "C what does it pay", "A gratitude", "C ok but only for an hour"),
         new("A group for {zone} is done, thanks all", "B was fun", "C same time tomorrow?", "A sure"),
-        new("A lfm but only patient people", "B define patient", "A you just passed, inv")
+        new("A lfm but only patient people", "B define patient", "A you just passed, inv"),
+        new("A lfm, must laugh at my jokes", "B what level of funny", "A low", "B inv, i lower my standards"),
+        new("A lfg {class} {level}, i brought <food>", "B you had me at <food>", "A inv", "B sent"),
+        new("A one more for {zone} and we go", "B is it the kind of group that wipes", "A only twice", "C im in, i like those numbers", "A full, off we go")
     ];
 
     /// <summary>Party and raid chat while nothing happens</summary>
@@ -148,7 +177,11 @@ public static class BotDialogueLines
         new("A repair before the next one?", "B good idea", "C mine is nearly gone"),
         new("A i have to go in a bit", "B aw", "A one more. ok two more"),
         new("A {b} watch your feet next time", "B i was watching the big one", "A so was i, from the ground"),
-        new("A anyone want <goods1>? got too much", "B send it", "A next time we trade")
+        new("A anyone want <goods1>? got too much", "B send it", "A next time we trade"),
+        new("A who is the leader here", "B you", "A oh no"),
+        new("A if i fall, tell my <mount1> i love it", "B it knows", "C can i have it", "A no"),
+        new("A left or right", "B left", "C right", "A straight then"),
+        new("A drinking game, one sip per <critter1>", "B i would be asleep in <while>", "A <drink1> then")
     ];
 
     /// <summary>Guild chat</summary>
@@ -204,7 +237,12 @@ public static class BotDialogueLines
         new("A is there anything to drink around here", "B the sea", "A anything else"),
         new("A one of us should keep watch", "B you do it", "A ok", "A im bored"),
         new("A is it far to <place>", "B depends on the <mount1>", "A i have none", "B then its far"),
-        new("A look at {npc}, always working", "B unlike us", "A we are on a break", "B since when", "A since <when>")
+        new("A look at {npc}, always working", "B unlike us", "A we are on a break", "B since when", "A since <when>"),
+        new("A hold my <gear1>", "B what are you going to do", "A nothing, my hands are full"),
+        new("A is there something on my <gear1>", "B yes", "A what", "B stats. bad ones"),
+        new("A do you think {npc} likes us", "B {npc} tolerates us", "A i take it"),
+        new("A lets just sit here for a bit", "B in the middle of {zone}?", "A best seats in the house"),
+        new("A how much would you pay for {npc}s job", "B what is the job", "A standing", "B i do that for free")
     ];
 
     /// <summary>Said by one bot about what is around it</summary>
@@ -214,7 +252,9 @@ public static class BotDialogueLines
         "{npc} knows something", "hm, {npc} looks <feeling>", "should i talk to {npc}? i should", "the {hour} air is nice here", "too many hills in {zone}", "so this is {zone}",
         "last {hour} there were more people here", "i could build a farm right here", "nice spot, bad neighbors", "that {mob} is looking at me", "did that {mob} just wink",
         "smells like <critter> here", "something moved <direction>", "careful with those {mob}", "{npc} sells nothing i need and i want all of it",
-        "one of these days i will ask {npc} for a raise", "good {hour} for <job>", "is that <critter> new", "i swear {npc} stood somewhere else <when>", "somebody should paint this"
+        "one of these days i will ask {npc} for a raise", "good {hour} for <job>", "is that <critter> new", "i swear {npc} stood somewhere else <when>", "somebody should paint this",
+        "{npc} gave me a look just now", "a {hour} like this is worth more than loot", "i think {npc} is following me with the eyes", "{zone} by {hour}, not bad",
+        "if {npc} can stand all day so can i", "listen. nothing. i love this {hour}", "who waters all this", "wonder where that path goes. <direction>, i guess"
     ];
 
     /// <summary>Said in trade chat by a bot that just put something on the auction house</summary>

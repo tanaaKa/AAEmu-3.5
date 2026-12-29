@@ -90,7 +90,11 @@ public static class BotPersonaLines
             new("another evening, another <many> repairs", "stop standing in things", "that is what gold is for", "same", "cheaper than therapy"),
             new("why does everyone want to be a hero. someone has to grow the potatoes", "thank you for your service", "potatoes do pay", "i can do both", "the hero of potatoes"),
             new("i have died on every hill in {zone}. literally", "favorite one?", "same, i have a map of it", "that takes dedication", "the one by the river is nice"),
-            new("kids today and their gliders", "you own <many> gliders", "jealous", "walking builds character", "have you tried it")
+            new("kids today and their gliders", "you own <many> gliders", "jealous", "walking builds character", "have you tried it"),
+            new("we used to share one <gear1> between <many> people", "and you liked it", "who got it on weekends", "explains the smell", "those were the days, i guess"),
+            new("every new face in {zone} asks me the same three questions", "where is the vendor", "what are the other two", "and you answer them?", "be nice, you were new once"),
+            new("i keep my first <gear1> in the warehouse", "aww", "does it still have the hole", "sell it already", "mine is there too"),
+            new("nobody taps the map twice anymore", "what does that do", "nothing, i tried", "i tap it when im nervous", "is this a riddle")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -115,7 +119,11 @@ public static class BotPersonaLines
             new("i went the wrong way and now im in {zone}", "everybody ends up there", "make the best of it", "wrong way to where", "there are worse places"),
             new("i did my first dungeon and i have no idea what happened", "that is the correct experience", "did you win", "it makes sense the third time", "just follow the healer"),
             new("is the big one with the name dangerous", "if it has a name, yes", "try it and tell us", "bring friends", "only once"),
-            new("ok i have a <thing> now. what do i do with it", "show it off", "you will find out by accident", "put it on a hotkey", "congratulations on your <thing>")
+            new("ok i have a <thing> now. what do i do with it", "show it off", "you will find out by accident", "put it on a hotkey", "congratulations on your <thing>"),
+            new("why does everybody jump all the time", "it is a way of life", "nobody knows", "you will start soon", "good for the knees"),
+            new("is there a wrong way to hold a <gear1>", "yes, yours", "if it hurts, turn it around", "never thought about it", "ask the vendor"),
+            new("somebody gave me <goods1> and ran away. what do i do", "say thanks to the wind", "you have a friend now", "plant it, eat it or sell it", "that is how it starts"),
+            new("how do you all type and fight at the same time", "we die a lot", "practice", "i dont, i am dead right now", "one hand each")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -140,7 +148,11 @@ public static class BotPersonaLines
             new("i did the math on trade packs", "and?", "nobody asked for math", "and it was bad news?", "show your work", "did you count the walking"),
             new("bought a <gear> for cheap, sold it for less", "business genius", "the market is a harsh teacher", "you paid for the lesson", "teach me your ways"),
             new("always repair before you travel. free advice", "free? from you?", "what is the catch", "learned that <when>", "add it to my tab"),
-            new("one day i will buy {zone}", "all of it?", "i will rent it from you", "with what money", "please fix the roads first")
+            new("one day i will buy {zone}", "all of it?", "i will rent it from you", "with what money", "please fix the roads first"),
+            new("<goods1> today, gold tomorrow", "or more <goods1> tomorrow", "how much are you sitting on", "poetry", "i buy that. not literally"),
+            new("somebody bought all the <goods1> in one go", "it wasnt me", "that is somebody with a plan", "or a big mistake", "quick, list yours"),
+            new("i sold {item} and now i miss it", "buy it back for double", "they grow up so fast", "circle of trade", "it is in a better bag now"),
+            new("a good day is when the bags are empty and the purse is not", "and a bad day", "mine is the other way round", "words to live by", "put that on a sign")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -164,7 +176,11 @@ public static class BotPersonaLines
             new("My blade has a name. It is a long story.", "please tell it", "is it something silly", "All good blades do.", "mine is called ouch"),
             new("I met a merchant who swore he had never seen the sun.", "that is just a crafter", "Did you buy something?", "A strange tale.", "i know him, he lives at the workbench"),
             new("The crops whisper at night. I have heard them.", "thats the scarecrow", "And what do they want?", "water probably", "Do not answer them."),
-            new("Honor to those who hold the line in {zone}.", "o7", "Honor to them.", "And a warm meal afterwards.", "i held it for <while>, then i had dinner")
+            new("Honor to those who hold the line in {zone}.", "o7", "Honor to them.", "And a warm meal afterwards.", "i held it for <while>, then i had dinner"),
+            new("I dreamt of {zone} covered in snow.", "I dreamt of soup.", "An omen, surely.", "was i in it", "Dreams do not lie, they exaggerate."),
+            new("A raven sat on my window this morning and would not leave.", "it wants rent", "What news did it bring?", "Feed it. Always feed them.", "are you sure it was not a chicken"),
+            new("The {mob} were men once, or so the tale goes.", "that makes it worse", "Then may they find peace.", "explains their manners", "Who tells such tales?"),
+            new("I carry a letter I have never opened.", "open it", "Some letters should stay closed.", "is it a bill", "From whom, friend?")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -190,7 +206,11 @@ public static class BotPersonaLines
             new("rate my day: fell off a cliff, landed in a boat, boat was not mine", "10/10", "whose boat", "that is a good day", "that explains my boat"),
             new("if my <mount1> could talk it would ask for a raise", "mine would ask for a new owner", "what do you pay it", "mine would just scream", "hay raise"),
             new("why did the <critter1> cross the road", "to hit me in the back", "the road was in its path", "it pulled extra ones on the way", "why", "to undercut me by one copper"),
-            new("i have a plan and it is a terrible one", "im listening", "those are the best ones", "does it involve <critter>s", "count me in", "last time we lost the boat")
+            new("i have a plan and it is a terrible one", "im listening", "those are the best ones", "does it involve <critter>s", "count me in", "last time we lost the boat"),
+            new("i put a <gear1> on a <critter1> and now it outranks me", "salute it", "promote it", "does it take orders", "what is its build"),
+            new("breaking news: local {mob} tired of being farmed", "more at eleven", "who gave them a union", "statement from the farmers?", "finally somebody said it"),
+            new("i have a black belt in falling", "who is your teacher", "gravity. great guy", "show us", "from what height"),
+            new("doctor said i need more iron so i mined some", "that is not how", "chew carefully", "what about the vitamins", "he meant ingots")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -215,7 +235,11 @@ public static class BotPersonaLines
             new("honor is nice but have you tried winning", "both", "one leads to the other", "ask me when i win one", "honor buys gear. so, winning"),
             new("somebody in {zone} thinks he can fight", "was it you", "go show him", "name?", "leave him alone, he is level {level}"),
             new("the trick is to hit them first and last", "and in between?", "genius", "write a book", "works on <critter>s at least"),
-            new("i dont lose. i learn. i learned <many> things <when>", "<laugh>", "a great student", "must be very wise by now", "same teacher here")
+            new("i dont lose. i learn. i learned <many> things <when>", "<laugh>", "a great student", "must be very wise by now", "same teacher here"),
+            new("whoever hit me from behind in {zone}, turn around next time", "that was the plan", "did you win", "he is still running", "honorable of you to ask"),
+            new("<many> wins, one loss, and all you hear about is the loss", "tell us about the loss", "who was it", "i want to meet that person", "one that we know of"),
+            new("what matters more, gear or hands", "hands", "gear, then hands", "friends", "whichever one i am missing"),
+            new("sparring near {zone} later, no hard feelings after", "i have hard feelings before", "count me in", "who brings the bandages", "do we bet")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -240,7 +264,11 @@ public static class BotPersonaLines
             new("congratulations to everyone who leveled <when>", "thanks!", "gz all", "still waiting for mine", "that is sweet"),
             new("how is everybody doing tonight", "<feeling>", "good, you?", "a bit <feeling> but fine", "better now that work is over", "hungry"),
             new("got some spare time, does anyone need a hand", "can you do my laundry", "need a hand with everything", "all good here but thanks", "you are one of the good ones"),
-            new("quests get easier when you read what they want", "revolutionary", "i will try that some day", "who told you", "true, sadly")
+            new("quests get easier when you read what they want", "revolutionary", "i will try that some day", "who told you", "true, sadly"),
+            new("if you see somebody sitting alone, say hi", "hi", "i was just resting but thank you", "that is how i met my guild", "will do"),
+            new("left <food> by the road in {zone} for whoever needs it", "i needed it", "you are too good for this world", "the <critter>s thank you", "road snacks, nice"),
+            new("what is something good that happened to you <when>", "i found <many> silver in an old bag", "nobody killed me", "i slept", "this question"),
+            new("slow is fine, just keep going", "needed that", "tell my <mount>", "ok coach", "slow i can do")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {
@@ -262,7 +290,11 @@ public static class BotPersonaLines
             new("rain would be nice", "no", "yes", "my crops agree", "bring a hat"),
             new("almost {level}", "gl", "close", "keep going", "gz in advance"),
             new("good music here", "there is music?", "it really is", "turning it on now", "the harbor one is better"),
-            new("long day", "same", "very", "rest", "tomorrow is longer")
+            new("long day", "same", "very", "rest", "tomorrow is longer"),
+            new("tea time", "enjoy", "what kind", "same", "pour me one"),
+            new("lost my hat", "found?", "which one", "sad", "buy another"),
+            new("birds are loud today", "those are {mob}", "let them", "better than people", "mhm"),
+            new("back", "wb", "from where", "hi", "didnt notice, sorry")
         ],
         new Dictionary<BotReaction, IReadOnlyList<string>>
         {

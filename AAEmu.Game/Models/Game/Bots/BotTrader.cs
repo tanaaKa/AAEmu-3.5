@@ -16,7 +16,7 @@ namespace AAEmu.Game.Models.Game.Bots;
 /// a lot, and it empties its mailbox, which is where the auction house sends items and money.
 /// The server does not ask for an auctioneer NPC to be near, so a bot trades from wherever it is.
 /// </summary>
-public class BotTrader(Bot bot)
+public partial class BotTrader(Bot bot)
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
@@ -29,8 +29,6 @@ public class BotTrader(Bot bot)
     private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan s_mailInterval = TimeSpan.FromMinutes(5);
 
-    private static volatile Dictionary<uint, long> s_market = [];
-    private static long s_marketAt;
     private static int s_listed;
     private static int s_bought;
     private static int s_bids;
@@ -44,33 +42,12 @@ public class BotTrader(Bot bot)
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
     /// <summary>For the bot list: what bots did at the auction house since the server started</summary>
-    public static string Diagnostics => $"{s_listed} lots put up, {s_bought} bought, {s_bids} bids, {s_mails} mails emptied";
+    public static string Diagnostics => $"{s_listed} lots put up ({s_stocked} of them made for sale), {s_bought} bought, {s_bids} bids, {s_mails} mails emptied. {BotMarket.Diagnostics}";
 
     /// <summary>
     /// What one piece of each thing costs at the auction house right now, by the lowest buyout. Looked up once a minute.
     /// </summary>
-    public static Dictionary<uint, long> MarketPrices()
-    {
-        var ticks = DateTime.UtcNow.Ticks;
-        var last = Interlocked.Read(ref s_marketAt);
-        if (ticks - last < TimeSpan.TicksPerMinute || Interlocked.CompareExchange(ref s_marketAt, ticks, last) != last)
-            return s_market;
-
-        var prices = new Dictionary<uint, long>();
-        foreach (var lot in AuctionManager.Instance.AuctionLots.Values)
-        {
-            var template = lot.Item?.Template;
-            if (template == null || lot.DirectMoney <= 0)
-                continue;
-
-            var unit = Math.Max(1L, lot.DirectMoney / Math.Max(1, lot.Item.Count));
-            if (!prices.TryGetValue(template.Id, out var known) || unit < known)
-                prices[template.Id] = unit;
-        }
-
-        s_market = prices;
-        return prices;
-    }
+    public static Dictionary<uint, long> MarketPrices() => BotMarket.Offers().Prices;
 
     public void Reset()
     {
@@ -195,15 +172,9 @@ public class BotTrader(Bot bot)
                 return;
             _nextTradeAt = NextTradeTime(now);
 
-            // Selling first when the bag is filling up, otherwise a coin toss
-            var sell = character.Inventory.Bag.FreeSlotCount < Config.BagMinFreeSlots * 2 || Random.Shared.Next(2) == 0;
-            if (sell ? !Sell(character) : !Buy(character))
-            {
-                if (sell)
-                    Buy(character);
-                else
-                    Sell(character);
-            }
+            // Buying comes first, as the money for goods to sell is spent on what the bot does not need
+            Buy(character);
+            Sell(character);
         }
         catch (Exception e)
         {
@@ -218,86 +189,25 @@ public class BotTrader(Bot bot)
         return now + TimeSpan.FromSeconds(Random.Shared.Next(low * 60, high * 60 + 1));
     }
 
-    private bool Sell(Character character)
-    {
-        var lots = AuctionManager.Instance.AuctionLots.Values;
-        var ownLots = 0;
-        var botLots = 0;
-        foreach (var lot in lots)
-        {
-            if (lot.ClientId == character.Id)
-                ownLots++;
-            if (BotManager.IsBotAccount(NameManager.Instance.GetCharacterAccount(lot.ClientId)))
-                botLots++;
-        }
-
-        if (ownLots >= Config.AuctionMaxLotsPerBot || botLots >= Config.AuctionMaxBotLots)
-            return false;
-
-        // What is kept for a recipe stays in the bag, and what the bot made to sell goes up first
-        var crafter = bot.Brain.Crafter;
-        var questItems = BotOutfitter.QuestItems(character);
-        var candidates = character.Inventory.Bag.Items
-            .Where(item => CanSell(item.Template, item.HasFlag(ItemFlag.SoulBound), questItems.Contains(item.TemplateId))
-                           && !crafter.Reserved.Contains(item.TemplateId))
-            .ToList();
-        if (candidates.Count == 0)
-            return false;
-
-        var random = Random.Shared;
-        var crafted = candidates.Where(item => crafter.ForSale.Contains(item.TemplateId)).ToList();
-        var chosen = crafted.Count > 0 ? crafted[random.Next(crafted.Count)] : candidates[random.Next(candidates.Count)];
-        var template = chosen.Template;
-        var unitValue = FairValue(template.Refund, template.Price);
-        if (crafted.Count > 0 && MarketPrices().TryGetValue(template.Id, out var marketPrice))
-            unitValue = Math.Max(unitValue, marketPrice);
-        var (start, buyout) = AskingPrice(unitValue, chosen.Count, random);
-        var duration = (AuctionDuration)random.Next(0, 4);
-
-        // The listing fee is a percentage of the buyout, a bot that cannot pay it keeps the item
-        var fee = buyout * 0.01 * ((int)duration + 1);
-        if (character.Money < fee + 1)
-            return false;
-
-        var itemId = chosen.Id;
-        // Field order of CSAuctionPostPacket
-        bot.Send<CSAuctionPostPacket>(stream =>
-        {
-            stream.WriteBc(0); // auctioneer
-            stream.WriteBc(0);
-            stream.Write(itemId);
-            stream.Write(start);
-            stream.Write(buyout);
-            stream.Write((byte)duration);
-        });
-
-        if (!AuctionManager.Instance.AuctionLots.Values.Any(lot => lot.Item?.Id == itemId))
-            return false;
-
-        Interlocked.Increment(ref s_listed);
-        var name = LocalizationManager.Instance.Get("items", "name", template.Id, template.Name);
-        Logger.Info($"Bot {bot.Name} put {chosen.Count} x {name} ({template.Id}) on the auction house, buyout {buyout}, start {start}");
-
-        if (Config.Chatter && !string.IsNullOrWhiteSpace(name) && random.Next(100) < Config.AuctionAdvertPercent)
-        {
-            var slots = new Dictionary<string, string> { ["item"] = name, ["price"] = BotChatLines.FormatPrice(buyout), ["day"] = BotChatLines.DayName(DateTime.Now) };
-            bot.Social.Chatter.Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(random.Next(5, 30)), ChatType.Trade, null, BotChatLines.Pick(BotDialogueLines.Adverts, slots, random));
-        }
-
-        return true;
-    }
-
     private bool Buy(Character character)
     {
         var random = Random.Shared;
         var now = DateTime.UtcNow;
         if (character.Money <= 0)
             return false;
-        if (BuyGoal(character, now) || BuyGear(character, now))
-            return true;
-        if (BuyMaterials(character, now))
-            return true;
 
+        var isServed = BuyGoal(character, now) || BuyGear(character, now);
+        isServed |= BuyMaterials(character, now);
+        for (var i = 0; i < Config.AuctionBuysPerTurn && BuyOnWhim(character, now, random); i++)
+            isServed = true;
+        return isServed;
+    }
+
+    /// <summary>
+    /// Buys or bids on something the bot has no need for, players' lots first
+    /// </summary>
+    private bool BuyOnWhim(Character character, DateTime now, Random random)
+    {
         // Savings are not for things the bot does not need
         var money = Config.Budget
             ? BotPopulationRules.ForWhims(character.Money, bot.Brain.Savings.Reserve(character))
@@ -305,10 +215,18 @@ public class BotTrader(Bot bot)
         if (money <= 0)
             return false;
 
+        // Nobody buys what it carries or sells itself
+        var known = character.Inventory.Bag.Items.Where(item => item != null).Select(item => item.TemplateId).ToHashSet();
+        foreach (var lot in AuctionManager.Instance.AuctionLots.Values)
+        {
+            if (lot.Item != null && (lot.ClientId == character.Id || lot.BidderId == character.Id))
+                known.Add(lot.Item.TemplateId);
+        }
+
         // Players' lots are looked at before those of other bots, a sale is what a player hopes for
         var lots = AuctionManager.Instance.AuctionLots.Values
             .Where(lot => lot.ClientId != character.Id && lot.BidderId != character.Id && lot.Item?.Template != null
-                          && lot.EndTime > now.AddMinutes(1))
+                          && lot.EndTime > now.AddMinutes(1) && !known.Contains(lot.Item.TemplateId) && BotMarket.IsUpForBots(lot, false, now))
             .Select(lot => (Lot: lot, FromBot: BotManager.IsBotAccount(NameManager.Instance.GetCharacterAccount(lot.ClientId))))
             .Where(entry => Config.AuctionBuyFromBots || !entry.FromBot)
             .OrderBy(entry => entry.FromBot)
@@ -319,11 +237,12 @@ public class BotTrader(Bot bot)
         foreach (var (lot, _) in lots)
         {
             var template = lot.Item.Template;
-            var fair = FairValue(template.Refund, template.Price) * Math.Max(1, lot.Item.Count);
+            var fair = BotMarket.Worth(template) * Math.Max(1, lot.Item.Count);
 
             if (lot.DirectMoney > 0 && random.NextDouble() < BuyChance(lot.DirectMoney, fair, money))
             {
-                Bid(character, lot, lot.DirectMoney);
+                BuyOut(character, lot);
+                _forOwnUse.Add(template.Id);
                 Interlocked.Increment(ref s_bought);
                 Logger.Info($"Bot {bot.Name} bought lot {lot.Id} ({lot.Item.Count} x item {template.Id}) from {lot.ClientName} for {lot.DirectMoney}");
                 return true;
@@ -334,6 +253,7 @@ public class BotTrader(Bot bot)
             if ((lot.DirectMoney == 0 || bid < lot.DirectMoney) && random.NextDouble() < BuyChance(bid, fair, money) * 0.5)
             {
                 Bid(character, lot, bid);
+                _forOwnUse.Add(template.Id);
                 Interlocked.Increment(ref s_bids);
                 Logger.Info($"Bot {bot.Name} bid {bid} on lot {lot.Id} ({lot.Item.Count} x item {template.Id}) of {lot.ClientName}");
                 return true;
@@ -351,7 +271,7 @@ public class BotTrader(Bot bot)
         if (bot.Brain.Savings.FindLot(character, now) is not { } lot)
             return false;
 
-        Bid(character, lot, lot.DirectMoney);
+        BuyOut(character, lot);
         Interlocked.Increment(ref s_bought);
         bot.Brain.Savings.Ordered(character, now);
         Logger.Info($"Bot {bot.Name} bought what it saved for at the auction house, lot {lot.Id} (item {lot.Item.Template.Id}) from {lot.ClientName} for {lot.DirectMoney}");
@@ -376,10 +296,10 @@ public class BotTrader(Bot bot)
                 continue;
 
             // Nobody pays many times what a thing is worth, however much it is wanted
-            var fair = FairValue(template.Refund, template.Price) * Math.Max(1, lot.Item.Count);
+            var fair = BotMarket.Worth(template) * Math.Max(1, lot.Item.Count);
             if (fair > 0 && lot.DirectMoney > fair * 4)
                 continue;
-            if (!BotOutfitter.WantsGear(character, template, lot.Item.Grade))
+            if (!BotOutfitter.WantsGear(character, template, lot.Item.Grade) || !BotMarket.IsUpForBots(lot, true, now))
                 continue;
             if (!Config.AuctionBuyFromBots && BotManager.IsBotAccount(NameManager.Instance.GetCharacterAccount(lot.ClientId)))
                 continue;
@@ -394,7 +314,7 @@ public class BotTrader(Bot bot)
 
         // The piece comes by mail, so the bot does not buy a second one in the meantime
         _nextGearBuyAt = now + TimeSpan.FromMinutes(30);
-        Bid(character, best, best.DirectMoney);
+        BuyOut(character, best);
         Interlocked.Increment(ref s_bought);
         BotPopulationRules.CountGearFromAuction();
         bot.Social.Chatter.Note(character, BotStory.GearBought, what: LocalizationManager.Instance.Get("items", "name", best.Item.Template.Id, best.Item.Template.Name), price: best.DirectMoney);
@@ -407,13 +327,32 @@ public class BotTrader(Bot bot)
     /// </summary>
     private bool BuyMaterials(Character character, DateTime now)
     {
-        var crafter = bot.Brain.Crafter;
-        if (!Config.CraftBuyMaterials || crafter.Wanted.Count == 0)
+        if (FindMaterial(bot, character, now) is not { } best)
             return false;
 
-        var budget = Config.Budget
-            ? BotPopulationRules.ForWhims(character.Money, bot.Brain.Savings.Reserve(character))
-            : character.Money;
+        var bought = Math.Max(1, best.Item.Count);
+        var templateId = best.Item.Template.Id;
+        BuyOut(character, best);
+        Interlocked.Increment(ref s_bought);
+        bot.Brain.Crafter.Bought(templateId, bought);
+        Logger.Info($"Bot {bot.Name} bought materials at the auction house, lot {best.Id} ({bought} x item {templateId}) from {best.ClientName} for {best.DirectMoney}");
+        return true;
+    }
+
+    /// <summary>What a bot spends on materials at most</summary>
+    private static long MaterialBudget(Bot bot, Character character) =>
+        Config.Budget ? BotPopulationRules.ForWhims(character.Money, bot.Brain.Savings.Reserve(character)) : character.Money;
+
+    /// <summary>
+    /// The cheapest lot of a material a bot lacks and can pay, null when there is none
+    /// </summary>
+    private static AuctionLot FindMaterial(Bot bot, Character character, DateTime now)
+    {
+        var crafter = bot.Brain.Crafter;
+        if (!Config.CraftBuyMaterials || crafter.Wanted.Count == 0)
+            return null;
+
+        var budget = MaterialBudget(bot, character);
         AuctionLot best = null;
         var bestUnit = double.MaxValue;
         foreach (var lot in AuctionManager.Instance.AuctionLots.Values)
@@ -427,7 +366,7 @@ public class BotTrader(Bot bot)
             var count = Math.Max(1, lot.Item.Count);
             if (count > need * 3)
                 continue;
-            if (!BotCraftRules.FairMaterialPrice(lot.DirectMoney, count, FairValue(template.Refund, template.Price), Config.CraftMaterialMaxMarkupPercent))
+            if (!BotCraftRules.FairMaterialPrice(lot.DirectMoney, count, BotMarket.Worth(template), Config.CraftMaterialMaxMarkupPercent))
                 continue;
             if (!Config.AuctionBuyFromBots && BotManager.IsBotAccount(NameManager.Instance.GetCharacterAccount(lot.ClientId)))
                 continue;
@@ -440,16 +379,56 @@ public class BotTrader(Bot bot)
             }
         }
 
-        if (best == null)
-            return false;
+        return best;
+    }
 
-        var bought = Math.Max(1, best.Item.Count);
-        var templateId = best.Item.Template.Id;
-        Bid(character, best, best.DirectMoney);
-        Interlocked.Increment(ref s_bought);
-        crafter.Bought(templateId, bought);
-        Logger.Info($"Bot {bot.Name} bought materials at the auction house, lot {best.Id} ({bought} x item {templateId}) from {best.ClientName} for {best.DirectMoney}");
-        return true;
+    /// <summary>
+    /// What a bot would buy on its next turn at the auction house if it was there, for a price it really pays
+    /// </summary>
+    /// <returns>Null when it needs nothing, cannot pay or finds it there already</returns>
+    public static BotWish WishOf(Bot bot, Character character, DateTime now)
+    {
+        if (!Config.Auction)
+            return null;
+
+        var crafter = bot.Brain.Crafter;
+        if (Config.CraftBuyMaterials && crafter.Wanted.Count > 0 && FindMaterial(bot, character, now) == null)
+        {
+            var (itemId, count) = crafter.Wanted.ElementAt(Random.Shared.Next(crafter.Wanted.Count));
+            var template = ItemManager.Instance.GetTemplate(itemId);
+            var price = template == null ? 0 : WishPrice(BotMarket.Worth(template), count, MaterialBudget(bot, character), Config.CraftMaterialMaxMarkupPercent);
+            if (price > 0)
+                return new BotWish(itemId, LocalizationManager.Instance.Get("items", "name", itemId, template.Name), count, price);
+        }
+
+        var savings = bot.Brain.Savings;
+        if (savings.Goal is { } goal && savings.FindLot(character, now) == null && savings.Offer(character, now) is > 0 and var offer)
+            return new BotWish(goal.ItemId, LocalizationManager.Instance.Get("items", "name", goal.ItemId, ""), 1, offer);
+        return null;
+    }
+
+    /// <summary>
+    /// What a bot offers for materials, halfway between what they are worth and the most it would pay
+    /// </summary>
+    /// <returns>0 when it cannot even pay what they are worth</returns>
+    public static long WishPrice(long fairUnitValue, int count, long budget, int maxMarkupPercent)
+    {
+        var fair = fairUnitValue * count;
+        if (fair <= 0 || budget < fair)
+            return 0;
+        return Math.Min(budget, fair * (100 + Math.Max(100, maxMarkupPercent)) / 200);
+    }
+
+    /// <summary>
+    /// Buys a lot for its full price and may say so in trade chat
+    /// </summary>
+    private void BuyOut(Character character, AuctionLot lot)
+    {
+        var template = lot.Item.Template;
+        var name = LocalizationManager.Instance.Get("items", "name", template.Id, template.Name);
+        var fromPlayer = !BotManager.IsBotAccount(NameManager.Instance.GetCharacterAccount(lot.ClientId));
+        Bid(character, lot, lot.DirectMoney);
+        bot.Social.Chatter.TellBought(character, name, lot.DirectMoney, lot.ClientName, fromPlayer);
     }
 
     /// <summary>

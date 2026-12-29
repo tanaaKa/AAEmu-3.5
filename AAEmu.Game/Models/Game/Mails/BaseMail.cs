@@ -168,7 +168,7 @@ public class BaseMail
         return escaped.ToString();
     }
 
-    protected void RenumberSlots()
+    internal void RenumberSlots()
     {
         for (var i = 0; i < Body.Attachments.Count; i++)
         {

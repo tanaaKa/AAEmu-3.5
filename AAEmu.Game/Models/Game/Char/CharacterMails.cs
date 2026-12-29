@@ -1,5 +1,4 @@
-﻿using AAEmu.Commons.Exceptions;
-using AAEmu.Game.Core.Managers;
+﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
@@ -53,11 +52,14 @@ public class CharacterMails
         {
             if (mail.Header.Status == MailStatus.Unread && !isSent)
             {
-                UnreadMailCount.UpdateReceived(mail.MailType, -1);
+                UnreadMailCount.UpdateUnread(mail.MailType, -1);
                 mail.OpenDate = DateTime.UtcNow;
                 mail.Header.Status = MailStatus.Read;
                 mail.IsDelivered = true;
             }
+            // The client shows the attachments in the order of the body, the answers to taking them name the slot
+            if (!isSent)
+                mail.RenumberSlots();
             Self.SendPacket(new SCMailBodyPacket(false, isSent, mail.Body, true, UnreadMailCount));
             Self.SendPacket(new SCMailStatusUpdatedPacket(isSent, id, mail.Header.Status, mail.MailType));
             SendUnreadMailCount();
@@ -155,7 +157,6 @@ public class CharacterMails
             {
                 Self.ChangeMoney(SlotType.Inventory, thisMail.Body.CopperCoins);
                 thisMail.Body.CopperCoins = 0;
-                thisMail.Header.Attachments -= 1;
                 tookMoney = true;
             }
 
@@ -201,13 +202,13 @@ public class CharacterMails
                             if (Self.Inventory.Bag.AddOrMoveExistingItem(ItemTaskType.Mail, itemAttachment, stackItem?.Slot ?? -1))
                             {
                                 itemSlotList.Add(itemIdAndLocation);
-                                thisMail.Header.Attachments -= 1;
                                 toRemove.Add(itemAttachment);
                             }
                             else
                             {
-                                // Should technically never fail because of previous free slot check
-                                throw new GameException("GetAttachmentFailedAddToBag");
+                                // The free space can be spread over several stacks that do not take the item as a whole
+                                Self.SendErrorMessage(ErrorMessageType.BagFull);
+                                res = false;
                             }
                         }
                         else
@@ -226,54 +227,52 @@ public class CharacterMails
                 }
 
             }
-            // Mark taken items
-
-            // Send attachments taken packets (if needed)
-            // Money
+            thisMail.Header.Attachments = thisMail.GetTotalAttachmentCount();
             if (tookMoney)
-            {
-                Self.SendPacket(new SCAttachmentTakenPacket(mailId, true, false, takeAllSelected, []));
                 thisMail.IsDirty = true;
-            }
 
-            // Items
-            if (itemSlotList.Count > 0)
-            {
-                // Self.SendPacket(new SCAttachmentTakenPacket(mailId, takeMoney, false, takeAllSelected, itemSlotList));
-                /* 
-                 * ZeromusXYZ:
-                 * Splitting this packet up to be sent one by one fixes delivery issue in cases where not everything is delivered at once,
-                 * like full bag, manual item grabbing.
-                 * It's kind of silly, but I don't have a better solution for it 
-                */
-                foreach (var iSlot in itemSlotList)
-                {
-                    var dummyItemSlotList = new List<ItemIdAndLocation>
-                    {
-                        iSlot
-                    };
-                    Self.SendPacket(new SCAttachmentTakenPacket(mailId, takeMoney, false, takeAllSelected, dummyItemSlotList));
-                    thisMail.IsDirty = true;
-                }
-            }
+            SendAttachmentsTaken(mailId, tookMoney, itemSlotList, takeAllSelected);
 
             // Mark mail as read in case we took at least one item from it
             if (thisMail.Header.Status == MailStatus.Unread && (tookMoney || itemSlotList.Count > 0))
             {
                 thisMail.Header.Status = MailStatus.Read;
-                UnreadMailCount.UpdateReceived(thisMail.MailType, -1);
+                thisMail.OpenDate = DateTime.UtcNow;
+                UnreadMailCount.UpdateUnread(thisMail.MailType, -1);
                 Self.SendPacket(new SCMailStatusUpdatedPacket(false, mailId, MailStatus.Read, thisMail.MailType));
                 SendUnreadMailCount();
                 thisMail.IsDirty = true;
             }
 
-            // TODO: Make sure attachment settings and mail info is sent back correctly 
-            // taking all attachments sometimes doesn't enable the delete button when getting attachments using "GetAllSelected"
-
             // TODO: if source player is online, update their mail info (sent tab)
+        }
+        else
+        {
+            Self.SendErrorMessage(ErrorMessageType.MailInvalid);
+            SendAttachmentsTaken(mailId, false, [], takeAllSelected);
         }
 
         return res;
+    }
+
+    /// <summary>
+    /// Tells the client what was taken, one packet for the money and one for each item.
+    /// Several items in one packet did not arrive correctly.
+    /// </summary>
+    private void SendAttachmentsTaken(long mailId, bool tookMoney, List<ItemIdAndLocation> items, bool takeAll)
+    {
+        var parts = new List<(bool Money, List<ItemIdAndLocation> Items)>();
+        if (tookMoney)
+            parts.Add((true, []));
+        foreach (var item in items)
+            parts.Add((false, [item]));
+        // After "receive all" the mailbox waits until it hears that the mail is done, even if nothing could be taken
+        if (takeAll && parts.Count == 0)
+            parts.Add((false, []));
+
+        // Only the last packet ends the wait, the client goes on to the next selected mail then
+        for (var i = 0; i < parts.Count; i++)
+            Self.SendPacket(new SCAttachmentTakenPacket(mailId, parts[i].Money, false, takeAll && i == parts.Count - 1, parts[i].Items));
     }
 
     public void DeleteMail(long id, bool isSent)
@@ -282,10 +281,11 @@ public class CharacterMails
         {
             if (mail.Header.Attachments <= 0)
             {
+                UnreadMailCount.UpdateTotal(mail.MailType, -1);
                 // ReSharper disable ConditionIsAlwaysTrueOrFalse
                 if (mail.Header.Status != MailStatus.Read)
                 {
-                    UnreadMailCount.UpdateReceived(mail.MailType, -1);
+                    UnreadMailCount.UpdateUnread(mail.MailType, -1);
                     Self.SendPacket(new SCMailDeletedPacket(isSent, id, true, UnreadMailCount));
                 }
                 else
@@ -294,6 +294,7 @@ public class CharacterMails
                 }
                 // ReSharper enable ConditionIsAlwaysTrueOrFalse
                 MailManager.Instance.DeleteMail(id);
+                SendUnreadMailCount();
             }
         }
     }

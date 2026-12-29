@@ -99,9 +99,9 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
 - **Formations** (`PartyFormation`, `PartyFormationSpacing`). Close, line, wedge, circle or spread around the leader, tanks first and healers last. A player says the word in party chat to change it.
 - **Loot manners** (`PartyLootDelaySeconds`, `PartyRollGreed`). In a player's party a bot waits before it loots, so the players pick first. It answers every loot roll, rolling against a player only for gear better than what it wears. With a master looter set, only the master opens corpses.
 - **Level check on invites** (`PartyLevelGap`, 10 by default, 0 for any level). A bot declines a player's party or raid invite when it is more levels than that away from any player in the group, and whispers the reason to the player who invited. When an invite goes to everyone around, at most three bots whisper. Bots in the group do not count, and parties the bots make themselves are not affected (untested in game).
-- **Group finder** (`GroupFinder`). A bot that hears a player call for a group within `GroupFinderRadius` walks over, says its role and asks for an invite. It goes back to what it did when none comes.
+- **Group finder** (`GroupFinder`). A bot that hears a player call for a group within `GroupFinderRadius` writes that it is on its way, walks over, says its role and asks for an invite. It goes back to what it did when none comes.
 - **Fight tactics** (`InterruptCasts`, `DodgeCasts`). A bot uses a stun, trip or silence on an enemy in a long cast. In a party everyone but the tank steps away from an enemy casting a skill that hits around itself. `BossRules` names, per NPC, the skills to run from and the skills to interrupt.
-- **Parties of bots** (`BotGroups`). Bots that hunt near each other, of one faction and close in level, form a party for 20 to 45 minutes. One leads and keeps hunting, the others follow and fight what it fights.
+- **Parties of bots** (`BotGroups`). Bots that hunt near each other, of one faction and close in level, form a party for 20 to 45 minutes. One leads and keeps hunting, the others follow and fight what it fights. Players can join when they answer the call or whisper the leader.
 
 ## Outings (untested)
 
@@ -129,9 +129,14 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - **Personalities** (`ChatPersonalities`). Each bot is a grumpy veteran, a newbie, a trader, a roleplayer, a joker, a fighter, a helper or a quiet one, which its name decides for good. It has subjects, greetings, answers and reactions of its own, and some kinds talk more than others.
 - **Conversations that go back and forth**. Some are written out from start to end (`ChatDialoguePercent`, 40 by default). In the others two or three bots agree, ask on or argue. Some openers get no answer (`ChatBanterPercent`) and some get one a minute late.
 - **Stories** (`ChatStoryPercent`, 30 by default). A bot tells what it went through in the last 40 minutes, such as a death, a fight with a player, a boss, a dungeon, a sold pack, a house, new gear or a duel. Bots that were there join in. A kind of story comes up again after 12 minutes at the earliest.
-- **Each channel has its own talk**. Offers and haggling in trade chat (`ChatTradeIntervalSeconds`), calls in the channel for groups (`ChatGroupFindIntervalSeconds`), 0 turns either off. These offers are only talk and are settled within the conversation. What a bot puts on the auction house for real it still advertises separately.
+- **Each channel has its own talk**. Offers and haggling in trade chat (`ChatTradeIntervalSeconds`), calls in the channel for groups (`ChatGroupFindIntervalSeconds`), 0 turns either off. These offers are only talk and are settled within the conversation.
+- **Real offers in trade chat**. A bot advertises what it just put on the auction house and mentions what it bought there (`AuctionAdvertPercent`, 70). It asks for materials its recipe lacks and for what it saves for (`ChatWantedIntervalSeconds`, 150, per zone), at a price it really pays at the auction house. It answers a player who sells what it looks for, or who looks for something that is on the auction house.
+- **Real calls in the channel for groups**. Bots that are about to form a party find each other there first. A bot without company looks for a group (`ChatLookForGroupIntervalSeconds`, 240, per zone). Bosses, rifts and war raids are called out there as well as in faction chat. A player who answers with a short line such as "inv" or "me" gets a whisper and an invite, and is told when the group falls through.
+- All of this is only written where a player can read it. `ChatBusinessGapSeconds` (25) is the least time between two such bots in the same zone and channel.
+- **Gossip in faction chat** (`ChatGossipPercent`, 35 of the conversations there). Bots praise or run down other bots and guilds, in general or for something they really did lately. The one it is about, or a member of the guild, often answers. Opinions never change, and all members of a guild think the same of another guild. `ChatGossipNegativePercent` (45) is the share of bad opinions. Nothing bad is ever said about players or guilds with a player in them.
 - **Party and raid chat** in groups with a player (`ChatPartyPercent`, `ChatPartyIntervalSeconds`). Remarks about pulls, low mana, low health, a fallen member, a won fight and rolls, and small talk between fights. Lines that are no orders get an answer now and then.
 - **Players are remembered** (`ChatRememberPlayers`) until the server stops. A bot greets a player by what they did together last, a group, a trade or a duel. Bots notice when a player is back after more than ten minutes or gains a level.
+- **Legends** (`ChatLegendGuilds`, "Coalition" by default, and `ChatLegendGameMasters`). Bots are in awe of members of these guilds and of players with the [GM] tag in chat. They speak to them, whisper about them, tell the faction now and then and cheer when they are back. `ChatLegendIntervalSeconds` (180) is about the time between two reactions to the same player, 0 turns it off. Bots of the same guild stay calm, and nobody who is invisible or in stealth is pointed out.
 - **Rhythm of the day** (`ChatDailyRhythm`) by the clock of the server. Busy in the evening, quiet at night and in the morning, and livelier for a few minutes after a big event.
 - Answer players' greetings, questions, group requests and whispers. They also react now and then to a sentence about nothing in particular. A call for a group works in the channel for groups as well.
 - Each bot has its own typing style: lowercase, capitalized, proper, or loud. Some shorten words, trail off, send a sentence in two messages or make typing mistakes and correct them (`ChatTypingHabits`). Answers from the game data are always typed correctly.
@@ -141,10 +146,11 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 
 ## Economy (untested)
 
-- List items from their bag on the auction house.
+- List items from their bag on the auction house, the kind it is shortest of first, and gather or make goods that are missing there (`AuctionStockGoods`, untested in game).
+- Open coinpurses and unidentified items that hold money or something to sell (`OpenBoxes`, untested in game).
 - Buy and bid on lots, players' lots first.
 - Empty their mailbox of auction items and money.
-- Advertise some lots in trade chat.
+- Advertise most lots in trade chat, see Chat.
 - Walk to a merchant, auctioneer or mailbox in town when it is time, and idle there with emotes (`Errands`, `TownIdle`).
 - Buy the materials they lack for a recipe from buyouts on the auction house, within `CraftMaterialMaxMarkupPercent` of the usual value (`CraftBuyMaterials`).
 - Put what they crafted for sale on the auction house before anything else, priced at the lowest buyout already there or the usual value, whichever is higher.

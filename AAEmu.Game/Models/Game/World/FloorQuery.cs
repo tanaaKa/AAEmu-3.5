@@ -38,6 +38,21 @@ public sealed class FloorQuery(WorldTemplate template, StaticGeometryManager geo
     }
 
     /// <summary>
+    /// Where something that falls from a height comes down, however deep that is
+    /// </summary>
+    /// <returns>Null when nothing is known about the place</returns>
+    public float? GetLanding(float x, float y, float from)
+    {
+        var top = from + StepUp;
+        float? terrain = template.TryGetHeight(x, y, out var height) && height > 0f && height <= top ? height : null;
+        if (geometry == null || !AppConfiguration.Instance.World.StaticGeometryEnabled)
+            return terrain;
+
+        var zoneKey = NpcGroundResolver.ZoneAt(template, 0, x, y);
+        return zoneKey != 0 && geometry.TryFloor(template, zoneKey, x, y, top, terrain ?? 0f, out var built) ? built : terrain;
+    }
+
+    /// <summary>
     /// False while the buildings of the place are still being read. Until then their floors are missing and only the terrain is found.
     /// </summary>
     public bool IsLoaded(float x, float y)

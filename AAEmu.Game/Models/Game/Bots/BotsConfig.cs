@@ -437,12 +437,12 @@ namespace AAEmu.Game.Models.Game.Bots
         /// <summary>
         /// A bot has at most this many lots up for sale at once
         /// </summary>
-        public int AuctionMaxLotsPerBot { get; set; } = 3;
+        public int AuctionMaxLotsPerBot { get; set; } = 5;
 
         /// <summary>
         /// All bots together have at most this many lots up for sale, so players' lots do not drown in theirs
         /// </summary>
-        public int AuctionMaxBotLots { get; set; } = 150;
+        public int AuctionMaxBotLots { get; set; } = 400;
 
         /// <summary>
         /// Bots also buy what other bots put up. When false they only buy from players.
@@ -450,9 +450,9 @@ namespace AAEmu.Game.Models.Game.Bots
         public bool AuctionBuyFromBots { get; set; } = true;
 
         /// <summary>
-        /// Chance in percent that a bot advertises a new lot in trade chat
+        /// Chance in percent that a bot advertises a new lot in trade chat, and that it mentions what it bought from a player
         /// </summary>
-        public int AuctionAdvertPercent { get; set; } = 20;
+        public int AuctionAdvertPercent { get; set; } = 70;
 
         /// <summary>
         /// Bots put on armor and weapons from their bag that are better than what they wear.

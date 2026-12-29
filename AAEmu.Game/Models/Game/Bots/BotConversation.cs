@@ -48,8 +48,9 @@ public static class BotConversation
     /// <param name="voices">Who takes part, the first one is who started</param>
     /// <param name="slots">The values the first line was filled with, so that everyone talks about the same thing</param>
     /// <param name="firstAnswers">What the second voice picks its answer from, for one who was there when it happened</param>
+    /// <param name="kept">The words the first line settled on, see <see cref="BotChatWords"/></param>
     public static List<BotChatTurn> Answer(BotChatThread thread, IReadOnlyList<BotChatVoice> voices, IReadOnlyDictionary<string, string> slots,
-        Random random, BotChatMemory memory, IReadOnlyList<string> firstAnswers = null)
+        Random random, BotChatMemory memory, IReadOnlyList<string> firstAnswers = null, Dictionary<string, string> kept = null)
     {
         var turns = new List<BotChatTurn>();
         if (voices.Count < 2)
@@ -62,7 +63,7 @@ public static class BotConversation
         bool Say(int voice, int to, IReadOnlyList<string> lines, double wait = 0)
         {
             values["name"] = voices[to].Name;
-            var text = BotChatLines.PickFresh(lines, values, random, memory);
+            var text = BotChatLines.PickFresh(lines, values, random, memory, kept);
             if (text == null || !said.Add(text))
                 return false;
 

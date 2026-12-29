@@ -90,6 +90,9 @@ public partial class AccountManager(ITickManager tickManager, ITimedRewardsManag
             // Logged in for a new day
             timedRewardsManager.DoDailyAccountLogin(connection.AccountId);
         }
+        if (TimedRewardsManager.RestartsCreditWait(accountDetails.LastCreditsTick, DateTime.UtcNow, AppConfiguration.Instance.Credits, connection.Payment.PremiumState))
+            UpdateTickTimes(connection.AccountId, DateTime.UtcNow, false, true, false);
+
         // Add offline labor
         timedRewardsManager.AddOfflineLabor(connection, lastLogin, accountDetails.Labor);
     }

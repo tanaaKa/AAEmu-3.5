@@ -294,7 +294,7 @@ public static class CSOffsets
     public const ushort CSSelectInteractionExPacket = 0x130;
     public const ushort CSChangeDoodadDataPacket = 0x0D9;
     public const ushort CSBuyItemsPacket = 0x082;
-    public const ushort off_39D39A80 = 0x1B1;
+    public const ushort CSBuyCoinItemPacket = 0x1B1; // off_39D39A80
     public const ushort off_39D39A8C = 0x190;
     public const ushort CSItemChangerPacket = 0x00F;
     public const ushort CSUnitAttachedPacket = 0x131; // off_39D39AA8
@@ -399,7 +399,6 @@ public static class CSOffsets
     public const ushort CSAcceptCheatQuestContextPacket = 0xfff;
     public const ushort CSAllowHousingRecoverPacket = 0x01D;
     //public const ushort CSBidAuctionPacket = 0xfff;
-    public const ushort CSBuyCoinItemPacket = 0xfff;
     public const ushort CSBuyPriestBuffPacket = 0xfff;
     public const ushort CSBuySpecialtyItemPacket = 0xfff;
     //public const ushort CSCancelAuctionPacket = 0xfff;

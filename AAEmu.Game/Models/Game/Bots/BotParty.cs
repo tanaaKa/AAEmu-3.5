@@ -2,6 +2,7 @@
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.C2G;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Units;
@@ -555,21 +556,41 @@ public static class BotGroups
     public const int PartySize = 5;
 
     private static readonly TimeSpan s_interval = TimeSpan.FromSeconds(20);
+
+    /// <summary>Bots that agreed in chat to make a party and are about to</summary>
+    private sealed record Gathering((Bot Bot, Character Character) Leader, List<(Bot Bot, Character Character)> Members, DateTime ReadyAt);
+
+    private static readonly Lock s_lock = new();
+    private static readonly List<Gathering> s_gatherings = [];
+
+    /// <summary>A player that waits for an invite from a bot</summary>
+    private sealed record Guest(Bot Leader, Character Player, DateTime Until);
+
+    /// <summary>How long a bot that has no party tries to keep its word to a player</summary>
+    private static readonly TimeSpan s_guestWait = TimeSpan.FromSeconds(75);
+
+    private static readonly List<Guest> s_guests = [];
     private static DateTime s_nextUpkeep;
     private static int s_formed;
+    private static int s_playersInvited;
     private static int s_current;
 
-    public static string Diagnostics => $"Parties of bots: {s_current} now, {s_formed} formed";
+    public static string Diagnostics => $"Parties of bots: {s_current} now, {s_formed} formed, {s_playersInvited} players invited";
 
     /// <summary>Called from the bot manager's upkeep tick</summary>
     public static void Upkeep(DateTime now)
     {
-        if (!Config.BotGroups || now < s_nextUpkeep)
+        if (!Config.BotGroups)
             return;
-        s_nextUpkeep = now + s_interval;
 
         try
         {
+            FinishGatherings(now);
+            InviteGuests(now);
+            if (now < s_nextUpkeep)
+                return;
+            s_nextUpkeep = now + s_interval;
+
             var online = new List<(Bot Bot, Character Character)>();
             foreach (var bot in BotManager.Instance.GetBots())
             {
@@ -584,11 +605,13 @@ public static class BotGroups
                                                 && TeamManager.Instance.GetActiveTeamByUnit(entry.Character.Id)?.OwnerId == entry.Character.Id);
             s_current = leading;
             var size = Math.Clamp(Config.BotGroupSize, 2, PartySize);
+            lock (s_lock)
+                leading += s_gatherings.Count;
             if (leading >= BotPartyRules.WantedGroups(online.Count, Config.BotGroupPercent, size))
                 return;
 
             // Bots that hunt on their own and are free to join
-            var free = online.Where(entry => IsFree(entry.Bot, entry.Character)).ToList();
+            var free = online.Where(entry => IsFree(entry.Bot, entry.Character) && !IsGathering(entry.Bot)).ToList();
             if (free.Count < 2)
                 return;
 
@@ -611,6 +634,14 @@ public static class BotGroups
                 members = BotPartyRules.PickMembers(leader.Bot.Party.Role(leader.Character),
                     members.ConvertAll(entry => entry.Bot.Party.Role(entry.Character)), size - 1).ConvertAll(index => members[index]);
 
+                // Where a player reads the channel for groups they find each other there first
+                if (BotChatter.FindEachOther(leader.Bot, members.ConvertAll(entry => entry.Bot), now) is { } seconds)
+                {
+                    lock (s_lock)
+                        s_gatherings.Add(new Gathering(leader, members, now + TimeSpan.FromSeconds(seconds + Random.Shared.Next(4, 12))));
+                    return;
+                }
+
                 Form(now, leader, members);
                 return;
             }
@@ -621,9 +652,121 @@ public static class BotGroups
         }
     }
 
+    /// <summary>
+    /// Makes the parties of those who agreed on it a moment ago, with everybody who is still free
+    /// </summary>
+    private static void FinishGatherings(DateTime now)
+    {
+        List<Gathering> ready;
+        lock (s_lock)
+        {
+            ready = s_gatherings.Where(gathering => now >= gathering.ReadyAt).ToList();
+            s_gatherings.RemoveAll(ready.Contains);
+        }
+
+        foreach (var (leader, members, _) in ready)
+        {
+            var still = members.Where(member => IsStillThere(member) && IsFree(member.Bot, member.Character)).ToList();
+            if (IsStillThere(leader) && IsFree(leader.Bot, leader.Character) && still.Count > 0)
+                Form(now, leader, still);
+        }
+    }
+
+    private static bool IsStillThere((Bot Bot, Character Character) entry) =>
+        entry.Bot.IsOnline && !entry.Bot.IsLeaving && ReferenceEquals(entry.Bot.Character, entry.Character);
+
+    /// <summary>
+    /// Invites the players who asked to come along, as soon as the bot they asked leads a party. When it does not come to
+    /// that the bot tells them.
+    /// </summary>
+    private static void InviteGuests(DateTime now)
+    {
+        List<Guest> waiting;
+        lock (s_lock)
+        {
+            if (s_guests.Count == 0)
+                return;
+            waiting = s_guests.Where(guest => !s_gatherings.Exists(gathering => gathering.Leader.Bot == guest.Leader)).ToList();
+        }
+
+        foreach (var guest in waiting)
+        {
+            var (leader, player, until) = guest;
+            var isGone = !player.IsOnline || TeamManager.Instance.GetActiveTeamByUnit(player.Id) != null;
+            var isReady = !isGone && LeadsParty(leader, now);
+            if (!isGone && !isReady && now < until)
+                continue;
+
+            lock (s_lock)
+                s_guests.Remove(guest);
+            if (isReady)
+            {
+                Invite(leader, player);
+                Interlocked.Increment(ref s_playersInvited);
+                Logger.Info($"Bot groups: {leader.Name} invites {player.Name}, who answered a call for a group");
+            }
+            else if (!isGone)
+            {
+                leader.Social.Chatter.CallOff(player);
+            }
+        }
+    }
+
+    private static bool LeadsParty(Bot bot, DateTime now)
+    {
+        return bot.IsOnline && bot.Character is { } character && bot.Party.LeadsGroup(now) && !bot.Brain.Outing.IsBusy
+               && TeamManager.Instance.GetActiveTeamByUnit(character.Id) is { } team && team.OwnerId == character.Id && team.MembersCount() < PartySize;
+    }
+
+    /// <summary>
+    /// A player asks a bot whether they can join its party
+    /// </summary>
+    /// <param name="facts">What the answer can mention</param>
+    /// <returns>Null when the bot leads no party or the player wants something else</returns>
+    public static BotJoinAnswer? Ask(Bot leader, Character character, Character player, string message, Dictionary<string, string> facts)
+    {
+        if (!BotOutingRules.WantsToJoin(message) || character.GetRelationStateTo(player) == RelationState.Hostile)
+            return null;
+
+        bool isGathering;
+        lock (s_lock)
+            isGathering = s_gatherings.Exists(gathering => gathering.Leader.Bot == leader);
+        if (!isGathering && !LeadsParty(leader, DateTime.UtcNow))
+            return null;
+
+        var minLevel = Math.Max(1, character.Level - Config.GroupFinderLevelGap);
+        facts["level"] = minLevel.ToString();
+        facts["minutes"] = "1";
+        var answer = BotOutingRules.AnswerJoin(true, player.Level, minLevel, TeamManager.Instance.GetActiveTeamByUnit(player.Id) != null, isGathering);
+        if (answer is BotJoinAnswer.Later or BotJoinAnswer.Now)
+        {
+            lock (s_lock)
+            {
+                if (!s_guests.Exists(guest => guest.Leader == leader && guest.Player == player))
+                    s_guests.Add(new Guest(leader, player, DateTime.UtcNow + s_guestWait));
+            }
+        }
+
+        return answer;
+    }
+
+    /// <summary>
+    /// Whether a bot hunts alone, would like company and has not agreed with anybody yet
+    /// </summary>
+    public static bool LooksForGroup(Bot bot, Character character)
+    {
+        return Config.BotGroups && Config.AcceptPartyInvites && IsFree(bot, character) && !IsGathering(bot);
+    }
+
+    private static bool IsGathering(Bot bot)
+    {
+        lock (s_lock)
+            return s_gatherings.Exists(gathering => gathering.Leader.Bot == bot || gathering.Members.Exists(member => member.Bot == bot));
+    }
+
     private static bool IsFree(Bot bot, Character character)
     {
-        return bot.Brain.Grind && !character.IsDead && !character.IsInDuel && character.Level >= Config.BotGroupMinLevel
+        return bot.Brain.Grind && !character.IsDead && !character.IsInDuel && character.Level >= Config.BotGroupMinLevel && !bot.Social.Chatter.AwaitsInvite
                && bot.Social.Leader == null && !bot.Brain.PackRunner.IsBusy && !bot.Brain.Land.IsCarrying && !bot.Brain.Outing.IsBusy
                && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null;
     }

@@ -23,7 +23,7 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
         // Don't think this is actually possible to mix currencies in the cart, but let's handle it anyway
         var costs = new uint[(byte)CashShopCurrencyType.Max];
         foreach (var sku in shoppingCart)
-            costs[(byte)sku.Currency] += sku.DiscountPrice > 0 ? sku.DiscountPrice : sku.Price;
+            costs[(byte)sku.Currency] += sku.Cost;
 
         var beforeBuyAccountDetails = AccountManager.Instance.GetAccountDetails(buyer.AccountId);
         // Check Credits
@@ -34,15 +34,13 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
             return;
         }
 
-        // TODO: Check AA Points
-        /*
-        if (costs[(byte)CashShopCurrencyType.AaPoints] > CashShopManager.Instance.GetAccountAaPoints(_buyer.AccountId))
+        // TODO: Nobody has AA Points yet, without this check everything sold for them would be free
+        if (costs[(byte)CashShopCurrencyType.AaPoints] > 0)
         {
-            _buyer.SendErrorMessage(ErrorMessageType.IngameShopBuyFailAaPoint);
-            _buyer.SendPacket(new SCICSBuyResultPacket(false, _buyMode, _targetPlayer.Name, 0));
+            buyer.SendErrorMessage(ErrorMessageType.IngameShopBuyFailAaPoint);
+            buyer.SendPacket(new SCICSBuyResultPacket(false, buyMode, targetPlayer.Name, 0));
             return;
         }
-        */
 
         // Check Loyalty
         if (costs[(byte)CashShopCurrencyType.Loyalty] > beforeBuyAccountDetails.Loyalty)
@@ -69,6 +67,16 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
             if (!CashShopManager.Instance.ShopItems.TryGetValue(sku.ShopId, out var shopItem))
             {
                 buyer.SendErrorMessage(ErrorMessageType.IngameShopBuyFail); // generic error
+                buyer.SendPacket(new SCICSBuyResultPacket(false, buyMode, targetPlayer.Name, 0));
+                return;
+            }
+
+            // Check that the items exist, after the payment it would be too late
+            if (ItemManager.Instance.GetTemplate(sku.ItemId) == null ||
+                (sku.BonusItemId > 0 && sku.BonusItemCount > 0 && ItemManager.Instance.GetTemplate(sku.BonusItemId) == null))
+            {
+                Logger.Error($"SKU {sku.Sku} sells the unknown item {sku.ItemId} or has the unknown bonus item {sku.BonusItemId}");
+                buyer.SendErrorMessage(ErrorMessageType.IngameShopBuyFail);
                 buyer.SendPacket(new SCICSBuyResultPacket(false, buyMode, targetPlayer.Name, 0));
                 return;
             }
@@ -221,7 +229,7 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
             switch (sku.Currency)
             {
                 case CashShopCurrencyType.Credits:
-                    if (!AccountManager.Instance.RemoveCredits(buyer.AccountId, (int)(sku.DiscountPrice > 0 ? sku.DiscountPrice : sku.Price)))
+                    if (!AccountManager.Instance.RemoveCredits(buyer.AccountId, (int)sku.Cost))
                         Logger.Error($"Sale validation failed for {buyer.Name}, {sku.Currency} x {sku.Price}");
                     break;
                 case CashShopCurrencyType.AaPoints:
@@ -231,12 +239,12 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
                     Logger.Warn($"Sale currency not implemented {sku.Currency} for {buyer.Name}");
                     break;
                 case CashShopCurrencyType.Loyalty:
-                    if (beforeBuyAccountDetails.Loyalty < sku.Price)
+                    if (beforeBuyAccountDetails.Loyalty < sku.Cost)
                         Logger.Error($"Sale validation failed for {buyer.Name}, {sku.Currency} x {sku.Price}");
-                    AccountManager.Instance.AddLoyalty(buyer.AccountId, (int)(sku.Price * -1));
+                    AccountManager.Instance.AddLoyalty(buyer.AccountId, -(int)sku.Cost);
                     break;
                 case CashShopCurrencyType.Coins:
-                    if (!buyer.SubtractMoney(SlotType.Inventory, (int)sku.Price, ItemTaskType.StoreBuy))
+                    if (!buyer.SubtractMoney(SlotType.Inventory, (int)sku.Cost, ItemTaskType.StoreBuy))
                         Logger.Error($"Sale validation failed for {buyer.Name}, {sku.Currency} x {sku.Price}");
                     break;
                 default:
@@ -270,7 +278,7 @@ public class CashShopBuyTask(byte buyMode, Character buyer, Character targetPlay
 
             Logger.Info($"ICSBuyGood {buyer.Name} -> {targetPlayer.Name} - {useName} x {sku.ItemCount}, SKU:{sku.Sku}");
             if (!CashShopManager.Instance.LogSale(buyer.AccountId, buyer.Id, targetPlayer.AccountId,
-                    targetPlayer.Id, DateTime.UtcNow, shopItem.ShopId, sku.Sku, sku.DiscountPrice > 0 ? sku.DiscountPrice : sku.Price, sku.Currency, string.Empty))
+                    targetPlayer.Id, DateTime.UtcNow, shopItem.ShopId, sku.Sku, sku.Cost, sku.Currency, string.Empty))
                 Logger.Error(
                     $"ICSBuyGood {buyer.Name} -> {targetPlayer.Name} - {useName} x {sku.ItemCount}, SKU:{sku.Sku}, save failed!");
         }

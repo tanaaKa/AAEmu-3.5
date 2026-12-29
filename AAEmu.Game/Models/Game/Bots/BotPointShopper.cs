@@ -670,7 +670,11 @@ public class BotPointShopper(Bot bot)
         return false;
     }
 
-    private static bool Use(Character character, Item item)
+    /// <summary>
+    /// Uses an item from the bag on the character itself
+    /// </summary>
+    /// <returns>False when the game refused it</returns>
+    internal static bool Use(Character character, Item item)
     {
         var template = SkillManager.Instance.GetSkillTemplate(item.Template.UseSkillId);
         if (template == null || (template.CooldownTime > 0 && character.Cooldowns.CheckCooldown(template.Id)))

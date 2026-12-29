@@ -62,6 +62,26 @@ public class FloorQueryTests
     }
 
     [Test]
+    public async Task GetLanding_FarAboveTheGround_IsTheFirstThingBelow()
+    {
+        // The top of the box is at 11 meters
+        var template = FlatWorld(9f);
+        var geometry = new StaticGeometryManager(new MemoryFiles(new Dictionary<string, byte[]>
+        {
+            ["game/worlds/main_world/cells/000_000/client/object.dat"] = ObjectDat.WithBoxBrushes("game/objects/test_box.cgf", [new Vector3(100f, 100f, 10f)]),
+            ["game/objects/test_box.cgf"] = CgfFixture.WithBoxProxy()
+        }));
+        await geometry.EnsureZoneAsync(template, 137);
+        var floor = new FloorQuery(template, geometry);
+
+        await Assert.That(floor.GetLanding(100f, 100f, 56f)!.Value).IsEqualTo(11f).Within(0.01f);
+        await Assert.That(floor.GetLanding(100f, 100f, 11f)!.Value).IsEqualTo(11f).Within(0.01f);
+        await Assert.That(floor.GetLanding(120f, 100f, 56f)!.Value).IsEqualTo(9f).Within(0.01f);
+        await Assert.That(floor.GetLanding(-100f, 100f, 56f)).IsNull();
+        await Assert.That(new FloorQuery(FlatWorld(9f)).GetLanding(100f, 100f, 56f)!.Value).IsEqualTo(9f).Within(0.01f);
+    }
+
+    [Test]
     public async Task PutOnFloor_PointsAboveTheTerrain_ComeDown()
     {
         var route = new FloorQuery(FlatWorld(50f)).PutOnFloor([new Vector3(10f, 20f, 52f), new Vector3(30f, 40f, 47f)]);

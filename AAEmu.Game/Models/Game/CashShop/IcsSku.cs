@@ -67,6 +67,10 @@ public class IcsSku
     /// Price listed as the discounted price
     /// </summary>
     public uint DiscountPrice { get; set; }
+    /// <summary>
+    /// What a buyer pays, the discounted price if there is one
+    /// </summary>
+    public uint Cost => DiscountPrice > 0 ? DiscountPrice : Price;
 
     /// <summary>
     /// Bonus Item included with this purchase

@@ -137,8 +137,8 @@ public class UnitCooldownsTests
             var payload = packet.Write(new PacketStream());
             payload.Pos = 0;
             _ = payload.ReadBc();
-            _ = payload.ReadUInt16();
-            _ = payload.ReadUInt16();
+            _ = payload.ReadUInt32();
+            _ = payload.ReadUInt32();
             _ = payload.ReadBoolean();
             await Assert.That(payload.ReadBoolean()).IsTrue();
         }

@@ -123,6 +123,9 @@ public partial class BotChatter
             var bots = OnlineBots().Where(bot => CanHear(bot.Character, player, ChatType.Ally)).ToList();
             if (news == BotPlayerNews.CameBack)
             {
+                if (WelcomeLegend(player, bots, now))
+                    continue;
+
                 // Whoever knows the player says something, a stranger only now and then
                 var friends = bots.Where(bot => BondOf(bot, player) != null).ToList();
                 if (random.Next(100) < (friends.Count > 0 ? 80 : 20))
@@ -146,7 +149,7 @@ public partial class BotChatter
                 continue;
 
             var chatter = speaker.Social.Chatter;
-            var slots = chatter.Slots(character, player.Name);
+            var slots = chatter.SlotsFor(character, player);
             slots["newlevel"] = player.Level.ToString();
             from += TimeSpan.FromSeconds(1.5 + random.NextDouble() * 4);
             if (BotChatLines.PickFresh(lines, slots, random, s_memory) is not { } text)
@@ -195,7 +198,10 @@ public partial class BotChatter
         // One in four conversations is a shout in a player's zone, the rest go to the whole faction
         var type = channel == ChatType.Ally && random.Next(4) == 0 ? ChatType.Shout : channel;
         var player = players[random.Next(players.Count)];
-        Converse(now, type, OnlineBots().Where(bot => CanHear(bot.Character, player, type)).ToList(), type == ChatType.Shout ? BotChatLines.Zone : BotChatLines.World);
+        var circle = OnlineBots().Where(bot => CanHear(bot.Character, player, type)).ToList();
+        if (type == ChatType.Ally && random.Next(100) < Config.ChatGossipPercent && Gossip(now, circle))
+            return;
+        Converse(now, type, circle, type == ChatType.Shout ? BotChatLines.Zone : BotChatLines.World);
     }
 
     /// <summary>
@@ -288,11 +294,13 @@ public partial class BotChatter
     /// Says the first line of a conversation and has some of the others go on with it
     /// </summary>
     /// <param name="witnesses">Names of those who know what it is about, they answer first</param>
+    /// <param name="witnessLines">What they answer. With it one of them always does, without it now and then one who was there.</param>
     private bool Hold(DateTime now, ChatType type, List<Bot> others, IReadOnlyList<BotChatThread> threads, Dictionary<string, string> slots,
-        IReadOnlyList<string> witnesses = null)
+        IReadOnlyList<string> witnesses = null, IReadOnlyList<string> witnessLines = null)
     {
         var random = Random.Shared;
-        var thread = BotChatLines.PickThread(threads, slots, random, s_memory, out var opener);
+        var words = new Dictionary<string, string>(StringComparer.Ordinal);
+        var thread = BotChatLines.PickThread(threads, slots, random, s_memory, out var opener, words);
         if (thread == null)
             return false;
 
@@ -301,7 +309,8 @@ public partial class BotChatter
         if (others.Count == 0)
             return true;
 
-        if (random.Next(100) >= Config.ChatBanterPercent)
+        var isConcerned = witnessLines != null && witnesses is { Count: > 0 };
+        if (random.Next(100) >= Config.ChatBanterPercent && !(isConcerned && Config.ChatBanterPercent > 0))
         {
             if (Config.ChatBanterPercent > 0 && random.Next(100) < NobodyAnsweredPercent)
                 Speak(now + TimeSpan.FromSeconds(random.Next(40, 90)), type, BotPersonaLines.NobodyAnswered, slots, 0, 5);
@@ -309,7 +318,7 @@ public partial class BotChatter
         }
 
         var cast = new List<Bot> { bot };
-        var witness = witnesses is { Count: > 0 } && random.Next(100) < WitnessPercent
+        var witness = witnesses is { Count: > 0 } && (isConcerned || random.Next(100) < WitnessPercent)
             ? PickOne(others.Where(other => witnesses.Contains(other.Name)).ToList(), type)
             : null;
         if (witness != null)
@@ -317,7 +326,7 @@ public partial class BotChatter
         cast.AddRange(PickSome(others.Where(other => other != witness).ToList(), type, MostVoices - cast.Count));
 
         Perform(now, type, cast, BotConversation.Answer(thread, cast.Select(other => other.Social.Chatter.Voice).ToList(), slots, random, s_memory,
-            witness != null ? BotStoryLines.Witness : null));
+            witness != null ? witnessLines ?? BotStoryLines.Witness : null, words));
         return true;
     }
 

@@ -32,17 +32,18 @@
 		],
 		"TradeLevel": 20,
 		"AuctionLevel": 20,
-		"MailLevel": 20
+		"MailLevel": 20,
+		"ExtraCharacterSlots": 2 // on top of the basic 2, the client knows at most 2 more
 	},
 	"Credits": {
-		"DailyLogin": 0,
-		"Default": 0,
+		"DailyLogin": 100,
+		"Default": 100, // the first day of a new account
 		"TickAmount": 0,
-		"TickAmountPremium": 0,
-		"TickMinutes": 5
+		"TickAmountPremium": 50,
+		"TickMinutes": 60
 	},
 	"Labor": {
-		"DailyLogin": 0,
+		"DailyLogin": 500,
 		"Default": 50,
 		"TickAmount": 5,
 		"TickAmountPremium": 20,
@@ -52,8 +53,8 @@
 		"DailyLogin": 0, // unused
 		"Default": 0, // unused
 		"TickAmount": 0,
-		"TickAmountPremium": 20,
-		"TickMinutes": 5
+		"TickAmountPremium": 10,
+		"TickMinutes": 60
 	},
 	"Loyalty": {
 		"DailyLogin": 5,

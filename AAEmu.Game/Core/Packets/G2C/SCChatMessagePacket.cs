@@ -86,11 +86,16 @@ public class SCChatMessagePacket : GamePacket
     /// </summary>
     private string WithGmTag(string message)
     {
-        var tagLevel = AppConfiguration.Instance?.Account?.GmChatTagAccessLevel ?? 0;
-        if (_character == null || tagLevel <= 0 || _character.AccessLevel < tagLevel || string.IsNullOrEmpty(message))
-            return message;
+        return HasGmTag(_character) && !string.IsNullOrEmpty(message) ? "|cFFFF6A00[GM]|r " + message : message;
+    }
 
-        return "|cFFFF6A00[GM]|r " + message;
+    /// <summary>
+    /// Whether what a character says in chat gets the [GM] tag
+    /// </summary>
+    public static bool HasGmTag(Character character)
+    {
+        var tagLevel = AppConfiguration.Instance?.Account?.GmChatTagAccessLevel ?? 0;
+        return character != null && tagLevel > 0 && character.AccessLevel >= tagLevel;
     }
 
     public override PacketStream Write(PacketStream stream)

@@ -28,8 +28,9 @@ public class SCSkillCooldownResetPacket : GamePacket
     public override PacketStream Write(PacketStream stream)
     {
         stream.WriteBc(_chr.ObjId);      // unitId (BC)
-        stream.Write((ushort)_skillId);  // type
-        stream.Write((ushort)_tagId);    // type
+        // The client reads both ids as 4 bytes and takes the next packet of a zip for the missing rest of a shorter one
+        stream.Write(_skillId);          // type
+        stream.Write(_tagId);            // type
         stream.Write(_gcd);              // gc
         stream.Write(_resetSkillTags);   // rstc
         stream.Write(false);             // rtsc

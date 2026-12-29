@@ -1,0 +1,210 @@
+using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.Id;
+using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Core.Packets.C2G;
+using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Bots;
+using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Containers;
+using AAEmu.Game.Models.Game.Items.Templates;
+using AAEmu.Game.Models.Game.Mails;
+using AAEmu.UnitTests.Utils;
+using AAEmu.UnitTests.Utils.Mocks;
+using System.Runtime.CompilerServices;
+
+namespace AAEmu.UnitTests.Game.Models.Game.Char;
+
+/// <summary>
+/// Takes attachments out of mails the way the client asks for it
+/// </summary>
+[NotInParallel]
+public sealed class CharacterMailsTests
+{
+    private const uint PlayerId = 1;
+    private const string PlayerName = "Anarchy";
+
+    private readonly SingletonScope _scope = new();
+    private readonly List<GamePacket> _packets = [];
+    private readonly ItemTemplate _shard = new() { Id = 16350, MaxCount = 100 };
+    private CharacterMock _player;
+    private ItemContainer _bag;
+    private MailManager _mailManager;
+    private ulong _nextItemId = 500;
+
+    [Before(Test)]
+    public void Setup()
+    {
+        _player = new CharacterMock { Id = PlayerId, Name = PlayerName, AccountId = 1 };
+        _player.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = _packets.Add }) { ActiveChar = _player };
+        _player.Mails = new CharacterMails(_player);
+        _bag = new ItemContainer(0, SlotType.Inventory, false, null) { ContainerSize = 5 };
+        _player.Inventory = (Inventory)RuntimeHelpers.GetUninitializedObject(typeof(Inventory));
+        SingletonScope.SetField(_player.Inventory, "<Bag>k__BackingField", _bag);
+
+        var names = _scope.Install(new NameManager());
+        names.Load([], [], []);
+        names.AddCharacter(PlayerId, PlayerName, 1);
+        var mailIds = new MailIdManager();
+        mailIds.Initialize();
+        var world = Mock.Of<IWorldManager>();
+        world.GetCharacterById(PlayerId).Returns(_player);
+        world.GetCharacter(PlayerName).Returns(_player);
+        _mailManager = _scope.Install(new MailManager(mailIds, names, Mock.Of<IItemManager>().Object, Mock.Of<ITaskManager>().Object,
+            world.Object, new Lazy<IHousingManager>(() => Mock.Of<IHousingManager>().Object), Mock.Of<ILocalizationManager>().Object));
+        _scope.Install(new ItemManager(null, Mock.Of<IItemIdManager>().Object, null, null, null, null));
+    }
+
+    [After(Test)]
+    public void Cleanup() => _scope.Dispose();
+
+    [Test]
+    public async Task ReceiveAll_AuctionPurchase_GivesTheItemAndEndsTheWait()
+    {
+        var mail = SendMail(MailType.AucBidWin, 0, 63);
+        _player.Mails.ReadMail(false, mail.Id);
+        _packets.Clear();
+
+        ClickReceiveAll(mail.Id);
+
+        await Assert.That(_bag.Items.Sum(item => item.Count)).IsEqualTo(63);
+        await Assert.That(mail.Body.Attachments).IsEmpty();
+        await Assert.That(mail.Header.Attachments).IsEqualTo((byte)0);
+        await Assert.That(TakenAnswers()).IsEquivalentTo(["money=False last=True items=1"]);
+    }
+
+    [Test]
+    public async Task ReceiveAll_SeveralItems_OnlyTheLastAnswerEndsTheWait()
+    {
+        _shard.MaxCount = 1;
+        var mail = SendMail(MailType.BattlefieldReward, 0, 1, 1, 1);
+
+        ClickReceiveAll(mail.Id);
+
+        await Assert.That(_bag.Items.Count).IsEqualTo(3);
+        await Assert.That(string.Join("|", TakenAnswers()))
+            .IsEqualTo("money=False last=False items=1|money=False last=False items=1|money=False last=True items=1");
+        await Assert.That(_player.Mails.UnreadMailCount.UnreadReceived).IsEqualTo(0);
+        await Assert.That(_player.Mails.UnreadMailCount.TotalReceived).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ReceiveAll_BagFull_KeepsTheItemAndEndsTheWait()
+    {
+        _bag.ContainerSize = 0;
+        var mail = SendMail(MailType.AucBidWin, 0, 63);
+
+        ClickReceiveAll(mail.Id);
+
+        await Assert.That(mail.Body.Attachments.Count).IsEqualTo(1);
+        await Assert.That(mail.Header.Attachments).IsEqualTo((byte)1);
+        await Assert.That(TakenAnswers()).IsEquivalentTo(["money=False last=True items=0"]);
+    }
+
+    [Test]
+    public async Task ReceiveAll_SpaceOnlyInSeveralStacks_KeepsTheItemAndEndsTheWait()
+    {
+        _bag.ContainerSize = 2;
+        _bag.AddOrMoveExistingItem(AAEmu.Game.Models.Game.Items.Actions.ItemTaskType.Invalid, MakeItem(60), 0);
+        _bag.AddOrMoveExistingItem(AAEmu.Game.Models.Game.Items.Actions.ItemTaskType.Invalid, MakeItem(60), 1);
+        var mail = SendMail(MailType.AucBidWin, 0, 63);
+
+        ClickReceiveAll(mail.Id);
+
+        await Assert.That(_bag.Items.Sum(item => item.Count)).IsEqualTo(120);
+        await Assert.That(mail.Body.Attachments.Count).IsEqualTo(1);
+        await Assert.That(TakenAnswers()).IsEquivalentTo(["money=False last=True items=0"]);
+    }
+
+    [Test]
+    public async Task ReceiveAll_MailWithoutAttachments_EndsTheWait()
+    {
+        var mail = SendMail(MailType.SysExpress, 0);
+
+        ClickReceiveAll(mail.Id);
+
+        await Assert.That(TakenAnswers()).IsEquivalentTo(["money=False last=True items=0"]);
+    }
+
+    [Test]
+    public async Task ReceiveAll_UnknownMail_EndsTheWait()
+    {
+        ClickReceiveAll(4711);
+
+        await Assert.That(TakenAnswers()).IsEquivalentTo(["money=False last=True items=0"]);
+    }
+
+    [Test]
+    public async Task ReceiveAll_MailOfSomebodyElse_TakesNothing()
+    {
+        var mail = SendMail(MailType.AucBidWin, 0, 63);
+        mail.Header.ReceiverId = PlayerId + 1;
+
+        ClickReceiveAll(mail.Id);
+
+        await Assert.That(_bag.Items).IsEmpty();
+        await Assert.That(mail.Body.Attachments.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ReadMail_StaysInTheTotalUntilItIsDeleted()
+    {
+        var mail = SendMail(MailType.SysExpress, 0);
+        SendMail(MailType.SysExpress, 0);
+        var count = _player.Mails.UnreadMailCount;
+
+        _player.Mails.ReadMail(false, mail.Id);
+        await Assert.That((count.TotalReceived, count.UnreadReceived)).IsEqualTo((2, 1));
+
+        _player.Mails.OpenMailbox();
+        await Assert.That((count.TotalReceived, count.UnreadReceived)).IsEqualTo((2, 1));
+
+        _player.Mails.DeleteMail(mail.Id, false);
+        await Assert.That((count.TotalReceived, count.UnreadReceived)).IsEqualTo((1, 1));
+    }
+
+    private BaseMail SendMail(MailType type, int money, params int[] itemCounts)
+    {
+        var mail = new BaseMail
+        {
+            MailType = type,
+            Title = "title",
+            ReceiverName = PlayerName,
+            Header = { ReceiverId = PlayerId, SenderName = ".test", Status = MailStatus.Unread },
+            Body = { Text = "body", CopperCoins = money, RecvDate = DateTime.UtcNow.AddMinutes(-1) }
+        };
+        foreach (var count in itemCounts)
+            mail.Body.Attachments.Add(MakeItem(count));
+        if (!mail.Send())
+            throw new InvalidOperationException("test mail was not sent");
+        return mail;
+    }
+
+    private Item MakeItem(int count) => new(0, _nextItemId++, _shard, count);
+
+    /// <summary>
+    /// The packet behind both "receive" buttons, looked up like one from a real client
+    /// </summary>
+    private void ClickReceiveAll(long mailId)
+    {
+        var packet = new CSTakeAttachmentSequentially { Connection = _player.Connection };
+        packet.Read(new PacketStream().Write(mailId));
+    }
+
+    private List<string> TakenAnswers()
+    {
+        var answers = new List<string>();
+        foreach (var packet in _packets.OfType<SCAttachmentTakenPacket>())
+        {
+            var data = packet.Write(new PacketStream());
+            data.ReadInt64();
+            var money = data.ReadBoolean();
+            data.ReadBoolean();
+            answers.Add($"money={money} last={data.ReadBoolean()} items={data.ReadByte()}");
+        }
+        return answers;
+    }
+}

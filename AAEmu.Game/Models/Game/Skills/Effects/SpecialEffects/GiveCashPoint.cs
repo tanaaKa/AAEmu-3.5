@@ -25,6 +25,11 @@ public class GiveCashPoint : SpecialEffectAction
     {
         if (caster is Character) { Logger.Debug("Special effects: GiveCashPoint value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
 
+        var amount = GetAmount(value1, value2);
+        // The mana skill of some drinks has this effect without an amount, it would take a second drink
+        if (amount <= 0)
+            return;
+
         if (caster is Character character)
         {
             //skillObject.
@@ -33,14 +38,14 @@ public class GiveCashPoint : SpecialEffectAction
             {
                 if (character.Inventory.Bag.ConsumeItem(ItemTaskType.ConsumeSkillSource, skillItem.ItemTemplateId, 1, null) > 0)
                 {
-                    if (!AccountManager.Instance.AddCredits(character.AccountId, value1))
+                    if (!AccountManager.Instance.AddCredits(character.AccountId, amount))
                     {
-                        Logger.Error($"Failed to credit Account:{character.AccountId} with {value1} credits.");
+                        Logger.Error($"Failed to credit Account:{character.AccountId} with {amount} credits.");
                     }
                     else
                     {
                         // TODO: Proper message?
-                        character.SendMessage($"You received {value1} credits.");
+                        character.SendMessage($"You received {amount} credits.");
                     }
                 }
                 var points = AccountManager.Instance.GetAccountDetails(character.AccountId);
@@ -48,4 +53,9 @@ public class GiveCashPoint : SpecialEffectAction
             }
         }
     }
+
+    /// <summary>
+    /// The coupons for free credits have their amount in the second value, APEX has it in the first
+    /// </summary>
+    internal static int GetAmount(int value1, int value2) => value1 > 0 ? value1 : value2;
 }

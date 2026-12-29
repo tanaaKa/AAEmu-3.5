@@ -2,6 +2,7 @@
 using AAEmu.Game.Core.Network.Connections;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models;
+using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Tasks.TimedRewards;
 
 namespace AAEmu.Game.Core.Managers;
@@ -87,9 +88,18 @@ public class TimedRewardsManager(ITaskManager taskManager) : Singleton<TimedRewa
         }
     }
 
+    /// <summary>
+    /// Whether the wait for the next credits starts over at login, otherwise they would be paid right away after a break
+    /// </summary>
+    internal static bool RestartsCreditWait(DateTime lastTick, DateTime now, CurrencyValuesConfig credits, bool isPremium)
+    {
+        return credits.GetTickAmount(isPremium) != 0 && lastTick.AddMinutes(credits.TickMinutes) <= now;
+    }
+
     public void DoDailyAccountLogin(ulong accountId)
     {
-        if (AppConfiguration.Instance.Credits.DailyLogin > 0)
+        // Bots have no use for credits
+        if (AppConfiguration.Instance.Credits.DailyLogin > 0 && AccountPayment.IsPatronAccount(accountId))
             AccountManager.Instance.AddCredits(accountId, AppConfiguration.Instance.Credits.DailyLogin);
 
         // The daily tokens are a Patron benefit

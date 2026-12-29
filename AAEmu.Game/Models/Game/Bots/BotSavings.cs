@@ -189,6 +189,19 @@ public class BotSavings(Bot bot)
             .MinBy(lot => lot.DirectMoney);
     }
 
+    /// <summary>
+    /// What the bot pays for its goal at the auction house right now
+    /// </summary>
+    /// <returns>0 while it has not even saved half of it or one is on its way, and when it has all of the money and gets it elsewhere</returns>
+    public long Offer(Character character, DateTime now)
+    {
+        if (_goal is not { } goal || now < _onItsWayUntil)
+            return 0;
+
+        var saved = character.Money - PlainReserve(character);
+        return saved * 2 >= goal.Price && saved < goal.Price ? saved : 0;
+    }
+
     /// <summary>The goal comes by mail, so the bot does not buy a second one meanwhile</summary>
     public void Ordered(Character character, DateTime now)
     {

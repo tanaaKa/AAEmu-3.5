@@ -5,6 +5,7 @@ using AAEmu.Commons.Utils.Creatures;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.AI;
 using AAEmu.Game.Models.Game.Char;
@@ -2963,6 +2964,23 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
         }
 
         return funcs.GetValueOrDefault(funcId);
+    }
+
+    /// <summary>
+    /// Every item that objects of the world can give, such as ore veins, trees, crops and chests
+    /// </summary>
+    public HashSet<uint> GetLootItemIds()
+    {
+        var result = new HashSet<uint>();
+        foreach (var func in _funcTemplates.GetValueOrDefault(nameof(DoodadFuncLootItem))?.Values.OfType<DoodadFuncLootItem>() ?? [])
+            result.Add(func.ItemId);
+        foreach (var func in _funcTemplates.GetValueOrDefault(nameof(DoodadFuncLootPack))?.Values.OfType<DoodadFuncLootPack>() ?? [])
+        {
+            foreach (var loot in LootGameData.Instance.GetPack(func.LootPackId)?.Loots ?? [])
+                result.Add(loot.ItemId);
+        }
+
+        return result;
     }
 
     public DoodadPhaseFuncTemplate GetPhaseFuncTemplate(uint funcId, string funcType)

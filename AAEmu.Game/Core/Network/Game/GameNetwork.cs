@@ -202,7 +202,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSTakeAttachmentItemPacket, 5, typeof(CSTakeAttachmentItemPacket));
         RegisterPacket(CSOffsets.CSTakeAttachmentMoneyPacket, 5, typeof(CSTakeAttachmentMoneyPacket));
         // 0x9f unk packet
-        RegisterPacket(CSOffsets.CSTakeAttachmentSequentially, 1, typeof(CSTakeAttachmentSequentially));
+        RegisterPacket(CSOffsets.CSTakeAttachmentSequentially, 5, typeof(CSTakeAttachmentSequentially));
         RegisterPacket(CSOffsets.CSPayChargeMoneyPacket, 5, typeof(CSPayChargeMoneyPacket));
         RegisterPacket(CSOffsets.CSDeleteMailPacket, 5, typeof(CSDeleteMailPacket));
         RegisterPacket(CSOffsets.CSReportSpamPacket, 5, typeof(CSReportSpamPacket));

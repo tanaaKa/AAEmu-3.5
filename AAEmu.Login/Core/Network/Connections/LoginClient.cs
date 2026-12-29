@@ -18,7 +18,8 @@ public sealed class LoginClient(ILoginConnection connection) : ILoginClient
         const bool IsPreSelectCharacterPeriod = false; // TODO: Make configurable
 
         await connection.SendPacketAsync(new ACJoinResponsePacket((byte)1, JoinResponseReason.Success, new AfsValue(MaxCharactersPerAccount, AdditionalCharactersPerServer, AdditionalData, IsPreSelectCharacterPeriod)), cancellationToken);
-        await connection.SendPacketAsync(new ACAuthResponsePacket(accountId.Value, 0), cancellationToken);
+        // The extra slots are open for every account, the game server has the setting for it
+        await connection.SendPacketAsync(new ACAuthResponsePacket(accountId.Value, AdditionalCharactersPerServer), cancellationToken);
     }
 
     public ValueTask SendAuthDeniedAsync(LoginDeniedReason reason, CancellationToken cancellationToken) =>

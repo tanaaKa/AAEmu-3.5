@@ -45,6 +45,16 @@ public class BotMover(Bot bot)
     /// <summary>Longest time one tick may cover, so a server hitch does not turn into a jump</summary>
     private const float MaxTickSeconds = 0.5f;
 
+    /// <summary>
+    /// A bot in the arena falls when the floor is further below it than this, in meters
+    /// </summary>
+    private const float FallHeight = 2f;
+
+    /// <summary>
+    /// Meters per second, about the average of a real fall from the starting place
+    /// </summary>
+    private const float FallSpeed = 15f;
+
     /// <summary>Longest time one step of a bot nobody is watching may cover, in seconds</summary>
     private const float MaxCoarseSeconds = 3f;
 
@@ -457,6 +467,9 @@ public class BotMover(Bot bot)
                 return;
             }
 
+            if (bot.Arena.InGame && Fall(character, MathF.Min(deltaSeconds, coarse ? MaxCoarseSeconds : MaxTickSeconds)))
+                return;
+
             if ((chase == null && Mode == BotMoveMode.None) || !CanMove(character, _mount, _wagon) || DateTime.UtcNow < _pausedUntil)
             {
                 Halt(character);
@@ -593,7 +606,7 @@ public class BotMover(Bot bot)
                 }
                 else
                 {
-                    // The starting places of an arena are in no floor data, the terrain far below them is no floor
+                    // Where an arena has no floor close by, the terrain far below it is none either
                     var isFloorKnown = !onGivenWay && (!bot.Arena.InGame || MathF.Abs(floor - position.Z) <= FloorQuery.SameStorey);
                     z = BotSteering.ResolveHeight(position.Z, stepGoal.Z, isFloorKnown ? floor : 0f, step.Travelled, stepDistance);
                 }
@@ -820,6 +833,35 @@ public class BotMover(Bot bot)
         moveType.RotationZ = character.Transform.Local.ToRollPitchYawSBytesMovement().Item3;
         moveType.Flags = (z == wanted ? MoveTypeFlags.Stopping : MoveTypeFlags.Moving) | (character.IsInBattle ? MoveTypeFlags.InCombat : 0);
         Send(character, moveType);
+        return true;
+    }
+
+    /// <summary>
+    /// Brings a bot down to the floor of the arena. Both starting places hang 45 meters above it, and a real client falls from there.
+    /// </summary>
+    /// <returns>True while the bot is in the air</returns>
+    private bool Fall(Character character, float deltaSeconds)
+    {
+        if (!CanMove(character, _mount, _wagon) || _mount != null || _wagon != null)
+            return false;
+
+        var position = character.Transform.World.Position;
+        var floors = WorldManager.Instance.GetWorldTemplateByZoneKey(character.Transform.ZoneId)?.Floor;
+        if (floors == null || !floors.IsLoaded(position.X, position.Y))
+            return false;
+
+        if (floors.GetLanding(position.X, position.Y, position.Z) is not { } landing || position.Z - landing <= FallHeight)
+            return false;
+
+        var z = BotSteering.Approach(position.Z, landing, FallSpeed * deltaSeconds);
+        var moveType = CreateMoveType(character, position.X, position.Y, z);
+        moveType.RotationZ = character.Transform.Local.ToRollPitchYawSBytesMovement().Item3;
+        moveType.Flags = z == landing ? MoveTypeFlags.Stopping : MoveTypeFlags.Moving;
+        if (z != landing)
+            moveType.VelZ = (short)(-FallSpeed * 1000f);
+        Send(character, moveType);
+        _moving = false;
+        _path = null;
         return true;
     }
 

@@ -37,24 +37,29 @@ public class CountUnreadMail : PacketMarshaler
         UnreadCommercialReceived = 0;
     }
 
-    public void UpdateReceived(MailType mailType, int amount)
+    /// <summary>
+    /// Counts mails that arrive or go. The client lists as many mails as the total says.
+    /// </summary>
+    public void UpdateTotal(MailType mailType, int amount)
     {
         if (mailType is MailType.Charged or MailType.Promotion)
-        {
             TotalCommercialReceived += amount;
-            UnreadCommercialReceived += amount;
-        }
-        else
-        if (mailType == MailType.MiaRecv)
-        {
+        else if (mailType == MailType.MiaRecv)
             TotalMiaReceived += amount;
-            UnreadMiaReceived += amount;
-        }
         else
-        {
             TotalReceived += amount;
-            UnreadReceived += amount;
-        }
     }
 
+    /// <summary>
+    /// Counts mails that are new or were read. A mail that was read stays in the total.
+    /// </summary>
+    public void UpdateUnread(MailType mailType, int amount)
+    {
+        if (mailType is MailType.Charged or MailType.Promotion)
+            UnreadCommercialReceived += amount;
+        else if (mailType == MailType.MiaRecv)
+            UnreadMiaReceived += amount;
+        else
+            UnreadReceived += amount;
+    }
 }

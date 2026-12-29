@@ -79,6 +79,15 @@ public class BotChatDiary
         }
     }
 
+    /// <summary>
+    /// What happened lately, for others to talk about. It stays in the diary.
+    /// </summary>
+    public List<BotStoryEntry> Recent(DateTime now)
+    {
+        lock (_lock)
+            return _entries.Where(entry => now - entry.At < Fresh).ToList();
+    }
+
     public void Clear()
     {
         lock (_lock)

@@ -227,6 +227,20 @@ public static class BotOutingRules
         return message.Contains("+1", StringComparison.Ordinal) || BotChatLines.Words(message).Overlaps(s_joinWords);
     }
 
+    /// <summary>Words of somebody who looks for others itself or talks about something else</summary>
+    private static readonly HashSet<string> s_ownCallWords = new(StringComparer.Ordinal)
+        { "lfm", "lf", "lf1m", "lf2m", "lf3m", "lfp", "need", "looking", "who", "anyone", "recruiting", "wts", "wtb", "wtt", "selling", "buying", "not", "dont", "no" };
+
+    /// <summary>
+    /// Whether a line in a channel answers the last call for a group. People talk about other things there as well, so
+    /// only a short line counts.
+    /// </summary>
+    public static bool AnswersCall(string message)
+    {
+        return WantsToJoin(message) && message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 6
+                                    && !BotChatLines.Words(message).Overlaps(s_ownCallWords);
+    }
+
     /// <summary>
     /// What a player who wants to come along is told
     /// </summary>
@@ -594,9 +608,8 @@ public class BotOutingPart(Bot bot)
         facts["event"] = outing.Name;
         facts["level"] = outing.MinLevel.ToString();
         facts["minutes"] = Math.Max(1, (int)Math.Ceiling((outing.GatherUntil - now).TotalMinutes)).ToString();
-        var zone = ZoneManager.Instance.GetZoneByKey(WorldManager.Instance.GetZoneId(character.ParentWorld?.Template, outing.Meeting.X, outing.Meeting.Y));
-        if (zone != null)
-            facts["zone"] = BotChatter.ZoneName(zone.GroupId);
+        if (BotOutings.ZoneOf(character, outing.Meeting) is { } zone)
+            facts["zone"] = zone;
         return outing.Ask(player);
     }
 
@@ -879,6 +892,13 @@ public static class BotOutings
         return free;
     }
 
+    /// <summary>The name of the zone a place is in, null when it is in none</summary>
+    internal static string ZoneOf(Character character, Vector3 place)
+    {
+        var zone = ZoneManager.Instance.GetZoneByKey(WorldManager.Instance.GetZoneId(character.ParentWorld?.Template, place.X, place.Y));
+        return zone == null ? null : BotChatter.ZoneName(zone.GroupId);
+    }
+
     /// <summary>
     /// False for a place in the land of the other side, where the guards attack
     /// </summary>
@@ -1153,6 +1173,8 @@ public static class BotOutings
         s_planned++;
         var (leaderBot, leaderCharacter) = party[0];
         leaderBot.Social.Chatter.React(leaderCharacter, plan.Call, plan.Name, 100, ChatType.Ally);
+        if (plan.TakesPlayers)
+            leaderBot.Social.Chatter.CallForOuting(leaderCharacter, party.ConvertAll(entry => entry.Bot), plan.Name, plan.MinLevel, ZoneOf(leaderCharacter, plan.Meeting));
         Logger.Info($"Outing to {plan.Name}: {outing.MemberNames} are asked to come, {fitting.Count} could");
         return outing;
     }

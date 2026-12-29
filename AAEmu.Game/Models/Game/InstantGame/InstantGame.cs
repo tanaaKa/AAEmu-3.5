@@ -413,6 +413,7 @@ public partial class InstantGame
         _resultsSent = true;
         _endGameTokenSource.Cancel();
         AwardArenaRanking();
+        ApplyArenaRating(reason);
         BroadcastPacket(new SCInstantGameEndPacket(_zoneInstanceId, reason, _corps1Result, _corps2Result,
             _battlefield.RuleSet));
         if (HasOpeningBuffSelection)
@@ -453,6 +454,32 @@ public partial class InstantGame
             if (points != 0 || wins != 0)
                 RankingManager.Instance.RecordArena(character, zone.GroupId, points, wins);
         }
+    }
+
+    /// <summary>
+    /// The rating is what the result window shows as points. A draw and a match nobody was left to fight do not change it.
+    /// </summary>
+    private void ApplyArenaRating(BattlefieldEndingReason reason)
+    {
+        if (!_battlefield.RuleSet.UsesSoloRounds)
+            return;
+
+        if (reason != BattlefieldEndingReason.UnearnedWin && _corps1Result.State != _corps2Result.State &&
+            _corps1Result.Members.Count == 1 && _corps2Result.Members.Count == 1)
+        {
+            var first = _corps1Result.Members[0];
+            var second = _corps2Result.Members[0];
+            var (winner, loser) = _corps1Result.State == VictoryState.Win ? (first, second) : (second, first);
+            var winnerRating = winner.Character.GetArenaRating(_battlefield.Id);
+            var loserRating = loser.Character.GetArenaRating(_battlefield.Id);
+            winner.Bonus = ArenaRatingRules.WinnerChange(winnerRating, loserRating);
+            loser.Bonus = ArenaRatingRules.LoserChange(loserRating, winnerRating);
+            winner.Character.ChangeArenaRating(_battlefield.Id, winner.Bonus);
+            loser.Character.ChangeArenaRating(_battlefield.Id, loser.Bonus);
+        }
+
+        foreach (var member in _members.Values)
+            member.Score = member.Character.GetArenaRating(_battlefield.Id);
     }
 
     private static void SendParticipationReward(Character character, uint rewardId)

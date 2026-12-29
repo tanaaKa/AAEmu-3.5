@@ -49,6 +49,9 @@ public partial class BotChatter(Bot bot)
     private static DateTime s_nextReplyAt;
     private static DateTime s_playersCountedAt;
     private static int s_playersOnline;
+
+    /// <summary>The players online at the last count</summary>
+    private static volatile List<Character> s_onlinePlayers = [];
     private static int s_saidLocal;
     private static int s_saidWorld;
     private static int s_saidReplies;
@@ -73,7 +76,7 @@ public partial class BotChatter(Bot bot)
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
     /// <summary>Lines said since the server started, for the bot list</summary>
-    public static string Diagnostics => $"{s_saidLocal} said nearby, {s_saidWorld} in channels, {s_saidReplies} answers to players, {BotWorldNews.Diagnostics}";
+    public static string Diagnostics => $"{s_saidLocal} said nearby, {s_saidWorld} in channels, {s_saidReplies} answers to players, {s_saidToLegends} reactions to legends, {MarketDiagnostics}, {s_gossip} times gossip, {BotWorldNews.Diagnostics}";
 
     /// <summary>
     /// Forgets everything, for when the bot leaves the world
@@ -83,6 +86,7 @@ public partial class BotChatter(Bot bot)
         lock (_lock)
             _pending.Clear();
         _greeted.Clear();
+        _legendsMet.Clear();
         _lastLevel = -1;
         _lastQuestsDone = 0;
         _wasDead = false;
@@ -90,6 +94,10 @@ public partial class BotChatter(Bot bot)
         _lastTarget = null;
         _nextLocalAt = default;
         _foughtAt = default;
+        _wish = null;
+        _nextWishAt = default;
+        _nextAskAt = default;
+        _awaitsInviteUntil = default;
         _diary.Clear();
         _party.Reset();
     }
@@ -246,7 +254,9 @@ public partial class BotChatter(Bot bot)
             SpeakNearPlayer(character, now, BotChatLines.KillTaunt, slots, Config.ChatTauntPercent);
         }
 
+        UpdateLegends(character, now);
         UpdateLocal(character, now, slots);
+        UpdateNeeds(character, now);
         _party.Update(character, now);
         UpdateChannels(now);
     }
@@ -316,7 +326,7 @@ public partial class BotChatter(Bot bot)
         if (!_greeted.TryGetValue(player.Id, out var greetedAt) || now - greetedAt > s_greetAgainAfter)
         {
             _greeted[player.Id] = now;
-            Speak(now, ChatType.White, GreetingFor(player, BotChatLines.Greet), Slots(character, player.Name), 1, 4);
+            Speak(now, ChatType.White, GreetingFor(player, BotChatLines.Greet), SlotsFor(character, player), 1, 4);
             return;
         }
 
@@ -420,7 +430,7 @@ public partial class BotChatter(Bot bot)
         {
             // An answer to a call for a group, that comes before small talk
             var facts = Slots(character, sender.Name);
-            if (bot.Brain.Outing.Ask(character, sender, message, now, facts) is { } join)
+            if ((bot.Brain.Outing.Ask(character, sender, message, now, facts) ?? BotGroups.Ask(bot, character, sender, message, facts)) is { } join)
             {
                 Schedule(now + TimeSpan.FromSeconds(random.Next(2, 5)), ChatType.Whisper, sender.Name, BotChatLines.Pick(BotChatLines.JoinAnswers[join], facts, random));
                 Interlocked.Increment(ref s_saidReplies);
@@ -435,7 +445,7 @@ public partial class BotChatter(Bot bot)
             }
 
             // A whisper is meant for this bot alone, so it always gets an answer
-            var text = BotChatLines.PickFresh(ReplyLines(topic, sender) ?? BotChatLines.WhisperFallback, Slots(character, sender.Name), random, s_memory);
+            var text = BotChatLines.PickFresh(ReplyLines(topic, sender) ?? BotChatLines.WhisperFallback, SlotsFor(character, sender), random, s_memory);
             Met(character, sender, BotBond.Talked);
             Schedule(now + TimeSpan.FromSeconds(random.Next(2, 6)), ChatType.Whisper, sender.Name, text);
             if (text != null)
@@ -453,7 +463,11 @@ public partial class BotChatter(Bot bot)
                 return;
         }
 
-        // A call for a group gets a bot that walks over, on top of whatever is said in the channel
+        // A short answer to a call for a group and an offer for real wares come before small talk
+        if (!IsGroupChat(type) && (AnswerCall(sender, type, message, now) || AnswerOffer(sender, type, message, now)))
+            return;
+
+        // A call for a group gets a bot that walks over and says so in the channel
         if (topic == BotChatTopic.Group && !IsGroupChat(type) && Config.GroupFinder && TeamManager.Instance.GetActiveTeamByUnit(sender.Id) is not { Members.Length: >= 5, IsParty: true })
         {
             var faction = sender.Faction?.MotherId ?? 0;
@@ -465,7 +479,12 @@ public partial class BotChatter(Bot bot)
                                     candidate.GetDistanceTo(sender), Config.GroupFinderRadius, (candidate.Faction?.MotherId ?? 0) == faction))
                 .OrderBy(other => other.Character.GetDistanceTo(sender))
                 .FirstOrDefault();
-            joiner?.Social.AnswerGroupCall(sender, now);
+            if (joiner?.Character is { } coming)
+            {
+                joiner.Social.AnswerGroupCall(sender, now);
+                joiner.Social.Chatter.TellOnMyWay(coming, sender, type, now);
+                return;
+            }
         }
 
         // A question the game data has an answer to is always answered, that is what a helpful player would do
@@ -491,8 +510,11 @@ public partial class BotChatter(Bot bot)
 
             // Bots next to the player and in the same group answer more readily than a whole channel does
             var chance = type == ChatType.White || IsGroupChat(type) ? Config.ChatReplyChancePercent * 2 : Config.ChatReplyChancePercent;
+            var isLegend = LegendOf(sender, null) != null;
             if (topic == BotChatTopic.None)
-                chance /= 3;
+                chance /= isLegend ? 2 : 3;
+            if (isLegend)
+                chance = chance * 3 / 2;
             if (random.Next(100) >= chance)
                 return;
 
@@ -509,7 +531,7 @@ public partial class BotChatter(Bot bot)
         {
             var chatter = other.Social.Chatter;
             var text = BotChatLines.PickFresh(chatter.ReplyLines(topic, sender) ?? BotPersonaLines.Reactions(chatter.Persona, BotReaction.Follow, random),
-                chatter.Slots(other.Character, sender.Name), random, s_memory);
+                chatter.SlotsFor(other.Character, sender), random, s_memory);
             if (text == null)
                 continue;
 
@@ -534,6 +556,8 @@ public partial class BotChatter(Bot bot)
     /// <returns>Null when there is nothing to say about the topic</returns>
     private IReadOnlyList<string> ReplyLines(BotChatTopic topic, Character sender)
     {
+        if (LegendAnswer(topic, sender) is { } awe)
+            return awe;
         if (!BotChatLines.Replies.TryGetValue(topic, out var usual))
             return null;
         if (topic == BotChatTopic.Greeting)
@@ -658,7 +682,7 @@ public partial class BotChatter(Bot bot)
         var nearestDistance = float.MaxValue;
         foreach (var other in WorldManager.GetAround<Character>(character, LocalRadius))
         {
-            if (other == character || other.IsDead || BotManager.IsBot(other))
+            if (other == character || other.IsDead || other.Invisible || BotManager.IsBot(other))
                 continue;
 
             var distance = Distance(character, other);
@@ -695,8 +719,10 @@ public partial class BotChatter(Bot bot)
             s_playersCountedAt = now;
             players = WorldManager.Instance.GetAllCharacters().Where(player => !BotManager.IsBot(player)).ToList();
             s_playersOnline = players.Count;
+            s_onlinePlayers = players;
         }
 
+        FindLegends(players);
         WatchPlayers(players, now);
         return players.Count;
     }

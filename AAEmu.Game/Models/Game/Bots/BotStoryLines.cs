@@ -131,13 +131,15 @@ public static class BotStoryLines
     public static readonly IReadOnlyList<string> WelcomeBack =
     [
         "wb {name}", "welcome back {name}", "{name} is back!", "hey {name}, long time", "there you are {name}", "wb {name}, you missed nothing", "wb {name}, you missed everything", "o/ {name}",
-        "look who is awake. hi {name}", "{name}! was wondering where you went", "wb {name}, faction was too quiet"
+        "look who is awake. hi {name}", "{name}! was wondering where you went", "wb {name}, faction was too quiet",
+        "{name}! we saved you some <critter>s", "ah, {name}. how was the real world", "wb {name}, nothing burned down"
     ];
 
     /// <summary>Said when a player gained a level and the bot saw it</summary>
     public static readonly IReadOnlyList<string> Congratulate =
     [
         "gz {name}!", "grats {name}", "gz on {newlevel} {name}", "{newlevel}! nice {name}", "ding! gz {name}", "well done {name}", "{newlevel} already? gz", "you are getting strong {name}", "gz {name}, you earned it",
-        "look at you {name}, {newlevel}", "big gz {name}"
+        "look at you {name}, {newlevel}", "big gz {name}",
+        "{newlevel}! drinks are on {name}", "gz {name}, the <critter>s are worried", "somebody give {name} a medal"
     ];
 }

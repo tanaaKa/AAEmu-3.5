@@ -2673,6 +2673,7 @@ public partial class Character : Unit, ICharacter
             Skills.Load(connection);
             SkillActiveTypes.Load(connection);
             LoadArenaVisits(connection);
+            LoadArenaRatings(connection);
             Appellations = new CharacterAppellations(this);
             Appellations.Load(connection);
             Portals = new CharacterPortals(this);

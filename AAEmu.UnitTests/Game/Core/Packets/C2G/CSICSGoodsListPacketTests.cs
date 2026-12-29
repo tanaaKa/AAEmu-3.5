@@ -79,6 +79,22 @@ public class CSICSGoodsListPacketTests
         await Assert.That(_received.Count).IsEqualTo(0);
     }
 
+    [Test]
+    [Arguments(100u, 60u, 60u)]
+    [Arguments(100u, 0u, 100u)]
+    public async Task Read_ItemWithDiscount_ListHasDiscountPrice(uint price, uint discountPrice, uint cost)
+    {
+        AddItem(2, 3, 1, 1);
+        var sku = _shop.MenuItems[0].ShopItem.FirstSku;
+        sku.Price = price;
+        sku.DiscountPrice = discountPrice;
+
+        Request(2, 3, 1, new byte[8]);
+
+        await Assert.That(BitConverter.ToUInt32(Bodies<SCICSGoodListPacket>()[0].AsSpan(^4))).IsEqualTo(discountPrice);
+        await Assert.That(sku.Cost).IsEqualTo(cost);
+    }
+
     private static async Task AssertOnlyLastIsMarked(List<byte[]> bodies)
     {
         await Assert.That(bodies.Count).IsGreaterThan(0);

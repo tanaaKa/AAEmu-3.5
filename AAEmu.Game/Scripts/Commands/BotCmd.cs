@@ -356,7 +356,7 @@ public class BotCmd : ICommand
         ("parties", "Parties", () => BotParty.Diagnostics),
         ("orders", "Orders", () => BotOrders.Diagnostics),
         ("expeditions", "Expeditions", () => BotExpeditions.Diagnostics),
-        ("auction", "Auction house", () => BotTrader.Diagnostics),
+        ("auction", "Auction house", () => BotTrader.Diagnostics + ". " + BotBoxes.Diagnostics),
         ("errands", "Errands", () => BotErrands.Diagnostics),
         ("shops", "Honor and badge shops", () => BotPointShopper.Diagnostics),
         ("crafting", "Crafting", () => BotCrafter.Diagnostics),

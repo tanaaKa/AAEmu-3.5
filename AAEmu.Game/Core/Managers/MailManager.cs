@@ -309,13 +309,16 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
                   x.Value.Header.SenderId == characterId)
                  ).
             ToDictionary(x => x.Key, x => x.Value);
+        // The list also holds what the character sent, which is no new mail for the sender
+        var received = tempMails.Where(x => x.Value.Header.ReceiverId == characterId).ToList();
         character?.Mails.UnreadMailCount.ResetReceived();
-        foreach (var mail in tempMails)
+        foreach (var mail in received)
+            character?.Mails.UnreadMailCount.UpdateTotal(mail.Value.MailType, 1);
+        foreach (var mail in received)
         {
-            // The list also holds what the character sent, which is no new mail for the sender
-            if (mail.Value.Header.Status != MailStatus.Read && mail.Value.Header.ReceiverId == characterId)
+            if (mail.Value.Header.Status != MailStatus.Read)
             {
-                character?.Mails.UnreadMailCount.UpdateReceived(mail.Value.MailType, 1);
+                character?.Mails.UnreadMailCount.UpdateUnread(mail.Value.MailType, 1);
                 var addBody = mail.Value.MailType == MailType.Charged;
 
                 character?.SendPacket(new SCGotMailPacket(mail.Value.Header, character.Mails.UnreadMailCount, false, addBody ? mail.Value.Body : null));
@@ -336,7 +339,8 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
             {
                 // TODO: Mia mail stuff
                 var addBody = m.MailType == MailType.Charged;
-                player.Mails.UnreadMailCount.UpdateReceived(m.MailType, 1);
+                player.Mails.UnreadMailCount.UpdateTotal(m.MailType, 1);
+                player.Mails.UnreadMailCount.UpdateUnread(m.MailType, 1);
 
                 player.SendPacket(new SCGotMailPacket(m.Header, player.Mails.UnreadMailCount, false, addBody ? m.Body : null));
                 return true;
@@ -351,8 +355,9 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
         var player = worldManager.GetCharacter(receiverName);
         if (player != null)
         {
+            player.Mails.UnreadMailCount.UpdateTotal(m.MailType, -1);
             if (m.Header.Status != MailStatus.Read)
-                player.Mails.UnreadMailCount.UpdateReceived(m.MailType, -1);
+                player.Mails.UnreadMailCount.UpdateUnread(m.MailType, -1);
             player.SendPacket(new SCMailDeletedPacket(false, m.Id, true, player.Mails.UnreadMailCount));
             return true;
         }
@@ -509,9 +514,10 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
             if (mail.Header.Status != MailStatus.Read)
             {
                 mail.Header.Status = MailStatus.Read;
-                character.Mails.UnreadMailCount.UpdateReceived(mail.MailType, -1);
+                character.Mails.UnreadMailCount.UpdateUnread(mail.MailType, -1);
             }
 
+            character.Mails.UnreadMailCount.UpdateTotal(mail.MailType, -1);
             character.SendPacket(new SCChargeMoneyPaidPacket(mail.Id));
             character.SendPacket(new SCMailDeletedPacket(false, mail.Id, false, character.Mails.UnreadMailCount));
             DeleteMail(mail);

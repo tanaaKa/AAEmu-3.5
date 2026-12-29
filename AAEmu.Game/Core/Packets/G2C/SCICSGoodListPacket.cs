@@ -69,7 +69,7 @@ public class SCICSGoodListPacket : GamePacket
         }
 
         stream.Write(_firstSku?.PayItemType ?? 0);
-        stream.Write(0); // discount price placeholder
+        stream.Write(_firstSku?.DiscountPrice ?? 0);
 
         return stream;
     }

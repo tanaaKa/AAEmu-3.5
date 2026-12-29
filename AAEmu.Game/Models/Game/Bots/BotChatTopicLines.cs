@@ -78,7 +78,9 @@ public static class BotChatTopicLines
         new("one more turn, one more run, one more quest", "it is 5am", "the holy trinity", "and one more snack", "sleep is a side quest", "i feel attacked"),
         new("tutorial popups on level {level} are wild", "press w to walk", "i skipped it and now i do not know how to sit", "i need them honestly", "nobody reads those", "did it tell you about the {mob}"),
         new("rate games by their [fishing|food|horses|rain|sitting animation]", "finally a serious critic", "this one does well then", "if i can sit on a chair it is a 9", "wet boots for realism, 8 out of 10", "best metric"),
-        new("controller or keyboard", "keyboard, i paid for all the keys", "controller and a lot of patience", "one hand on the mouse, one in the snacks", "dance mat", "whatever wins the duel")
+        new("controller or keyboard", "keyboard, i paid for all the keys", "controller and a lot of patience", "one hand on the mouse, one in the snacks", "dance mat", "whatever wins the duel"),
+        new("i start every game by [turning off motion blur|making a character for an hour|saying i will read the tutorial]", "the only correct way", "two hours", "and never finish it", "the sliders are the real game", "skip, skip, skip, what do i do"),
+        new("the backlog has [40|112|too many] games and i am here", "as you should be", "the backlog will wait", "it was on sale, i had no choice", "same", "play one. no? ok")
     ];
 
     /// <summary>Food and drink</summary>
@@ -99,7 +101,9 @@ public static class BotChatTopicLines
         new("is soup a drink or a meal", "a warm drink with opinions", "depends on the chunks", "a meal if you are sad enough", "yes", "it is wet salad"),
         new("the air fryer changed my life", "it always does, for two weeks", "tell me you are over 30", "you can put anything in there. anything", "cleaning it changed mine", "cult member spotted"),
         new("i can fit [eleven|fourteen|twenty] [grapes|marshmallows] in my mouth", "why do you know that", "screenshot this for the trial", "talent", "please chew", "and yet not one friend"),
-        new("someone in the office ate my [lunch|yogurt|cake]", "report them, footprints and all", "straight to court", "name and shame", "was your name on it", "it was a good yogurt")
+        new("someone in the office ate my [lunch|yogurt|cake]", "report them, footprints and all", "straight to court", "name and shame", "was your name on it", "it was a good yogurt"),
+        new("is it acceptable to eat <food1> for breakfast", "always", "only standing up", "i just did", "it is <food1> o clock somewhere", "breakfast is a state of mind"),
+        new("the fridge has [one egg|mustard|a mystery box] and hope", "make it work", "that is a meal", "open the box", "chef mode", "order <food>")
     ];
 
     /// <summary>Work, home, sleep and other daily troubles</summary>
@@ -124,7 +128,9 @@ public static class BotChatTopicLines
         new("it has been raining all [day|week] here", "farming weather", "in game or outside", "send some over", "good, no excuse to go out", "my umbrella died a hero"),
         new("everyone at [work|school] is sick and i am next", "drink tea, avoid people", "best healer is a nap", "that is a contagious debuff", "mask up, log in", "get well in advance"),
         new("i have [three|five|nine] unread messages from my mom", "answer her right now", "she wants to know if you ate", "did you eat", "she adds one per hour of silence", "tell her i said hi"),
-        new("adopted a [plant|cactus|sourdough starter] today, wish it luck", "o7 little one", "you forget to water your farm here", "name it after the {mob}", "a cactus died on me once", "i give it a week")
+        new("adopted a [plant|cactus|sourdough starter] today, wish it luck", "o7 little one", "you forget to water your farm here", "name it after the {mob}", "a cactus died on me once", "i give it a week"),
+        new("i cleaned my desk and found [a second mouse|<many> cables|my old id card]", "archaeology", "the cables stay forever", "any snacks", "what year was it from", "now you can lose it all again"),
+        new("said [you too|good night|love you bye] to [the waiter|my boss|a stranger] today", "new life, new name", "it happens to the best", "did they say it back", "move to {zone}", "i think about mine from 2014 every night")
     ];
 
     /// <summary>Things people argue about for no reason</summary>
@@ -144,7 +150,8 @@ public static class BotChatTopicLines
         new("name one thing better than sleep. you cannot", "sleep, but twice", "a parked boat", "canceled plans", "finding gold in an old coat", "ok you win"),
         new("rate the zone we are in: {zone}", "7 out of 10, too many {mob}", "5 stars, would die here again", "the lighting carries it", "needs more chairs", "depends on who is camping the road"),
         new("[left|right] side of the bed gang", "middle, i am alone", "the wall side is for the strong", "floor", "the cat decides", "wrong side, you have been warned"),
-        new("do you say hi to npcs", "yes and i thank the vendors", "of course, i was raised right", "they never say it back", "only the ones with aura", "i wave at the carriage driver")
+        new("do you say hi to npcs", "yes and i thank the vendors", "of course, i was raised right", "they never say it back", "only the ones with aura", "i wave at the carriage driver"),
+        new("quick vote: [socks in bed|pineapple on pizza|cereal before milk]", "yes", "no and shame on you", "i dont want to live in this faction anymore", "yes but in secret", "this ends friendships")
     ];
 
     /// <summary>Thoughts nobody asked for</summary>
@@ -165,7 +172,9 @@ public static class BotChatTopicLines
         new("time flies like an arrow, fruit flies like a banana", "ok grandpa", "i read that three times", "write that on a sign at the farm", "get out", "brilliant and i hate it"),
         new("if you clean a vacuum cleaner you are the vacuum cleaner", "promotion", "it is {day}, please", "who hurt you", "i need a minute", "true and terrible"),
         new("what if the real endgame was [the potatoes|the friends|the bag space] all along", "it was never the friends", "cry quietly please", "refund", "i chose the potatoes", "roll credits"),
-        new("i wonder how many times i walked past [a rare tree|the same player|a hidden chest] today", "eleven", "that was me. you did not wave", "ignorance is bliss", "do not think about it", "every tree is rare if you respect it")
+        new("i wonder how many times i walked past [a rare tree|the same player|a hidden chest] today", "eleven", "that was me. you did not wave", "ignorance is bliss", "do not think about it", "every tree is rare if you respect it"),
+        new("if you swim in the rain, are you more wet", "no. yes. no", "the {mob} would know", "go to sleep", "it is the same wet", "somebody get a towel"),
+        new("every shortcut was once somebody getting lost", "that is deep", "so i am a pioneer", "putting that on a mug", "then i built half the roads in {zone}")
     ];
 
     /// <summary>Shows, music and scrolling</summary>
@@ -183,7 +192,8 @@ public static class BotChatTopicLines
         new("typed a whole paragraph and sent [k|ok|nvm]", "wise", "the draft folder knows everything", "growth", "we saw you typing", "k"),
         new("spoilers are fine after [a week|ten years|breakfast]", "no they are not", "the ship sinks", "the {mob} did it", "i read the ending first, fight me", "wikipedia is my favorite show"),
         new("three hour movies need a [pause button|snack break|save point]", "and seats that recline", "bring a bucket", "my bladder agrees", "episodes. they are called episodes", "yet you sat here for nine hours"),
-        new("everything is a remake of a remake", "even this conversation", "wait for the live action {mob}", "gritty reboot of my childhood", "the original had better hair", "i will still watch it")
+        new("everything is a remake of a remake", "even this conversation", "wait for the live action {mob}", "gritty reboot of my childhood", "the original had better hair", "i will still watch it"),
+        new("fell asleep during [the movie|episode one|the credits] again", "best review there is", "was it good", "what did you dream", "then you saw the best part", "rewind and repeat")
     ];
 
     /// <summary>The old internet</summary>
@@ -269,7 +279,9 @@ public static class BotChatTopicLines
         "today i learned nothing. perfect", "my fortune cookie said avoid {zone}", "one tab open and it is still too many", "somewhere my inbox is filling up", "that is a tomorrow problem",
         "legally i am still [working|asleep|at the gym]", "my horoscope said buy a boat", "is it [lunch|dinner|bedtime] yet", "i was told there would be snacks", "why do i hear boss music",
         "you ever just look at {zone} and go hm", "inner peace. outer {mob}", "loading personality, please wait", "i was normal before this game", "someone is [grilling|baking|frying] outside, i can smell it",
-        "manifesting [bag space|a good drop|a chair]", "the vibes are [immaculate|off|under maintenance] today", "if anyone asks, i was never here", "humming the vendor music again", "ok brain, we talked about this"
+        "manifesting [bag space|a good drop|a chair]", "the vibes are [immaculate|off|under maintenance] today", "if anyone asks, i was never here", "humming the vendor music again", "ok brain, we talked about this",
+        "my neighbor is [drilling|singing|vacuuming] again", "one sock is missing. again", "i am one coffee away from being useful", "who schedules things on a {day}",
+        "the <pet> wants attention. the <pet> always wins", "my phone says i walked [40|12|3] steps today", "is it raining or is that the shower", "i will fix my sleep schedule on {day}"
     ];
 
     /// <summary>
