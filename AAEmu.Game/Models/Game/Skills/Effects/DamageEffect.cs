@@ -121,6 +121,7 @@ public class DamageEffect : EffectTemplate
             {
                 HitType = SkillHitType.Immune
             }, false);
+            EndCombatShownByDamage(caster, trg);
             return;
         }
 
@@ -142,6 +143,7 @@ public class DamageEffect : EffectTemplate
             if (!ReferenceEquals(caster, trg))
                 trg.CombatBuffs.TriggerCombatBuffs(caster, trg, hitType, false, source.Skill);
             caster.BroadcastPacket(missPacket, true);
+            EndCombatShownByDamage(caster, trg);
             return;
         }
 
@@ -570,6 +572,8 @@ public class DamageEffect : EffectTemplate
             npc.OnDamageReceived((Unit)caster, value);
         }
 
+        EndCombatShownByDamage(caster, trg, packetBuilder);
+
         //Invoke even if damage is 0
         ((Unit)caster).Events.OnAttack(this, new OnAttackArgs
         {
@@ -623,6 +627,13 @@ public class DamageEffect : EffectTemplate
             if (fromBuffTrigger)
                 trg.Buffs.TriggerRemoveOn(Buffs.BuffRemoveOn.DamagedBuffTrigger);
         }
+    }
+
+    internal static void EndCombatShownByDamage(BaseUnit caster, Unit target, CompressedGamePackets packets = null)
+    {
+        (caster as Unit)?.EndCombatShownByDamage(packets);
+        if (!ReferenceEquals(caster, target))
+            target?.EndCombatShownByDamage(packets);
     }
 
     /// <summary>

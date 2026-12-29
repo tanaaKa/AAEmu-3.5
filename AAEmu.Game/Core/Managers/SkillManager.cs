@@ -98,6 +98,14 @@ public class SkillManager(IAnimationManager animationManager, IPlotManager plotM
         return _skills.GetValueOrDefault(id);
     }
 
+    /// <summary>
+    /// What the player can choose from when an item with this skill is opened
+    /// </summary>
+    internal SelectiveItem GetSelectiveItem(uint skillId)
+    {
+        return _dynamicEffects?.selectiveItems.GetValueOrDefault(skillId);
+    }
+
     public bool IsDefaultSkill(uint id)
     {
         return _defaultSkills.ContainsKey(id);

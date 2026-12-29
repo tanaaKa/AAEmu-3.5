@@ -92,6 +92,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSChangeSlaveEquipmentPacket, 5, typeof(CSChangeSlaveEquipmentPacket));
         RegisterPacket(CSOffsets.CSDestroyItemPacket, 5, typeof(CSDestroyItemPacket));
         RegisterPacket(CSOffsets.CSSplitBagItemPacket, 5, typeof(CSSplitBagItemPacket));
+        RegisterPacket(CSOffsets.CSBagHandleSelectiveItemsPacket, 5, typeof(CSBagHandleSelectiveItemsPacket));
         RegisterPacket(CSOffsets.CSSwapItemsPacket, 5, typeof(CSSwapItemsPacket));
         RegisterPacket(CSOffsets.CSRepairSingleEquipmentPacket, 5, typeof(CSRepairSingleEquipmentPacket));
         RegisterPacket(CSOffsets.CSRepairAllEquipmentsPacket, 5, typeof(CSRepairAllEquipmentsPacket));

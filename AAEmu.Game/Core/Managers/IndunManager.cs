@@ -169,14 +169,16 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
             return false;
         }
 
+        var possibleTargetInstances = GetExistingDungeonsByZoneKey(targetZone.ZoneKey);
+        var isReturning = possibleTargetInstances.Any(x => x.HasCounted(character.Id));
+
         // Check level (or other stat) requirements
-        if (!VerifyDungeonEnterRequirements(dungeonZone, character, team))
+        if (!VerifyDungeonEnterRequirements(dungeonZone, character, team, isReturning))
         {
             return false;
         }
 
         // 1 - Check if player is already a member of an active dungeon in this zone and re-enter it if they are
-        var possibleTargetInstances = GetExistingDungeonsByZoneKey(targetZone.ZoneKey);
         foreach (var possibleTargetInstance in possibleTargetInstances)
         {
             // If queued for this dungeon, let them wait
@@ -301,10 +303,11 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
     /// <param name="dungeonZone"></param>
     /// <param name="character"></param>
     /// <param name="team"></param>
+    /// <param name="isReturning">The player goes back into a dungeon that has already used up an entry</param>
     /// <returns></returns>
-    private bool VerifyDungeonEnterRequirements(IndunZone dungeonZone, Character character, Team team)
+    private bool VerifyDungeonEnterRequirements(IndunZone dungeonZone, Character character, Team team, bool isReturning = false)
     {
-        var hasFreeEntry = HasFreeEntryAttempt(character.Id, dungeonZone.ZoneGroupId, dungeonZone);
+        var hasFreeEntry = isReturning || HasFreeEntryAttempt(character.Id, dungeonZone.ZoneGroupId, dungeonZone);
         if (!hasFreeEntry && dungeonZone.ItemId == 0)
         {
             character.SendErrorMessage(ErrorMessageType.InstanceVisitLimit);
@@ -413,7 +416,7 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
                 return false;
             }
             // Ticket-paid entries are allowed beyond the free attempt cap: rotate out the oldest
-            // attempt so QueuePlayer's CheckEntryAttemptCount(add=true) accepts this entry.
+            // attempt so QueuePlayer's CheckEntryAttemptCount accepts this entry.
             RemoveOldestEntryAttempt(character.Id, dungeonZone.ZoneGroupId);
         }
 
@@ -571,7 +574,10 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
         }
     }
 
-    public bool CheckEntryAttemptCount(uint characterId, uint zoneGroupId, IndunZone indunZone, bool addAsNewEnty)
+    /// <summary>
+    /// Tells if the player has an entry left for the dungeon
+    /// </summary>
+    public bool CheckEntryAttemptCount(uint characterId, uint zoneGroupId, IndunZone indunZone)
     {
         lock (_lock)
         {
@@ -596,14 +602,24 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
                 return false;
             }
 
-            // Add current entry attempt if requested
-            if (addAsNewEnty)
-            {
-                entriesList.Add(DateTime.UtcNow);
-                Logger.Debug($"Added entry for player {characterId} in zone {zoneGroupId}, Count is now {entriesList.Count}");
-            }
-
             return true; // true - you could also go to the dungeon, false - used up free attempts, used up extra attempts
+        }
+    }
+
+    /// <summary>
+    /// Uses up one of the player's entries for the dungeon
+    /// </summary>
+    public void AddEntry(uint characterId, uint zoneGroupId)
+    {
+        lock (_lock)
+        {
+            if (!EntryHistory.TryGetValue(characterId, out var zoneAndEntries))
+                EntryHistory.Add(characterId, zoneAndEntries = []);
+            if (!zoneAndEntries.TryGetValue(zoneGroupId, out var entriesList))
+                zoneAndEntries.Add(zoneGroupId, entriesList = []);
+
+            entriesList.Add(DateTime.UtcNow);
+            Logger.Debug($"Added entry for player {characterId} in zone {zoneGroupId}, Count is now {entriesList.Count}");
         }
     }
 

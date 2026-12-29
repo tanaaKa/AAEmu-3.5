@@ -45,6 +45,66 @@ public class TeamManagerTests
     }
 
     [Test]
+    [Arguments(2u, 0, true)]
+    [Arguments(2u, 59, true)]
+    [Arguments(2u, 61, false)]
+    [Arguments(1u, 0, false)]
+    public async Task BlocksInvite_OpenInvitation_OnlyInTimeAndFromSomebodyElse(uint earlierOwner, int secondsAgo, bool blocks)
+    {
+        var now = DateTime.UtcNow;
+        var pending = new InvitationTemplate { Owner = NewMember(earlierOwner), Target = NewMember(3), Time = now.AddSeconds(-secondsAgo) };
+
+        await Assert.That(TeamManager.BlocksInvite(pending, NewMember(1), now)).IsEqualTo(blocks);
+        await Assert.That(TeamManager.BlocksInvite(null, NewMember(1), now)).IsFalse();
+    }
+
+    [Test]
+    [Arguments(false, false)]
+    [Arguments(true, true)]
+    public async Task AskToJoin_AfterAnUnansweredInvite_WorksOnceTheTargetWasOffline(bool relogged, bool joins)
+    {
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(new ChatChannel { ChatType = ChatType.Party });
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, Mock.Of<ITeamIdManager>().Object);
+        var (first, second, target) = (NewMember(1), NewMember(2), NewMember(3));
+        manager.CreateSoloTeam(second, true);
+        var team = manager.GetActiveTeamByUnit(2);
+        manager.AskToJoin(first, target.Name, 0, true, target);
+        if (relogged)
+            manager.SetOffline(target);
+
+        manager.AskToJoin(second, target.Name, team.Id, true, target);
+        manager.ReplyToJoinTeam(target, team.Id, true, 2, !joins, target.Name, false);
+
+        await Assert.That(manager.GetActiveTeamByUnit(3) == team).IsEqualTo(joins);
+    }
+
+    [Test]
+    public async Task AskToJoin_TargetInAnotherTeam_LeavesItThere()
+    {
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(new ChatChannel { ChatType = ChatType.Party });
+        var mockTeamId = Mock.Of<ITeamIdManager>();
+        var next = 100u;
+        mockTeamId.GetNextId().Returns(() => ++next);
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, mockTeamId.Object);
+        var (owner, target) = (NewMember(1), NewMember(2));
+        manager.CreateSoloTeam(owner, true);
+        manager.CreateSoloTeam(target, true);
+        var team = manager.GetActiveTeamByUnit(1);
+
+        manager.AskToJoin(owner, target.Name, team.Id, true, target);
+        manager.ReplyToJoinTeam(target, team.Id, true, 1, false, target.Name, false);
+
+        await Assert.That(team.MembersCount()).IsEqualTo(1);
+    }
+
+    private static Character NewMember(uint id)
+    {
+        return new Character(new UnitCustomModelParams()) { Id = id, Name = $"Member{id}" };
+    }
+
+    [Test]
     [Arguments(1u, DiceBidRuleKind.AutoAccept, DiceBidRuleKind.AutoAccept)]
     [Arguments(1u, DiceBidRuleKind.AutoGiveUp, DiceBidRuleKind.AutoGiveUp)]
     [Arguments(1u, (DiceBidRuleKind)7, DiceBidRuleKind.Default)]

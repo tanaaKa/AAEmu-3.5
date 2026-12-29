@@ -969,6 +969,10 @@ public partial class Npc : Unit
                 oldHpValue, newHpValue, killReason))
             CharacterTagging.AddTagger((Unit)attackerBase, oldHpValue - newHpValue);
 
+        // Being noticed also tags a player, only real damage begins the dungeon
+        if (killReason == KillReason.Damage && newHpValue < oldHpValue && attackerBase is Character or Units.Mate or Slave)
+            ParentWorld?.DungeonInstance?.Begin();
+
         base.PostUpdateCurrentHp(attackerBase, oldHpValue, newHpValue, killReason);
     }
 

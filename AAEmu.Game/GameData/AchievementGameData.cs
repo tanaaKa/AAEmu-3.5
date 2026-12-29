@@ -6,11 +6,15 @@ using AAEmu.Game.Utils.DB;
 
 using Microsoft.Data.Sqlite;
 
+using NLog;
+
 namespace AAEmu.Game.GameData;
 
 [GameData]
 public class AchievementGameData : Singleton<AchievementGameData>, IGameDataLoader
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
     // Empty rather than null before Load runs: a character can be built (and level up) without
     // content, and the achievement side of that must answer "nothing" rather than throw.
     private Dictionary<uint, CharRecords> _charRecords = [];
@@ -168,8 +172,40 @@ public class AchievementGameData : Singleton<AchievementGameData>, IGameDataLoad
         }
     }
 
+    /// <summary>
+    /// Drops the achievements the game has switched off, together with everything that waits for them.
+    /// Many of them have no text and all of them would still be earned and paid.
+    /// </summary>
+    private void RemoveInactive()
+    {
+        var inactive = _achievements.Values.Where(achievement => !achievement.IsActive).Select(achievement => achievement.Id).ToHashSet();
+        foreach (var achievementId in inactive)
+        {
+            _achievements.Remove(achievementId);
+            _achievementObjectives.Remove(achievementId);
+            _preCompletedAchievements.Remove(achievementId);
+        }
+
+        foreach (var objectives in _achievementObjectives.Values)
+            objectives.RemoveAll(WaitsForInactive);
+        foreach (var achievement in _achievements.Values)
+        {
+            foreach (var objective in achievement.AchievementObjectives.Where(WaitsForInactive).ToList())
+                achievement.AchievementObjectives.Remove(objective);
+        }
+
+        Logger.Info($"Loaded {_achievements.Count} achievements, {inactive.Count} are switched off");
+        return;
+
+        bool WaitsForInactive(AchievementObjectives objective) =>
+            _charRecords.TryGetValue(objective.RecordId, out var record) &&
+            record.KindId == CharRecordKind.CompleteAchievement && inactive.Contains((uint)record.Value1);
+    }
+
     public void PostLoad()
     {
+        RemoveInactive();
+
         _achievementsByRecord = [];
         foreach (var (achievementId, objectives) in _achievementObjectives)
         {

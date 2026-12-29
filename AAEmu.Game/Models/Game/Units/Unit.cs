@@ -6,6 +6,7 @@ using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Connections;
 using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Core.Packets;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
@@ -323,6 +324,23 @@ public class Unit : BaseUnit, IUnit
             if (!field)
                 BroadcastPacket(new SCCombatClearedPacket(ObjId), true);
         }
+    }
+
+    /// <summary>
+    /// Tells the clients that this unit is not in combat when the fight is over here.
+    /// They put a unit in combat on their own for every damage they are shown, also for bleeding from a dead monster.
+    /// </summary>
+    /// <param name="packets">Takes the packet when the damage was put there as well</param>
+    internal void EndCombatShownByDamage(CompressedGamePackets packets = null)
+    {
+        if (this is not (Character or Mate or Slave) || IsInBattle || IsInDuel)
+            return;
+
+        var cleared = new SCCombatClearedPacket(ObjId);
+        if (packets != null)
+            packets.AddPacket(cleared);
+        else
+            BroadcastPacket(cleared, true);
     }
 
     public bool IsInDuel { get; set; }

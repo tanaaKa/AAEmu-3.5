@@ -860,7 +860,7 @@ public partial class ItemContainer
         AchievementManager.Instance.ReportItemAcquired(character, item.TemplateId, item.Grade, count);
     }
 
-    private bool CheckPickupLimit(ItemTemplate template, int amountToAdd)
+    internal bool CheckPickupLimit(ItemTemplate template, int amountToAdd)
     {
         if (template.PickupLimit <= 0 || amountToAdd <= 0)
             return true;

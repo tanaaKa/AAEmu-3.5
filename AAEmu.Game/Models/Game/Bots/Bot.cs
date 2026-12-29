@@ -1,6 +1,7 @@
 ﻿using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Network.Connections;
 using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Models.Account;
 using AAEmu.Game.Models.Game.Char;
 
 using NLog;
@@ -17,6 +18,9 @@ public class Bot(string name, uint characterId, uint accountId)
     public string Name { get; } = name;
     public uint CharacterId { get; } = characterId;
     public uint AccountId { get; } = accountId;
+
+    /// <summary>Known while the bot is offline as well, new bots are spread over the races by it</summary>
+    public Race Race { get; init; }
 
     public BotSession Session { get; private set; }
     public GameConnection Connection { get; private set; }
@@ -110,7 +114,9 @@ public class Bot(string name, uint characterId, uint accountId)
         {
             AccountId = AccountId,
             State = GameState.Lobby,
-            LastPing = DateTime.UtcNow
+            LastPing = DateTime.UtcNow,
+            // A client gets this with its keys at login, without it the auction house refuses every lot
+            AuctionPostingAccess = AuctionPostingAccess.Default
         };
         return Connection;
     }

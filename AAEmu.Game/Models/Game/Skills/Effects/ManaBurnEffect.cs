@@ -57,5 +57,6 @@ public class ManaBurnEffect : EffectTemplate
             _manaBurn = burnedMana
         };
         targetUnit.BroadcastPacket(packet, true);
+        DamageEffect.EndCombatShownByDamage(casterUnit, targetUnit);
     }
 }

@@ -51,7 +51,11 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
     // set while game-handler threads concurrently join/disband. Reads (TryGetValue,
     // Values) are lock-free; mutations (TryAdd, TryRemove) are internally synced.
     private readonly ConcurrentDictionary<uint, Team> _activeTeams = new(); // teamId, Team
-    private readonly Dictionary<uint, InvitationTemplate> _activeInvitations = []; // targetId, InvitationTemplate
+    // Written by game-handler threads and by the bot tick at the same time
+    private readonly ConcurrentDictionary<uint, InvitationTemplate> _activeInvitations = new(); // targetId, InvitationTemplate
+
+    /// <summary>How long an invitation waits for its answer</summary>
+    internal static readonly TimeSpan InvitationLifetime = TimeSpan.FromSeconds(60);
 
     public Team GetActiveTeamByUnit(uint unitId)
     {
@@ -102,6 +106,33 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
         return _activeInvitations.TryGetValue(targetId, out var invitation) ? invitation : null;
     }
 
+    /// <summary>
+    /// Whether an open invitation stands in the way of a new one. One without an answer in time does not,
+    /// and the same player may ask again when the first window got lost.
+    /// </summary>
+    internal static bool BlocksInvite(InvitationTemplate pending, Character owner, DateTime now)
+    {
+        return pending != null && pending.Owner.Id != owner.Id && pending.Time + InvitationLifetime > now;
+    }
+
+    /// <summary>
+    /// Forgets the invitations to and from somebody who leaves the world
+    /// </summary>
+    private void DropInvitations(Character unit)
+    {
+        foreach (var (targetId, invitation) in _activeInvitations)
+        {
+            if (targetId == unit.Id || invitation.Owner.Id == unit.Id)
+                _activeInvitations.TryRemove(targetId, out _);
+        }
+    }
+
+    private static void LogInvite(Character owner, Character target, string what)
+    {
+        if (!BotManager.IsBot(owner) || !BotManager.IsBot(target))
+            Logger.Info($"Party invite from {owner.Name} to {target.Name}: {what}");
+    }
+
     public void InviteAreaToTeam(Character owner, uint teamId, bool isParty)
     {
         var characters = WorldManager.GetAround<Character>(owner, 100.0f); // CHECK IF 100m
@@ -119,20 +150,36 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
     public void AskToJoin(Character owner, string targetName, uint teamId, bool isParty, Character targetObj = null)
     {
         var target = targetObj ?? worldManager.GetCharacter(targetName);
-        if (target == null) return;
+        if (target == null)
+        {
+            owner.SendErrorMessage(ErrorMessageType.TeamInviteeOffline);
+            return;
+        }
+
+        if (target.Id == owner.Id)
+            return;
         // TODO - CONFIG INVITE DISABLED
 
         // Only hostile players cannot be invited (friendly and neutral are allowed, supports custom nations)
         if (owner.GetRelationStateTo(target) == RelationState.Hostile)
         {
+            LogInvite(owner, target, "refused, their factions are hostile");
             owner.SendErrorMessage(ErrorMessageType.TeamInviteRefused);
             return;
         }
 
-
         var activeTeam = GetActiveTeam(teamId);
-        if (GetActiveInvitation(target.Id) != null)
+        if (GetActiveTeamByUnit(target.Id) is { } targetTeam)
         {
+            LogInvite(owner, target, "refused, the target is in a team already");
+            owner.SendErrorMessage(targetTeam == activeTeam ? ErrorMessageType.TeamInviteeMember : ErrorMessageType.TeamInviteeInTeam);
+            return;
+        }
+
+        var pending = GetActiveInvitation(target.Id);
+        if (BlocksInvite(pending, owner, DateTime.UtcNow))
+        {
+            LogInvite(owner, target, $"refused, an invite from {pending.Owner.Name} is still open");
             owner.SendPacket(new SCRejectedTeamPacket(targetName, isParty));
             return;
         }
@@ -156,14 +203,15 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
             }
         }
 
-        _activeInvitations.Add(target.Id, new InvitationTemplate
+        _activeInvitations[target.Id] = new InvitationTemplate
         {
             Owner = owner,
             Target = target,
             IsParty = activeTeam?.IsParty ?? isParty,
             Time = DateTime.UtcNow,
             TeamId = activeTeam?.Id ?? 0u,
-        });
+        };
+        LogInvite(owner, target, "sent");
         target.SendPacket(new SCAskToJoinTeamPacket(activeTeam?.Id ?? 0u, owner.Id, owner.Name, isParty));
     }
 
@@ -176,17 +224,20 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
             return;
         }
 
-        if (isReject || activeInvitation.Time.AddSeconds(60) < DateTime.UtcNow) // 60 seconds for timeout
+        var waited = DateTime.UtcNow - activeInvitation.Time;
+        LogInvite(activeInvitation.Owner, target, $"answered after {waited.TotalSeconds:F1} s, reject {isReject}, team {teamId}, party {isParty}, owner {ownerId}, name '{charName}', area {isArea}");
+
+        if (isReject || waited > InvitationLifetime)
         {
             activeInvitation.Owner.SendPacket(new SCRejectedTeamPacket(activeInvitation.Target.Name, activeInvitation.IsParty));
-            _activeInvitations.Remove(target.Id);
+            _activeInvitations.TryRemove(target.Id, out _);
             return;
         }
 
         if (isArea)
         {
             // TODO
-            _activeInvitations.Remove(target.Id);
+            _activeInvitations.TryRemove(target.Id, out _);
             return;
         }
 
@@ -199,7 +250,7 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
             }
             else
             {
-                _activeInvitations.Remove(target.Id);
+                _activeInvitations.TryRemove(target.Id, out _);
                 // TODO - ERROR TEAM DO NOT EXISTS ANYMORE
                 return;
             }
@@ -210,7 +261,7 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
             {
                 // ERROR TEAM IS FULL
                 target.SendErrorMessage(ErrorMessageType.TeamFull);
-                _activeInvitations.Remove(activeInvitation.Target.Id);
+                _activeInvitations.TryRemove(activeInvitation.Target.Id, out _);
                 return;
             }
 
@@ -232,7 +283,7 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
             }
         }
 
-        _activeInvitations.Remove(activeInvitation.Target.Id);
+        _activeInvitations.TryRemove(activeInvitation.Target.Id, out _);
     }
 
     public void MoveTeamMember(Character owner, uint teamId, uint targetId, uint target2Id, byte fromIndex, byte toIndex)
@@ -587,6 +638,8 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
 
     public void SetOffline(Character unit)
     {
+        DropInvitations(unit);
+
         var activeTeam = GetActiveTeamByUnit(unit.Id);
         var memberInfo = activeTeam?.ChangeStatus(unit);
         if (memberInfo == null) return;

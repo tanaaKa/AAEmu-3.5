@@ -52,6 +52,16 @@ public class BotTests
     }
 
     [Test]
+    public async Task OpenConnection_NewBot_MayPostToTheAuctionHouse()
+    {
+        var bot = new Bot("Tester", 10, 1_900_000_000);
+
+        var connection = bot.OpenConnection();
+
+        await Assert.That(connection.AuctionPostingAccess?.CanPost).IsEqualTo(true);
+    }
+
+    [Test]
     public async Task Send_WithBody_RunsHandlerOnBotConnection()
     {
         var bot = new Bot("Tester", 10, 1_900_000_000);

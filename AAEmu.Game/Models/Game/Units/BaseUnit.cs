@@ -4,6 +4,7 @@ using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Housing;
 using AAEmu.Game.Models.Game.Items.Containers;
+using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
@@ -71,7 +72,7 @@ public class BaseUnit : GameObject, IBaseUnit
             zoneFaction = FactionManager.Instance.GetFaction(FactionsEnum.Neutral);
         }
         var targetMotherFaction = target.Faction?.MotherId ?? 0;
-        if (this is Character && targetMotherFaction != 0 && (targetMotherFaction == zoneFaction.MotherId || targetMotherFaction == zoneFaction.Id))
+        if (this is Character && !IsFightingNpc(target, ObjId) && targetMotherFaction != 0 && (targetMotherFaction == zoneFaction.MotherId || targetMotherFaction == zoneFaction.Id))
         {
             // Target is protected by mother zone, can't attack it
             return false;
@@ -122,6 +123,15 @@ public class BaseUnit : GameObject, IBaseUnit
         */
 
         return relation == RelationState.Hostile;
+    }
+
+    /// <summary>
+    /// Guards attack enemies on sight, so their home region does not protect them.
+    /// Any other NPC loses that protection while it fights the attacker.
+    /// </summary>
+    internal static bool IsFightingNpc(BaseUnit target, uint attackerObjId)
+    {
+        return target is Npc npc && (npc.Template?.Aggression == true || npc.AggroTable.ContainsKey(attackerObjId));
     }
 
     /// <summary>

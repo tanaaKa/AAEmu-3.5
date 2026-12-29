@@ -1,4 +1,6 @@
+﻿using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Utils.Scripts;
@@ -6,8 +8,7 @@ using AAEmu.Game.Utils.Scripts;
 namespace AAEmu.Game.Scripts.Commands;
 
 /// <summary>
-/// GM helper used by the headless quest test stand to clear dungeon entry attempt history
-/// so repeated verified runs do not exhaust the free entry counter. Usage: /indunreset.
+/// Gives a player all dungeon entries back, for every dungeon. The player may be offline.
 /// </summary>
 public class IndunReset : ICommand
 {
@@ -20,17 +21,30 @@ public class IndunReset : ICommand
 
     public string GetCommandLineHelp()
     {
-        return "";
+        return "[player]";
     }
 
     public string GetCommandHelpText()
     {
-        return "Test helper: resets the current character's dungeon entry attempt history.";
+        return "Resets the dungeon entry limit for yourself or for another player.";
     }
 
     public void Execute(Character character, string[] args, IMessageOutput messageOutput)
     {
-        IndunManager.Instance.ClearEntryHistory(character.Id);
-        CommandManager.SendNormalText(this, messageOutput, "Dungeon entry history cleared");
+        var targetId = character.Id;
+        var targetName = character.Name;
+        if (args.Length > 0)
+        {
+            targetName = args[0].NormalizeName();
+            targetId = NameManager.Instance.GetCharacterId(targetName);
+            if (targetId == 0)
+            {
+                CommandManager.SendErrorText(this, messageOutput, $"There is no player named {targetName}");
+                return;
+            }
+        }
+
+        IndunManager.Instance.ClearEntryHistory(targetId);
+        CommandManager.SendNormalText(this, messageOutput, $"Reset the dungeon entries of {targetName}");
     }
 }

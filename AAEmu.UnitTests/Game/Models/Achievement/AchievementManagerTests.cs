@@ -142,6 +142,50 @@ public class AchievementManagerTests
         await Assert.That(manager.Complete(character, FirstTierId)).IsFalse();
     }
 
+    [Test]
+    public async Task SwitchedOffAchievement_IsNeitherCountedNorListedNorCompleted()
+    {
+        using var scope = new AchievementDataScope(SwitchedOffRows);
+        var character = new CharacterMock { Id = 6, Name = "Tester" };
+        var manager = AchievementManager.Instance;
+
+        for (var i = 0; i < 5; i++)
+            manager.ReportSkillUsed(character, 12823, sendPackets: false);
+
+        await Assert.That(character.Achievements.IsComplete(2197)).IsFalse();
+        await Assert.That(manager.Complete(character, 2197)).IsFalse();
+        await Assert.That(manager.BuildList(character, includeUntouched: true).Any(row => row.Id == 2197)).IsFalse();
+
+        // Earned before the achievement was dropped
+        character.Achievements.Complete(2197, DateTime.UtcNow);
+        await Assert.That(manager.BuildList(character).Any(row => row.Id == 2197)).IsFalse();
+    }
+
+    [Test]
+    public async Task ActiveAchievement_DoesNotWaitForSwitchedOffOnes()
+    {
+        using var scope = new AchievementDataScope(SwitchedOffRows);
+        var character = new CharacterMock { Id = 7, Name = "Tester" };
+        var manager = AchievementManager.Instance;
+
+        for (var i = 0; i < 3; i++)
+            manager.ReportDuelWon(character, sendPackets: false);
+
+        // 170 asks for 1651 and 2197, 3637 asks for 2197 to be earned first
+        await Assert.That(character.Achievements.IsComplete(170)).IsTrue();
+        await Assert.That(character.Achievements.IsComplete(3637)).IsTrue();
+    }
+
+    private static readonly string[] SwitchedOffRows =
+    [
+        "INSERT INTO achievements (id, complete_num, complete_or, is_active, is_hidden, item_num, item_id, name, or_unit_reqs) VALUES " +
+            "(2197, 5, 0, 0, 0, 1, 36007, 'switched off', 0), (170, 0, 1, 1, 0, 1, 0, 'parent', 0), (3637, 3, 0, 1, 0, 1, 0, 'next year', 0)",
+        "INSERT INTO achievement_objectives (id, achievement_id, or_unit_reqs, record_id) VALUES " +
+            "(4959, 2197, 0, 3981), (1, 170, 0, 9001), (2, 170, 0, 9002), (3, 3637, 0, 2867)",
+        "INSERT INTO pre_completed_achievements (id, completed_achievement_id, my_achievement_id) VALUES (334, 2197, 3637)",
+        "INSERT INTO char_records (id, kind_id, value1, value2) VALUES (3981, 41, 12823, 0), (9001, 9, 1651, 0), (9002, 9, 2197, 0)"
+    ];
+
     /// <summary>Loads only the 3.5 rows this class needs and restores the singleton afterwards.</summary>
     private sealed class AchievementDataScope : IDisposable
     {
@@ -151,7 +195,7 @@ public class AchievementManagerTests
         private readonly object? _previous;
         private readonly SqliteConnection _db;
 
-        public AchievementDataScope()
+        public AchievementDataScope(params string[] moreRows)
         {
             _db = new SqliteConnection("Data Source=:memory:");
             _db.Open();
@@ -177,6 +221,9 @@ public class AchievementManagerTests
             Execute("INSERT INTO pre_completed_achievements " +
                 "(id, completed_achievement_id, my_achievement_id) VALUES (333, 1651, 1652)");
             Execute("INSERT INTO char_records (id, kind_id, value1, value2) VALUES (2867, 45, 0, 0)");
+
+            foreach (var rows in moreRows)
+                Execute(rows);
 
             var data = new AchievementGameData();
             data.Load(_db, _db);

@@ -340,6 +340,14 @@ public class UccManager(IUccIdManager uccIdManager) : Singleton<UccManager>, IUc
         if (!_uploadQueue.Remove(connection.Id, out var ucc))
             return;
 
+        // No Crest Ink for somebody who cannot pay for it
+        var character = connection.GameConnection.ActiveChar;
+        if (!character.ChangeMoney(SlotType.Inventory, -50000))
+        {
+            connection.SendPacket(new TCEmblemStreamRecvStatusPacket(EmblemStreamStatus.End));
+            return;
+        }
+
         var id = uccIdManager.GetNextId();
 
         ucc.Id = id;
@@ -357,10 +365,6 @@ public class UccManager(IUccIdManager uccIdManager) : Singleton<UccManager>, IUc
 #endif
 
         connection.SendPacket(new TCEmblemStreamRecvStatusPacket(EmblemStreamStatus.End));
-
-        var character = connection.GameConnection.ActiveChar;
-
-        connection.GameConnection.ActiveChar.ChangeMoney(SlotType.Inventory, -50000);
 
         var newItem = (UccItem)ItemManager.Instance.Create((int)ItemConstants.CrestInk, 1, 0, true); // Crest Ink
         newItem.UccId = id;

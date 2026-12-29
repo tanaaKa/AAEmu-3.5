@@ -245102,6 +245102,7 @@
   {
     "Id": 0,
     "UnitId": 5018,
+    "RelatedIds": [1224],
     "Title": "Prison Door Lever",
     "Position": {
       "X": 14139.0,
@@ -274727,6 +274728,7 @@
   {
     "Id": 0,
     "UnitId": 3391,
+    "RelatedIds": [3378],
     "Title": "Hanging Skeleton",
     "Position": {
       "X": 14799.73,

@@ -464,6 +464,13 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
                                 //MaxStack = reader.GetInt32("max_stack") // added in 5+
                             };
 
+                            // One lot without its item would make every search fail
+                            if (auctionLot.Item == null)
+                            {
+                                Logger.Warn($"Auction lot {auctionLot.Id} of {auctionLot.ClientName} is left out, its item no longer exists");
+                                continue;
+                            }
+
                             AddAuctionLot(auctionLot);
                         }
                     }
@@ -696,6 +703,7 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
             return;
         }
 
+        Logger.Info($"[AH] {player.Name} searched page {search.Page}, {searchedArticles.Count} of {AuctionLots.Count} lots match");
         var articles = SortArticles(searchedArticles, search.SortKind, search.SortOrder).ToArray();
         var dividedLists = Helpers.SplitArray(articles, 9); // Разделяем массив на массивы по 9 значений
 
@@ -722,8 +730,9 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
             return;
         }
 
+        // Only what lies in the seller's own bag can be listed, and a price is never below zero
         var item = itemManager.GetItemByItemId(itemId);
-        if (item == null)
+        if (item == null || !player.Inventory.Bag.Items.Contains(item) || startPrice < 0 || buyoutPrice < 0)
         {
             return;
         }

@@ -1579,6 +1579,10 @@ public partial class Character : Unit, ICharacter
     {
         lock (_moneyLock)
         {
+            // Taking money is refused when there is not enough of it
+            if (amount < 0 && (typeTo == SlotType.Inventory && Money + amount < 0 || typeTo == SlotType.Bank && Money2 + amount < 0))
+                return false;
+
             switch (typeFrom)
             {
                 case SlotType.Inventory:
