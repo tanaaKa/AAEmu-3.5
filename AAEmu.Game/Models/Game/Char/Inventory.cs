@@ -1257,11 +1257,21 @@ public class Inventory
                 Owner.Quests.OnQuestItemManuallyDestroyed(item);
     }
 
+    /// <summary>
+    /// The contents of the chest the character has open, null for anything else
+    /// </summary>
+    private CofferContainer GetOpenedCoffer(ulong dbId)
+    {
+        if (ItemManager.Instance.GetItemContainerByDbId(dbId) is CofferContainer coffer && coffer.IsOpenedBy(Owner))
+            return coffer;
+
+        Logger.Warn($"{Owner.Name} ({Owner.Id}) tried to move items of container {dbId} without having it open");
+        return null;
+    }
+
     public bool SwapCofferItems(ulong fromItemId, ulong toItemId, SlotType fromSlotType, byte fromSlot, SlotType toSlotType, byte toSlot, ulong dbId)
     {
-        // TODO: Verify if you have access to the coffer
-
-        var relatedCoffer = ItemManager.Instance.GetItemContainerByDbId(dbId);
+        var relatedCoffer = GetOpenedCoffer(dbId);
 
         ItemContainer sourceContainer = null;
         ItemContainer targetContainer = null;
@@ -1288,9 +1298,7 @@ public class Inventory
 
     public bool SplitCofferItems(int count, ulong fromItemId, ulong toItemId, SlotType fromSlotType, byte fromSlot, SlotType toSlotType, byte toSlot, ulong dbId)
     {
-        // TODO: Verify if you have access to the coffer
-
-        var relatedCoffer = ItemManager.Instance.GetItemContainerByDbId(dbId);
+        var relatedCoffer = GetOpenedCoffer(dbId);
 
         ItemContainer sourceContainer = null;
         ItemContainer targetContainer = null;

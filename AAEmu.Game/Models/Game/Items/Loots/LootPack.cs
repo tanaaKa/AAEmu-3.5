@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.Items.Actions;
@@ -552,6 +553,7 @@ public class LootPack
                 continue;
             }
 
+            AchievementManager.Instance.ReportEvent(character, CharRecordKind.GetLootitem, itemTemplateId, count);
             given = true;
         }
 

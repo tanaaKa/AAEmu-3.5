@@ -1,4 +1,6 @@
-﻿using AAEmu.Game.Models.Game.Items.Actions;
+﻿using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.DoodadObj;
+using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Items.Templates;
 
 namespace AAEmu.Game.Models.Game.Items.Containers;
@@ -9,6 +11,14 @@ public class CofferContainer(uint ownerId, bool createWithNewId)
     public byte CofferPermission { get; set; } = 0;
     public ChestType CofferType { get; set; }
 
+    /// <summary>The chest these items are in</summary>
+    public DoodadCoffer Coffer { get; set; }
+
+    /// <summary>
+    /// Whether the character has the chest open. Without this a forged request could reach into any chest or bag.
+    /// </summary>
+    public bool IsOpenedBy(ICharacter character) => character != null && Coffer?.OpenedBy?.Id == character.Id;
+
     // Coffers are considered trade windows in the item manipulation code
 
     private bool CanAcceptTemplate(ItemTemplate itemTemplate)
@@ -17,6 +27,10 @@ public class CofferContainer(uint ownerId, bool createWithNewId)
         if (itemTemplate.ExpAbsLifetime > 0 ||
             itemTemplate.ExpOnlineLifetime > 0 ||
             itemTemplate.ExpDate > 0)
+            return false;
+
+        // Some chests only take certain kinds of items
+        if (Coffer?.PrivateCoffer?.AllowedItemCategoryIds is { Count: > 0 } categories && !categories.Contains(itemTemplate.CategoryId))
             return false;
 
         // Otherwordly Storage Chest will accept pretty much any other item
@@ -35,7 +49,7 @@ public class CofferContainer(uint ownerId, bool createWithNewId)
 
     public override bool CanAccept(Item item, int targetSlot)
     {
-        return item == null || (!item.HasFlag(ItemFlag.SoulBound) &&
+        return item == null || ((CofferType == ChestType.Otherworldly || !item.HasFlag(ItemFlag.SoulBound)) &&
                                 CanAcceptTemplate(item.Template) &&
                                 base.CanAccept(item, targetSlot));
     }

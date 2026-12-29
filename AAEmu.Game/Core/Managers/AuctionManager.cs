@@ -81,17 +81,8 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
                 buyMail.Send();
             }
 
+            // The achievements count when the mail is emptied, so that players who were offline get them as well
             RemoveAuctionLot(itemToRemove);
-
-            // Auction achievements: credit the online buyer and seller. Offline parties are paid
-            // by mail and catch up from their character state at the next entry.
-            var buyerCharacter = WorldManager.Instance.GetAllCharacters().FirstOrDefault(c => c.Name == buyer);
-            if (buyerCharacter != null)
-                AchievementManager.Instance.ReportAuctionBought(buyerCharacter);
-
-            var sellerCharacter = WorldManager.Instance.GetCharacterById(itemToRemove.ClientId);
-            if (sellerCharacter != null)
-                AchievementManager.Instance.ReportAuctionSold(sellerCharacter);
         }
     }
 

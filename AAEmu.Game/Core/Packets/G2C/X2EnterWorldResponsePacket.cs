@@ -3,6 +3,7 @@ using AAEmu.Commons.Network;
 using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Network.Connections;
 using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Models.Game;
 
 namespace AAEmu.Game.Core.Packets.G2C;
 
@@ -36,7 +37,7 @@ public class X2EnterWorldResponsePacket : GamePacket
         stream.Write(_token);                // SC 0
         stream.Write(_port);                 // SP 1250
         stream.Write(Helpers.UnixTimeNow()); // WF 0
-        stream.Write((uint)300);             // TZ 0
+        stream.Write((uint)ClientClock.MinutesBehindUtc); // TZ 0
         stream.Write(_pubKeySize);           // H, Public Key Size  0401 (Should be 260)
         stream.Write(_pubKeySize);           // H, Pub key len (in pub key) 128 * 2 + 4 = 260
         stream.Write(_dwKeySize);            // 1024

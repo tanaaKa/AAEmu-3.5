@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Utils;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Features;
 using NLog;
 
@@ -23,6 +24,10 @@ public class FeaturesManager(IExperienceManager experienceManager) : Singleton<F
 
         // Enable the Nations UI menu
         Fsets.Set(Feature.nations, true);
+
+        // Refining is off in the default flags, its window does not open without this
+        if (AppConfiguration.Instance.ExtraFeatures.ItemSmelting)
+            Fsets.Set(Feature.itemSmelting, true);
 
         // Enables family invites
         Fsets.Set(Feature.allowFamilyChanges, true);

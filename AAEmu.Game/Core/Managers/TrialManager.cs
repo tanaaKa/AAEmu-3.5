@@ -5,6 +5,7 @@ using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
@@ -317,6 +318,7 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
 
                         // Update trials attended count
                         juryEntry.JuryMember.JuryPoint++;
+                        AchievementManager.Instance.ReportStanding(juryEntry.JuryMember);
                     }
                     trialData.CourtRoom.TrialChatChannel.LeaveChannel(juryEntry.JuryMember); // Remove Jury from courtroom chat
                 }
@@ -793,6 +795,7 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
         {
             defendant.GuiltyCount++;
         }
+        AchievementManager.Instance.ReportStanding(defendant);
         defendant.SendPacket(new SCCrimeChangedPacket(crimeCount, defendant.CrimePoint, defendant.CrimeRecord,
             defendant.GetCrimeState()));
 
@@ -844,6 +847,7 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
         defendant.OfflineGuiltyTime = 0;
         defendant.OfflineGuiltyRegion = CourtRoomRegion.Invalid;
         defendant.NotGuiltyCount++;
+        AchievementManager.Instance.ReportStanding(defendant);
         defendant.CrimePoint -= crimeCount;
         defendant.CrimeRecord -= crimeCount;
         defendant.SendPacket(new SCCrimeChangedPacket(crimeCount, defendant.CrimePoint, defendant.CrimeRecord, defendant.GetCrimeState()));
@@ -856,6 +860,7 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
             // Return to original faction.
             var defaultFactionId = CharacterManager.Instance.GetTemplate(defendant.Race, defendant.Gender).FactionId;
             defendant.SetFaction(defaultFactionId);
+            AchievementManager.Instance.ReportEnrollment(defendant, CharRecordKind.MyDishonorablePoint);
         }
     }
 

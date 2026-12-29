@@ -254,8 +254,8 @@ public sealed class House : Unit
 
     public override void AddVisibleObject(Character character)
     {
+        // SCAddHouse is the list of a player's own houses, it does not belong to a house that comes into view
         character.SendPacket(new SCUnitStatePacket(this));
-        character.SendPacket(new SCAddHousePacket([this]));
         character.SendPacket(new SCHouseStatePacket(this));
 
         // TODO: This should be handled in the base.AddVisibleObject
@@ -387,19 +387,23 @@ public sealed class House : Unit
         return stream;
     }
 
+    /// <summary>
+    /// Writes one entry of the client's list of own houses.
+    /// The owner comes first and the building near the end, the client took the building for the owner when they were swapped.
+    /// </summary>
     public PacketStream WriteAddHouse(PacketStream stream)
     {
         var ownerName = NameManager.Instance.GetCharacterName(OwnerId);
 
         stream.Write(TlId);             // tl
-        stream.Write(TemplateId);       // type
+        stream.Write(OwnerId);          // type(id)
         stream.WriteBc(ObjId);          // bc
         stream.Write(AccountId);        // accountId
         stream.Write(ownerName ?? "");  // owner
         stream.Write(Helpers.ConvertLongX(Transform.World.Position.X));
         stream.Write(Helpers.ConvertLongY(Transform.World.Position.Y));
         stream.Write(Transform.World.Position.Z);
-        stream.Write(OwnerId);          // type(id)
+        stream.Write(TemplateId);       // type
         stream.Write((byte)Permission); // permission
         stream.Write(Name);             // house
         return stream;

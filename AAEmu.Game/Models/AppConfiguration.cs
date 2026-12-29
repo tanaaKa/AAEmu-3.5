@@ -58,6 +58,7 @@ public partial class AppConfiguration
     public ClientDataConfig ClientData { get; set; } = new();
     public SpecialtyConfig Specialty { get; set; } = new();
     public Game.Trading.PackRaidConfig PackRaids { get; set; } = new();
+    public Game.Features.ExtraFeaturesConfig ExtraFeatures { get; set; } = new();
     public ScriptsConfig Scripts { get; set; } = new();
     public ScheduledEventsConfig ScheduledEvents { get; set; } = new();
     public MailConfig Mail { get; set; } = new();

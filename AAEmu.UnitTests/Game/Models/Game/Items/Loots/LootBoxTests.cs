@@ -175,6 +175,30 @@ public class LootBoxTests
         await Assert.That(Run(connection, "SELECT count(*) FROM loots WHERE loot_pack_id = 9000833 AND item_id = 29730 AND min_amount = 2 AND max_amount = 4 AND always_drop = 't'")).IsEqualTo(1L);
     }
 
+    [Test]
+    [Arguments(8000419, 3L, 7L)]
+    [Arguments(8000421, 4L, 14L)]
+    [Arguments(8000607, 4L, 10L)]
+    [Arguments(8000608, 2L, 2L)]
+    public async Task AchievementBoxPatch_FillsTheBoxesOnce(int pack, long items, long pieces)
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        Run(connection, """
+            CREATE TABLE loots (id INTEGER PRIMARY KEY, "group" INTEGER, item_id INTEGER, drop_rate INTEGER,
+                min_amount INTEGER, max_amount INTEGER, loot_pack_id INTEGER, grade_id INTEGER,
+                always_drop BOOLEAN DEFAULT 'f', msg_to_world BOOLEAN DEFAULT 'f');
+            """);
+
+        var patch = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "SQL", "patches", "server", "startup", "2026-12-29-achievement-box-contents.sql"));
+        Run(connection, patch);
+        Run(connection, patch);
+
+        await Assert.That(Run(connection, "SELECT count(DISTINCT loot_pack_id) FROM loots")).IsEqualTo(11L);
+        await Assert.That(Run(connection, $"SELECT count(*) FROM loots WHERE loot_pack_id = {pack} AND always_drop = 't'")).IsEqualTo(items);
+        await Assert.That(Run(connection, $"SELECT sum(max_amount) FROM loots WHERE loot_pack_id = {pack}")).IsEqualTo(pieces);
+    }
+
     private SkillResult CheckUse(params EffectTemplate[] effects)
     {
         var skill = new SkillTemplate { Effects = effects.Select(effect => new SkillEffect { Template = effect }).ToList() };

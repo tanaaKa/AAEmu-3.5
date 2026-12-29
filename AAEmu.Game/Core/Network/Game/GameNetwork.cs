@@ -168,6 +168,8 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSLeaveTeamPacket, 5, typeof(CSLeaveTeamPacket));
         RegisterPacket(CSOffsets.CSKickTeamMemberPacket, 5, typeof(CSKickTeamMemberPacket));
         RegisterPacket(CSOffsets.CSMakeTeamOwnerPacket, 5, typeof(CSMakeTeamOwnerPacket));
+        RegisterPacket(CSOffsets.CSTeamAcceptHandOverOwnerPacket, 5, typeof(CSTeamAcceptHandOverOwnerPacket));
+        RegisterPacket(CSOffsets.CSTeamAcceptOwnerOfferPacket, 5, typeof(CSTeamAcceptOwnerOfferPacket));
         RegisterPacket(CSOffsets.CSRequestGameEventInfoPacket, 5, typeof(CSRequestGameEventInfoPacket));
         //RegisterPacket(0x07e, 1, typeof(CSSetTeamOfficerPacket)); TODO: this packet is not in the offsets 
         RegisterPacket(CSOffsets.CSConvertToRaidTeamPacket, 5, typeof(CSConvertToRaidTeamPacket));
@@ -207,7 +209,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSPayChargeMoneyPacket, 5, typeof(CSPayChargeMoneyPacket));
         RegisterPacket(CSOffsets.CSDeleteMailPacket, 5, typeof(CSDeleteMailPacket));
         RegisterPacket(CSOffsets.CSReportSpamPacket, 5, typeof(CSReportSpamPacket));
-        //RegisterPacket(0x0a1, 1, typeof(CSReturnMailPacket)); TODO: this packet is not in the offsets 
+        RegisterPacket(CSOffsets.CSReturnMailPacket, 5, typeof(CSReturnMailPacket));
         RegisterPacket(CSOffsets.CSRemoveMatePacket, 5, typeof(CSRemoveMatePacket));
         RegisterPacket(CSOffsets.CSChangeMateTargetPacket, 5, typeof(CSChangeMateTargetPacket));
         RegisterPacket(CSOffsets.CSChangeMateNamePacket, 5, typeof(CSChangeMateNamePacket));

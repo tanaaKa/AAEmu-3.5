@@ -5,6 +5,7 @@ using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.CommonFarm.Static;
 using AAEmu.Game.Models.Game.Crime;
@@ -272,6 +273,7 @@ public class CrimeManager(IWorldManager worldManager,
             evidence.AdvanceReportedEvidence(reporter, claim);
         }
 
+        AchievementManager.Instance.ReportEvent(reporter, CharRecordKind.ReportCrime, (uint)claim.Kind);
         return newEvent;
     }
 

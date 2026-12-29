@@ -107,6 +107,7 @@ public class BaseMail
 
         // The returned letter is a new delivery for the original sender.
         Header.Returned = true;
+        Header.Status = MailStatus.Unread;
         IsDelivered = false;
         OpenDate = DateTime.MinValue;
         Body.SendDate = DateTime.UtcNow;

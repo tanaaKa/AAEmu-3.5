@@ -1,7 +1,9 @@
 ﻿using System.Numerics;
 
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.InstantGame.Static;
 using AAEmu.Game.Models.Game.Skills;
@@ -174,6 +176,11 @@ public partial class InstantGame
             memberKiller.Killstreak++;
             memberVictim.Deaths++;
             memberVictim.Killstreak = 0;
+            After(TimeSpan.Zero, () =>
+            {
+                AchievementManager.Instance.ReportEvent(killer, CharRecordKind.BattleFieldKill, _battlefield.Id);
+                AchievementManager.Instance.ReportEvent(victim, CharRecordKind.BattleFieldDeath, _battlefield.Id);
+            });
 
             BroadcastPacket(new SCInstantGameKillPacket(_zoneInstanceId, killer, victim, killerCorps, victimCorps,
                 (sbyte)memberKiller.Killstreak, memberKiller.Corps.TotalKills,

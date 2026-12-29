@@ -304,6 +304,7 @@ public sealed class SkillAuthority(SkillAuthorityGameData data)
             nameof(DoodadFuncRemoveInstance) => skillId == 12016,
             nameof(DoodadFuncCleanupLogicLink) => skillId == 12033,
             nameof(DoodadFuncCoffer) => skillId == 13337,
+            nameof(DoodadFuncPrivateCoffer) => skillId == 13337 && doodad.OwnerId == sender.Id,
             nameof(DoodadFuncNaviOpenBounty) => skillId == 20558,
             nameof(DoodadFuncRecoverItem) => skillId == 11361 && doodad.OwnerId == sender.Id,
             _ => false

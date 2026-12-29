@@ -301,6 +301,20 @@ public class HousingGameData : Singleton<HousingGameData>, IGameDataLoader
         return false;
     }
 
+    /// <summary>
+    /// Whether an item is the design of any building
+    /// </summary>
+    internal bool IsDesignItem(uint itemTemplateId)
+    {
+        foreach (var design in _housingItemHousings)
+        {
+            if (design.Item_Id == itemTemplateId)
+                return true;
+        }
+
+        return false;
+    }
+
     private List<HousingBindingTemplate> LoadHousingBindings(string dataFolder)
     {
         Logger.Info("Loading Housing Templates...");

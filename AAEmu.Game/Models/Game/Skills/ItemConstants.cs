@@ -9,6 +9,7 @@ public enum ItemConstants : uint
     TreasureMapWithCoordinates = 24581,
     AppraisalCertificate = 28085,
     SheetMusic = 28051,
+    GenderSwapCertificate = 30810,
     SalonCertificate = 30811,
     TaxCertificate = 31891,
     BoundTaxCertificate = 31892,

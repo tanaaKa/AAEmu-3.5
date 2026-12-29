@@ -1,0 +1,10 @@
+{
+    "ExtraFeatures": {
+        "PrivateChests": true,
+        "ReturnMail": true,
+        "RaidLeaderOffers": true,
+        "ItemSmelting": true,
+        "KeyCrates": true,
+        "GenderChange": true
+    }
+}

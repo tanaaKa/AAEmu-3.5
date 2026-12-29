@@ -1,6 +1,8 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.DoodadObj.Funcs;
+using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.Housing;
 using AAEmu.Game.Models.Game.Items.Containers;
 
@@ -9,7 +11,24 @@ namespace AAEmu.Game.Models.Game.DoodadObj;
 public class DoodadCoffer : Doodad
 {
     public int Capacity { get; set; }
-    public CofferContainer ItemContainer { get; set; }
+
+    /// <summary>Only set for chests that nobody but the owner can open</summary>
+    public DoodadFuncPrivateCoffer PrivateCoffer { get; init; }
+
+    public CofferContainer ItemContainer
+    {
+        get => _itemContainer;
+        set
+        {
+            _itemContainer = value;
+            if (value == null)
+                return;
+
+            value.Coffer = this;
+            value.CofferType = PrivateCoffer != null ? ChestType.Otherworldly : ChestType.Chest;
+        }
+    }
+    private CofferContainer _itemContainer;
 
     /// <summary>
     /// The character looking into the chest. Somebody who left the game without closing it no longer counts.
@@ -39,8 +58,19 @@ public class DoodadCoffer : Doodad
         base.Delete();
     }
 
+    /// <summary>
+    /// Whether the character may look into the chest. Chests that stand on a ship or in the world stay open to everybody.
+    /// </summary>
+    public bool CanOpen(Character character)
+    {
+        return PrivateCoffer == null && OwnerType != DoodadOwnerType.Housing || AllowedToInteract(character);
+    }
+
     public override bool AllowedToInteract(Character character)
     {
+        if (PrivateCoffer != null)
+            return character.Id == OwnerId && base.AllowedToInteract(character);
+
         var permission = (HousingPermission)Data;
         if (permission == HousingPermission.Public)
             return base.AllowedToInteract(character);

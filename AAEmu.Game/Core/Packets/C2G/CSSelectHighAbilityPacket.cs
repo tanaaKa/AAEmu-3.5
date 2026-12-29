@@ -1,4 +1,5 @@
 using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
@@ -19,6 +20,7 @@ public class CSSelectHighAbilityPacket() : GamePacket(CSOffsets.CSSelectHighAbil
         var character = Connection?.ActiveChar;
         if (character != null && IsValidSource(character, isNpcSwap, objId))
             character.Abilities?.TrySelectHighAbility(oldKind, oldAbility, newKind, newAbility);
+            AchievementManager.Instance.ReportAbilityLevels(character);
     }
 
     internal static bool IsValidSource(Character character, bool isNpcSwap, uint objId)

@@ -638,5 +638,55 @@
         "Z": 102.6,
         "Yaw": 0,
         "SubZoneId": 100724
+    },
+    {
+        "Id": 63,
+        "Name": "Yaturaba near the North Devi River",
+        "ZoneId": 158,
+        "X": 21366.8,
+        "Y": 8816.6,
+        "Z": 448,
+        "Yaw": 0,
+        "SubZoneId": 100063
+    },
+    {
+        "Id": 748,
+        "Name": "Farmer Andor in the Rookborne Mountains",
+        "ZoneId": 138,
+        "X": 25966.1,
+        "Y": 10017.6,
+        "Z": 914,
+        "Yaw": 0,
+        "SubZoneId": 100748
+    },
+    {
+        "Id": 829,
+        "Name": "Demon Queen's Chamber",
+        "ZoneId": 341,
+        "X": 3397.7,
+        "Y": 31970.7,
+        "Z": 456.7,
+        "Yaw": 0,
+        "SubZoneId": 100829
+    },
+    {
+        "Id": 837,
+        "Name": "Sage Statue in Airain Rock",
+        "ZoneId": 193,
+        "X": 7059.1,
+        "Y": 13587.8,
+        "Z": 1137.3,
+        "Yaw": 0,
+        "SubZoneId": 100837
+    },
+    {
+        "Id": 838,
+        "Name": "Sephvell in Two Crowns",
+        "ZoneId": 186,
+        "X": 13825.3,
+        "Y": 10882.9,
+        "Z": 166.6,
+        "Yaw": 0,
+        "SubZoneId": 100838
     }
 ]

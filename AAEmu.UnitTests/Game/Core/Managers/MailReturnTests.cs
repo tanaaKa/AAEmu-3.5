@@ -157,4 +157,42 @@ public sealed class MailReturnTests
         await Assert.That(alice.Mails.UnreadMailCount.UnreadReceived).IsEqualTo(1);
         await Assert.That(mail.IsDelivered).IsTrue();
     }
+
+    [Test]
+    [Arguments(BobId, "Bob", false, BobId)]
+    [Arguments(BobId, "Bob", true, AliceId)]
+    [Arguments(9u, "Gone", false, AliceId)]
+    [Arguments(0u, ".mail", false, AliceId)]
+    public async Task ReturnMail_GoesBackOnceAndOnlyToAPlayerWhoExists(uint senderId, string sender, bool wasReturned, uint receiver)
+    {
+        var mail = SendPlayerMail(senderId, sender, AliceId, "Alice");
+        mail.Header.Returned = wasReturned;
+        mail.Body.CopperCoins = 70;
+        mail.IsDelivered = true;
+        var alice = new CharacterMock { Id = AliceId, Name = "Alice", AccountId = 1 };
+        alice.Mails = new CharacterMails(alice);
+        alice.Mails.CountReceived([mail]);
+        alice.Mails.ReadMail(false, mail.Id);
+
+        alice.Mails.ReturnMail(mail.Id);
+
+        var wentBack = receiver != AliceId;
+        await Assert.That(mail.Header.ReceiverId).IsEqualTo(receiver);
+        await Assert.That(mail.Body.CopperCoins).IsEqualTo(70);
+        await Assert.That(mail.Header.Status).IsEqualTo(wentBack ? MailStatus.Unread : MailStatus.Read);
+        await Assert.That(alice.Mails.UnreadMailCount.TotalReceived).IsEqualTo(wentBack ? 0 : 1);
+        await Assert.That(_mailManager.AllPlayerMails.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ReturnMail_LetterOfSomebodyElse_StaysWhereItIs()
+    {
+        var mail = SendPlayerMail(BobId, "Bob", AliceId, "Alice");
+        var carol = new CharacterMock { Id = CarolId, Name = "Carol", AccountId = 3 };
+        carol.Mails = new CharacterMails(carol);
+
+        carol.Mails.ReturnMail(mail.Id);
+
+        await Assert.That(mail.Header.ReceiverId).IsEqualTo(AliceId);
+    }
 }

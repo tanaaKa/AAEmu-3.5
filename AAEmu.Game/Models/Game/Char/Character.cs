@@ -51,6 +51,9 @@ public partial class Character : Unit, ICharacter
     public ulong AccountId { get; set; }
     public Race Race { get; set; }
     public Gender Gender { get; set; }
+
+    /// <summary>Whether the gender was changed since the last login</summary>
+    public bool GenderChanged { get; set; }
     /// <summary>
     /// The ServerId this character exists on
     /// </summary>
@@ -1509,6 +1512,7 @@ public partial class Character : Unit, ICharacter
                 Expedition?.OnCharacterRefresh(this);
                 Expedition?.AddExp(manager.GetExpeditionExpForLevel(Level));
                 BroadcastPacket(new SCLevelChangedPacket(ObjId, Level), true);
+                TodayAssignments.UnlockFree();
             }
         }
 
@@ -1705,6 +1709,7 @@ public partial class Character : Unit, ICharacter
                 break;
             case GamePointKind.Leadership:
                 LeadershipPoint = Math.Max(0, LeadershipPoint + change);
+                AchievementManager.Instance.ReportLeadership(this, change);
                 break;
             default:
                 Logger.Error($"ChangeGamePoints - Unknown Game Point Type {kind}");
@@ -1799,6 +1804,7 @@ public partial class Character : Unit, ICharacter
         BroadcastPacket(new SCUnitFactionChangedPacket(ObjId, Name, Faction.Id, newFaction, false), true);
         Faction = FactionManager.Instance.GetFaction(newFaction);
         HousingManager.Instance.UpdateOwnedHousingFaction(Id, newFaction);
+        AchievementManager.Instance.ReportFaction(this);
         // TODO : Teleport to Growlgate
         // TODO : Leave guild
     }

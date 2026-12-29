@@ -499,9 +499,9 @@ public class CharacterQuests(Character owner)
     /// <param name="isCompleted"></param>
     /// <returns>Returns the CompletedQuest block that was changed</returns>
     public CompletedQuest SetCompletedQuestFlag(uint questId, bool isCompleted)
-        => SetCompletedQuestFlag(questId, isCompleted, 0, out _);
+        => SetCompletedQuestFlag(questId, isCompleted, 0, out _, false);
 
-    internal CompletedQuest SetCompletedQuestFlag(uint questId, bool isCompleted, int contributionReward, out bool contributionAwarded)
+    internal CompletedQuest SetCompletedQuestFlag(uint questId, bool isCompleted, int contributionReward, out bool contributionAwarded, bool handedIn = true)
     {
         // Calculate block and index
         var completedQuestBlockId = questId / 64;
@@ -527,9 +527,9 @@ public class CharacterQuests(Character owner)
             }
         }
 
-        // Quest achievements only count the first time a quest is flagged complete; the load path
-        // sets the stored bits without going through here.
-        if (isCompleted && !wasCompleted && Owner.IsOnline)
+        // Some achievements ask for the same quest several times, so a repeatable quest counts whenever it is handed in.
+        // The load path sets the stored bits without going through here.
+        if (isCompleted && (handedIn || !wasCompleted) && Owner.IsOnline)
             AchievementManager.Instance.ReportQuestCompleted(Owner, questId);
 
         contributionAwarded = member != null;

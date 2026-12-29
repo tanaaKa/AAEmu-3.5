@@ -78,6 +78,7 @@ public enum CharRecordKind
     BattleFieldKill = 74,
     BattleFieldDeath = 75,
     BattleFieldAssist = 76,
+    HighAbilityLevel = 77,
     HeirLevel = 78,
     GearScoreReached = 90000
 }

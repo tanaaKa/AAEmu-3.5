@@ -576,6 +576,7 @@ public sealed class Mate : Unit
             BroadcastPacket(new SCLevelChangedPacket(ObjId, Level), true);
             // Notify owner of the level up event
             owner.Events.OnMateLevelUp(this, new OnMateLevelUpArgs());
+            AchievementManager.Instance.ReportPetLevel(owner, TemplateId, Level);
             //StartRegen();
         }
     }

@@ -2,6 +2,7 @@
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Game.DoodadObj;
 
 namespace AAEmu.Game.Core.Packets.C2G;
 
@@ -18,8 +19,9 @@ public class CSCofferInteractionPacket() : GamePacket(CSOffsets.CSCofferInteract
             if (!DoodadManager.Instance.OpenCofferDoodad(Connection.ActiveChar, cofferObjId))
             {
                 Logger.Warn($"{Connection.ActiveChar.Name} failed to Open coffer objId {cofferObjId}");
+                var allowed = Connection.ActiveChar.ParentWorld.GetDoodad(cofferObjId) is not DoodadCoffer coffer || coffer.CanOpen(Connection.ActiveChar);
                 // If it failed, the coffer is likely in use by somebody else
-                Connection.ActiveChar.SendErrorMessage(ErrorMessageType.CofferInUse);
+                Connection.ActiveChar.SendErrorMessage(allowed ? ErrorMessageType.CofferInUse : ErrorMessageType.InteractionPermissionDeny);
             }
         }
         else

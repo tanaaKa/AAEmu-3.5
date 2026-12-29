@@ -13,7 +13,10 @@ namespace AAEmu.Game.GameData;
 /// <param name="ItemCount">How many of them</param>
 /// <param name="OrUnitReqs">Whether one of the requirements is enough</param>
 /// <param name="Groups">Groups of quests that the step takes its quest from</param>
-public sealed record TodayQuestStep(uint Id, uint RealStep, uint ItemId, int ItemCount, bool OrUnitReqs, IReadOnlyList<TodayQuestGroup> Groups);
+public sealed record TodayQuestStep(uint Id, uint RealStep, uint ItemId, int ItemCount, bool OrUnitReqs, IReadOnlyList<TodayQuestGroup> Groups)
+{
+    public bool CostsItem => ItemId != 0 && ItemCount > 0;
+}
 
 /// <param name="Id">Id of the group</param>
 /// <param name="OrUnitReqs">Whether one of the requirements is enough</param>

@@ -178,7 +178,10 @@ public sealed class CharacterAbilitySets
         ApplySnapshotSkills(saved);
 
         if (!before.SequenceEqual(after))
+        {
             Owner.BroadcastPacket(new SCAbilitySwappedPacket(Owner.ObjId, before, after), true);
+            AchievementManager.Instance.ReportAbilityChanged(Owner);
+        }
 
         RefreshWireMirror();
         SendUpdated(AbilitySetResponseType.Changed, slot);

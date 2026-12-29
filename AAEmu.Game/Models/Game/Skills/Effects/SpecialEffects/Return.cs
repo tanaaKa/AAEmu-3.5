@@ -1,6 +1,8 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Skills.Static;
+using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Teleport;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World.Transform;
@@ -10,6 +12,29 @@ namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
 
 public class Return : SpecialEffectAction
 {
+    /// <summary>
+    /// Checks a teleport item before it is used, so that it is not used up without moving its owner
+    /// </summary>
+    internal static SkillResult CheckUse(Character character, SkillTemplate skill, SkillItem item)
+    {
+        // The effect falls back to the way out of a dungeon
+        if (character.MainWorldPosition != null)
+            return SkillResult.Success;
+
+        foreach (var effect in skill.Effects)
+        {
+            if (effect.Template is not SpecialEffect { SpecialEffectTypeId: SpecialType.Return, Value1: > 0 } teleport ||
+                PortalManager.Instance.GetWorldGatesById((uint)teleport.Value1) != null)
+                continue;
+
+            Logger.Warn($"{character.Name} ({character.Id}) kept item {item.ItemTemplateId}, destination {teleport.Value1} is missing in worldgates.json");
+            character.SendMessage("The server does not know this destination yet. You keep the item.");
+            return SkillResult.Failure;
+        }
+
+        return SkillResult.Success;
+    }
+
     public override void Execute(BaseUnit caster,
         SkillCaster casterObj,
         BaseUnit target,

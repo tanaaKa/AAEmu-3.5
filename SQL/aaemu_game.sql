@@ -602,6 +602,7 @@ CREATE TABLE IF NOT EXISTS `account_attendance` (
   `month`       tinyint unsigned NOT NULL,
   `day`         tinyint unsigned NOT NULL,
   `attended_at` bigint NOT NULL DEFAULT 0,
+  `rewarded`    tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`account_id`, `year`, `month`, `day`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Account-wide monthly attendance';
 

@@ -54,6 +54,10 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
     // Written by game-handler threads and by the bot tick at the same time
     private readonly ConcurrentDictionary<uint, InvitationTemplate> _activeInvitations = new(); // targetId, InvitationTemplate
 
+    /// <summary>Offers to lead a raid</summary>
+    public TeamLeaderOffers LeaderOffers => LazyInitializer.EnsureInitialized(ref _leaderOffers, () => new TeamLeaderOffers(this));
+    private TeamLeaderOffers _leaderOffers;
+
     /// <summary>How long an invitation waits for its answer</summary>
     internal static readonly TimeSpan InvitationLifetime = TimeSpan.FromSeconds(60);
 
@@ -279,6 +283,7 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
 
                 // Make sure team-mates outside render distance learn each other's ObjId
                 RefreshTeamMemberObjIds(activeTeam, target);
+                LeaderOffers.OnJoined(activeTeam, target, DateTime.UtcNow);
             }
         }
 

@@ -97,6 +97,9 @@ public class NpcManager(IObjectIdManager objectIdManager, IModelManager modelMan
         return Templates.GetValueOrDefault(templateId);
     }
 
+    /// <summary>A complete look with face, hair and colors, such as the default one of a race</summary>
+    public TotalCharacterCustom GetCustomLook(uint id) => TotalCharacterCustoms.GetValueOrDefault(id);
+
     /// <summary>
     /// Returns the dictionary of loaded Templates
     /// </summary>

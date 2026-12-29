@@ -1,6 +1,5 @@
 using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Network.Game;
-using AAEmu.Game.Models.Game.Housing;
 using AAEmu.Game.Models.Game.Items.Actions;
 
 namespace AAEmu.Game.Core.Packets.G2C;
@@ -14,11 +13,6 @@ public class SCMyHousePacket : GamePacket
     private readonly List<ulong> _forceRemove;
     private readonly uint _targetType;
     private readonly int _lockItemSlotKey;
-
-    public SCMyHousePacket(House house)
-        : this(house.TlId, ItemTaskType.Invalid, [], [], 0, 0)
-    {
-    }
 
     public SCMyHousePacket(uint type, ItemTaskType action, List<ItemTask> tasks, List<ulong> forceRemove, uint targetType = 0, int lockItemSlotKey = 0)
         : base(SCOffsets.SCMyHousePacket, 5)

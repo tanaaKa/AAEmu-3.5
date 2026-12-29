@@ -6,6 +6,7 @@ using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.AI;
 using AAEmu.Game.Models.Game.Char;
@@ -622,6 +623,8 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
                     }
                 }
             }
+
+            LoadPrivateCoffers(connection);
 
             // doodad_func_conditional_uses
             using (var command = connection.CreateCommand())
@@ -2692,10 +2695,10 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
                     {
                         var templateId = reader.GetUInt32("id");
 
-                        var cofferCapacity = IsCofferTemplate(templateId);
+                        var coffer = GetCofferFunc(templateId);
 
-                        var template = cofferCapacity > 0
-                            ? new DoodadCofferTemplate { Capacity = cofferCapacity }
+                        var template = coffer?.Capacity > 0
+                            ? new DoodadCofferTemplate { Capacity = coffer.Capacity, PrivateCoffer = coffer as DoodadFuncPrivateCoffer }
                             : new DoodadTemplate();
 
                         template.Id = templateId;
@@ -2783,15 +2786,47 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
     }
 
     /// <summary>
-    /// Checks if a DoodadTemplateId has a doodad_func_coffer attached to it
+    /// Loads the storage chests that only their owner can open
+    /// </summary>
+    private void LoadPrivateCoffers(Microsoft.Data.Sqlite.SqliteConnection connection)
+    {
+        var coffers = _phaseFuncTemplates[nameof(DoodadFuncPrivateCoffer)] = [];
+        if (!AppConfiguration.Instance.ExtraFeatures.PrivateChests)
+            return;
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM doodad_func_private_coffers";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+            {
+                var func = new DoodadFuncPrivateCoffer { Id = reader.GetUInt32("id"), Capacity = reader.GetInt32("capacity") };
+                coffers.Add(func.Id, func);
+            }
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM doodad_func_private_coffer_item_categories";
+            using var reader = new SQLiteWrapperReader(command.ExecuteReader());
+            while (reader.Read())
+            {
+                if (coffers.GetValueOrDefault(reader.GetUInt32("doodad_func_private_coffer_id")) is DoodadFuncPrivateCoffer coffer)
+                    coffer.AllowedItemCategoryIds.Add(reader.GetInt32("item_category_id"));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Finds the storage chest function of a DoodadTemplateId
     /// </summary>
     /// <param name="templateId"></param>
-    /// <returns>Returns the Coffer Capacity if true, otherwise returns -1</returns>
-    private int IsCofferTemplate(uint templateId)
+    /// <returns>Returns null when it is no storage chest</returns>
+    private DoodadFuncCoffer GetCofferFunc(uint templateId)
     {
         if (templateId == 0)
         {
-            return -1;
+            return null;
         }
 
         // Check if template is a Coffer
@@ -2821,12 +2856,12 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
 
                 if (phaseFuncTemplate is DoodadFuncCoffer funcCoffer)
                 {
-                    return funcCoffer.Capacity;
+                    return funcCoffer;
                 }
             }
         }
 
-        return -1;
+        return null;
     }
 
     public Doodad Create(WorldInstance parentWorld, uint bcId, uint templateId, GameObject ownerObject = null, bool skipPhaseInitialization = false)
@@ -2841,7 +2876,7 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
         // Check if template is a Coffer
         if (template is DoodadCofferTemplate doodadCofferTemplate)
         {
-            doodad = new DoodadCoffer { Capacity = doodadCofferTemplate.Capacity };
+            doodad = new DoodadCoffer { Capacity = doodadCofferTemplate.Capacity, PrivateCoffer = doodadCofferTemplate.PrivateCoffer };
         }
 
         doodad ??= new Doodad();
@@ -3160,7 +3195,11 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
             return false;
         }
 
-        // TODO: Check permissions
+        if (!coffer.CanOpen(character))
+        {
+            Logger.Warn($"{character.Name} ({character.Id}) may not open chest {coffer.TemplateId} of character {coffer.OwnerId}");
+            return false;
+        }
 
         coffer.OpenedBy = character;
 
@@ -3196,7 +3235,7 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
     public static bool ChangeDoodadData(Character player, Doodad doodad, int data)
     {
         // TODO: Can non-coffer doodads that use this packet only be changed by their owner ?
-        if (doodad.OwnerId != player.Id)
+        if (doodad.OwnerId != player.Id || doodad is DoodadCoffer { PrivateCoffer: not null })
         {
             return false;
         }

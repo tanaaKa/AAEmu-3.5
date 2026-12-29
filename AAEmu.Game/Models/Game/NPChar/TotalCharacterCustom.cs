@@ -1,4 +1,6 @@
-﻿namespace AAEmu.Game.Models.Game.NPChar;
+﻿using AAEmu.Game.Models.Game.Units;
+
+namespace AAEmu.Game.Models.Game.NPChar;
 
 public class TotalCharacterCustom
 {
@@ -50,4 +52,47 @@ public class TotalCharacterCustom
     public uint TwoToneHairColor { get; set; }
     public float TwoToneFirstWidth { get; set; }
     public float TwoToneSecondWidth { get; set; }
+
+    /// <summary>
+    /// The settings a character needs to look like this
+    /// </summary>
+    public UnitCustomModelParams ToModelParams()
+    {
+        var look = new UnitCustomModelParams(UnitCustomModelType.Face)
+            .SetModelId(ModelId)
+            .SetHairColorId(HairColorId)
+            .SetHornColorId(HornColorId)
+            .SetDefaultHairColor(DefaultHairColor)
+            .SetTwoToneHair(TwoToneHairColor)
+            .SetTwoToneFirstWidth(TwoToneFirstWidth)
+            .SetTwoToneSecondWidth(TwoToneSecondWidth)
+            .SetSkinColorId(SkinColorId)
+            .SetBodyNormalMapId(BodyNormalMapId)
+            .SetBodyNormalMapWeight(BodyNormalMapWeight);
+
+        var face = look.Face;
+        face.MovableDecalAssetId = FaceMovableDecalAssetId;
+        face.MovableDecalWeight = FaceMovableDecalWeight;
+        face.MovableDecalScale = FaceMovableDecalScale;
+        face.MovableDecalRotate = FaceMovableDecalRotate;
+        face.MovableDecalMoveX = FaceMovableDecalMoveX;
+        face.MovableDecalMoveY = FaceMovableDecalMoveY;
+        face.SetFixedDecalAsset(0, FaceFixedDecalAsset0Id, FaceFixedDecalAsset0Weight);
+        face.SetFixedDecalAsset(1, FaceFixedDecalAsset1Id, FaceFixedDecalAsset1Weight);
+        face.SetFixedDecalAsset(2, FaceFixedDecalAsset2Id, FaceFixedDecalAsset2Weight);
+        face.SetFixedDecalAsset(3, FaceFixedDecalAsset3Id, FaceFixedDecalAsset3Weight);
+        face.SetFixedDecalAsset(4, FaceFixedDecalAsset4Id, FaceFixedDecalAsset4Weight);
+        face.SetFixedDecalAsset(5, FaceFixedDecalAsset5Id, FaceFixedDecalAsset5Weight);
+        face.DiffuseMapId = FaceDiffuseMapId;
+        face.NormalMapId = FaceNormalMapId;
+        face.NormalMapWeight = FaceNormalMapWeight;
+        face.EyelashMapId = FaceEyelashMapId;
+        face.LipColor = LipColor;
+        face.LeftPupilColor = LeftPupilColor;
+        face.RightPupilColor = RightPupilColor;
+        face.EyebrowColor = EyebrowColor;
+        face.DecoColor = DecoColor;
+        face.Modifier = Modifier;
+        return look;
+    }
 }

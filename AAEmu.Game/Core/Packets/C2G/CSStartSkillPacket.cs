@@ -51,6 +51,8 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
         var flag = stream.ReadByte();
         var skillObject = SkillObject.ReadFrom(stream, flag);
         var flagType = (int)skillObject.Flag;
+        if (skillCaster is SkillItem { ItemTemplateId: > 0 } crate && KeyCrateGameData.Instance.IsCrate(crate.ItemTemplateId))
+            Logger.Info($"[CRATE] {player.Name} uses {crate.ItemTemplateId}, flag {flag}, target {skillCastTarget.GetType().Name}, left {Convert.ToHexString(stream.Buffer, stream.Pos, stream.LeftBytes)}");
 
         if (skillId == CharacterAbilitySets.ActivateSkillId &&
             skillObject is SkillObjectAbilitySet preset && CharacterAbilitySets.Enabled)

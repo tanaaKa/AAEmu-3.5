@@ -4,6 +4,7 @@ using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.InstantGame.Static;
 using AAEmu.Game.Models.Game.Mails;
@@ -416,6 +417,7 @@ public partial class InstantGame
         _endGameTokenSource.Cancel();
         AwardArenaRanking();
         ApplyArenaRating(reason);
+        ReportResults();
         BroadcastPacket(new SCInstantGameEndPacket(_zoneInstanceId, reason, _corps1Result, _corps2Result,
             _battlefield.RuleSet));
         if (HasOpeningBuffSelection)
@@ -428,6 +430,27 @@ public partial class InstantGame
                 if (_members.TryGetValue(character, out var member) && member.Corps.State is VictoryState.Win or VictoryState.Lose)
                     SendParticipationReward(character, rewardId);
     }
+
+    /// <summary>
+    /// Counts the match for the achievements. The rewards are paid outside of the lock on the members.
+    /// </summary>
+    private void ReportResults()
+    {
+        var results = _players.ToArray().Where(_members.ContainsKey)
+            .Select(character => (character, _members[character].Corps.State)).ToArray();
+        After(TimeSpan.Zero, () =>
+        {
+            foreach (var (character, state) in results)
+                AchievementManager.Instance.ReportEvent(character, RecordOf(state), _battlefield.Id);
+        });
+    }
+
+    internal static CharRecordKind RecordOf(VictoryState state) => state switch
+    {
+        VictoryState.Win => CharRecordKind.BattleFieldWin,
+        VictoryState.Draw => CharRecordKind.BattleFieldDraw,
+        _ => CharRecordKind.BattleFieldLose
+    };
 
     /// <summary>
     /// Credits the arena ranking board once per finished match. The rule set authors separate

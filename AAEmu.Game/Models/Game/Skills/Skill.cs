@@ -18,6 +18,7 @@ using AAEmu.Game.Models.Game.Items.Procs;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills.Effects;
+using AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
 using AAEmu.Game.Models.Game.Skills.Effects.Enums;
 using AAEmu.Game.Models.Game.Skills.Plots.Tree;
 using AAEmu.Game.Models.Game.Skills.SkillControllers;
@@ -127,6 +128,10 @@ public class Skill
             var result = Effects.SpecialEffects.ItemSocketing.UsesDeterministicInstallation(Id, itemCaster.ItemTemplateId)
                 ? Effects.SpecialEffects.ItemSocketing.CheckUse(character, itemCaster, targetCaster, skillObject)
                 : Effects.SpecialEffects.ItemCapScale.CheckUse(character, Template, targetCaster);
+            if (result == SkillResult.Success)
+                result = Effects.SpecialEffects.ItemSmelting.CheckUse(character, Template, itemCaster, targetCaster);
+            if (result == SkillResult.Success)
+                result = Effects.SpecialEffects.GainGachaLootPackItem.CheckUse(character, Template, itemCaster, targetCaster);
             if (result != SkillResult.Success)
                 return result;
         }
@@ -155,6 +160,8 @@ public class Skill
         if (character != null && casterCaster is SkillItem box)
         {
             var result = GainLootPackItemEffect.CheckUse(character, Template, box);
+            if (result == SkillResult.Success)
+                result = Return.CheckUse(character, Template, box);
             if (result != SkillResult.Success)
                 return result;
         }
@@ -1495,7 +1502,8 @@ public class Skill
             // TODO: Check if this is intended behaviour, or if this is a bug in the compact.sqlite3 file
             if (Id != CharacterMates.RecoveryPotionSkillId && reagents.Count <= 0 &&
                 skillProducts.Count <= 0 && consumedItems.Count <= 0 &&
-                skillItem.ResolveSourceItem(player) && skillItem.SkillSourceItem is { Template.UseSkillAsReagent: true } item)
+                skillItem.ResolveSourceItem(player) && skillItem.SkillSourceItem is { Template.UseSkillAsReagent: true } item &&
+                !HousingGameData.Instance.IsDesignItem(item.TemplateId)) // Only placing the building uses up its design
             {
                 consumedItems.Add((item, 1));
                 Logger.Debug($"Consumed item template 1 x {item.TemplateId} ({item.Id}) because of missing reagent information with skill {Template.Id}");

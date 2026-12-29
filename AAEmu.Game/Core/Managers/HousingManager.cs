@@ -550,9 +550,10 @@ public class HousingManager(
 
         var sourceDesignItem = connection.ActiveChar.Inventory.GetItemById(itemId);
         if (sourceDesignItem == null || sourceDesignItem.OwnerId != connection.ActiveChar.Id ||
-            TerritoryMemoryEmber.IsSourceHouse(designId) && !HousingGameData.Instance.IsDesignItem(designId, sourceDesignItem.TemplateId))
+            !HousingGameData.Instance.IsDesignItem(designId, sourceDesignItem.TemplateId))
         {
-            // Invalid itemId supplied or the id is not owned by the user
+            // Invalid itemId supplied, the id is not owned by the user or the item is not the design of this building
+            Logger.Warn($"{connection.ActiveChar.Name} could not place design {designId} with item {itemId} (template {sourceDesignItem?.TemplateId ?? 0})");
             connection.ActiveChar.SendErrorMessage(ErrorMessageType.BagInvalidItem);
             return;
         }
@@ -560,6 +561,13 @@ public class HousingManager(
         // var zoneId = worldManager.GetZoneId(connection.ActiveChar.Transform.WorldId, posX, posY);
 
         var houseTemplate = HousingGameData.Instance.GetTemplate(designId);
+        if (houseTemplate == null)
+        {
+            Logger.Warn($"{connection.ActiveChar.Name} could not place the unknown design {designId}");
+            connection.ActiveChar.SendErrorMessage(ErrorMessageType.InvalidHouseInfo);
+            return;
+        }
+
         CalculateBuildingTaxInfo(connection.ActiveChar.AccountId, houseTemplate, true, out var totalTaxAmountDue, out _, out _, out _, out var oneWeekTaxCount);
 
         // First weekly payment includes the owning territory's share; the deposit does not.
@@ -674,9 +682,10 @@ public class HousingManager(
         if (house.CurrentStep == -1)
             AchievementManager.Instance.ReportHousingBuilt(connection.ActiveChar, house.TemplateId);
         _housesTl.TryAdd(house.TlId, house);
-        connection.ActiveChar.SendPacket(new SCMyHousePacket(house));
+        connection.ActiveChar.SendPacket(new SCAddHousePacket([house]));
         house.Spawn();
         UpdateTaxInfo(house);
+        Logger.Info($"{connection.ActiveChar.Name} placed house {house.Id}, design {designId} \"{house.Name}\", at {posX:F1} {posY:F1} {posZ:F1}, objId {house.ObjId}, step {house.CurrentStep}");
     }
 
     /// <summary>
@@ -1584,7 +1593,7 @@ public class HousingManager(
 
         SetForSaleMarkers(house, false);
 
-        character.SendPacket(new SCMyHousePacket(house));
+        character.SendPacket(new SCAddHousePacket([house]));
         var oldOwner = worldManager.GetCharacterById(previousOwner);
         if (oldOwner is { IsOnline: true })
             oldOwner.SendPacket(new SCMyHouseRemovedPacket(house.TlId));

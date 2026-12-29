@@ -4,7 +4,11 @@ using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
+using AAEmu.Game.Models.Game.Skills.Static;
+using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
 using Destination = AAEmu.Game.Models.Game.Portal;
 
@@ -49,6 +53,11 @@ public class ReturnDestinationTests
     [Arguments(4, 10998.8f, 12095.5f, 183u)] // Pinion Portal: Marianople
     [Arguments(175, 11301.4f, 10718.1f, 207u)] // Pinion Portal: Halcyona
     [Arguments(681, 23412.5f, 27691f, 307u)] // Pinion Portal: Mistmerrow
+    [Arguments(837, 7059.1f, 13587.8f, 193u)] // Sage's Teleporter, quest "Uhlant's Treachery"
+    [Arguments(838, 13825.3f, 10882.9f, 186u)] // Sage's Teleporter, quest "Armored Ambassador"
+    [Arguments(63, 21366.8f, 8816.6f, 158u)] // Treasure Hunter Scroll
+    [Arguments(748, 25966.1f, 10017.6f, 138u)] // Rookborne Mountains Teleport Scroll
+    [Arguments(829, 3397.7f, 31970.7f, 341u)] // Orchidna Teleport Scroll
     public async Task AFeatherMovesItsOwner(int returnPoint, float x, float y, uint zone)
     {
         var owner = new Traveller();
@@ -71,6 +80,22 @@ public class ReturnDestinationTests
 
         await Assert.That(owner.Transform).IsSameReferenceAs(before);
         await Assert.That(owner.DisabledSetPosition).IsFalse();
+    }
+
+    [Test]
+    [Arguments(837, false, SkillResult.Success)]
+    [Arguments(555, false, SkillResult.Failure)]
+    [Arguments(555, true, SkillResult.Success)]
+    [Arguments(0, false, SkillResult.Success)]
+    public async Task AnItemWithAnUnknownDestinationIsKept(int returnPoint, bool inDungeon, SkillResult expected)
+    {
+        var owner = new Traveller();
+        if (inDungeon)
+            owner.MainWorldPosition = owner.Transform.Clone(owner);
+        var teleport = new SpecialEffect { SpecialEffectTypeId = SpecialType.Return, Value1 = returnPoint };
+        var skill = new SkillTemplate { Effects = [new SkillEffect { Template = teleport }] };
+
+        await Assert.That(Return.CheckUse(owner, skill, new SkillItem { ItemTemplateId = 42376 })).IsEqualTo(expected);
     }
 
     private static void Use(Character owner, int returnPoint) =>

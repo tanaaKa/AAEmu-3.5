@@ -80,6 +80,7 @@ public enum Feature
     flag_10_6 = 86,
     flag_10_7 = 87,
     itemLookConvertInBag = 150,
+    itemSmelting = 183,
 
     /* 3503 Enum Only
     hudAuctionButton = 89,
@@ -140,7 +141,6 @@ public enum Feature
     eventWebLink = 180,
     blessuthstin = 181,
     vehicleZoneSimulation = 182,
-    itemSmelting = 183,
     characterInfoLivingPoint = 192,
     useForceAttack = 193,
     specialtyTradeGoods = 194,

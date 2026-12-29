@@ -184,6 +184,7 @@ public class CharacterMails
             }
 
             var itemSlotList = new List<ItemIdAndLocation>();
+            var obtained = new List<(uint TemplateId, int Grade, int Count)>();
             // Check if items need to be taken, and add them to a list
             if (takeItems)
             {
@@ -221,10 +222,12 @@ public class CharacterMails
                                 Slot = (byte)itemAttachment.Slot
                             };
 
-                            // Move item to player inventory
+                            // Move item to player inventory, stacking it changes its count
+                            var taken = (itemAttachment.TemplateId, (int)itemAttachment.Grade, itemAttachment.Count);
                             if (Self.Inventory.Bag.AddOrMoveExistingItem(ItemTaskType.Mail, itemAttachment, stackItem?.Slot ?? -1))
                             {
                                 itemSlotList.Add(itemIdAndLocation);
+                                obtained.Add(taken);
                                 toRemove.Add(itemAttachment);
                             }
                             else
@@ -255,6 +258,7 @@ public class CharacterMails
                 thisMail.IsDirty = true;
 
             SendAttachmentsTaken(mailId, tookMoney, itemSlotList, takeAllSelected);
+            ReportTaken(thisMail.MailType, tookMoney, obtained);
 
             // Mark mail as read in case we took at least one item from it
             if (thisMail.Header.Status == MailStatus.Unread && (tookMoney || itemSlotList.Count > 0))
@@ -276,6 +280,24 @@ public class CharacterMails
         }
 
         return res;
+    }
+
+    /// <summary>
+    /// Counts what came by mail for the achievements. Mail from players and returned goods are left out because the items are not new.
+    /// </summary>
+    private void ReportTaken(MailType mailType, bool tookMoney, List<(uint TemplateId, int Grade, int Count)> items)
+    {
+        if (mailType == MailType.AucOffSuccess && tookMoney)
+            AchievementManager.Instance.ReportAuctionSold(Self);
+        if (mailType == MailType.AucBidWin && items.Count > 0)
+            AchievementManager.Instance.ReportAuctionBought(Self);
+
+        if (mailType is not (MailType.AucBidWin or MailType.Promotion or MailType.Charged or MailType.SysExpress
+            or MailType.SysSellBackpack or MailType.BattlefieldReward))
+            return;
+
+        foreach (var (templateId, grade, count) in items)
+            AchievementManager.Instance.ReportItemAcquired(Self, templateId, grade, count);
     }
 
     /// <summary>
@@ -322,25 +344,44 @@ public class CharacterMails
         }
     }
 
+    /// <summary>
+    /// Sends a letter back to its sender with everything that is still in it
+    /// </summary>
     public void ReturnMail(long id)
     {
-        if (FindMailboxMail(id, false) is { } thisMail)
+        var mail = FindMailboxMail(id, false);
+        var result = CheckReturn(mail);
+        if (result == MailResult.Success)
         {
-            var itemSlots = new List<(SlotType slotType, byte slot)>();
-            for (var i = 0; i < MailBody.MaxMailAttachments; i++)
+            var wasUnread = mail.Header.Status != MailStatus.Read;
+            // The letter belongs to the sender from here on
+            if (mail.ReturnToSender(true))
             {
-                var item = ItemManager.Instance.GetItemByItemId(thisMail.Body.Attachments[i].Id);
-                itemSlots.Add(item.SlotType == SlotType.None
-                    ? ((SlotType slotType, byte slot))(0, 0)
-                    : (item.SlotType, (byte)item.Slot));
+                UnreadMailCount.UpdateTotal(mail.MailType, -1);
+                if (wasUnread)
+                    UnreadMailCount.UpdateUnread(mail.MailType, -1);
+                SendUnreadMailCount();
+                return;
             }
 
-            SendMailToPlayer(thisMail.Header.Type, thisMail.Header.SenderName, thisMail.Header.Title, thisMail.Body.Text,
-                thisMail.Header.Attachments, thisMail.Body.CopperCoins, thisMail.Body.BillingAmount, thisMail.Body.MoneyAmount2,
-                    thisMail.Header.Extra, itemSlots);
-
-            DeleteMail(id, false);
+            result = MailResult.MailErrorOccurred;
         }
+
+        // The packet always has room for ten items
+        Self.SendPacket(new SCMailFailedPacket(result, new (SlotType, byte)[MailBody.MaxMailAttachments], false));
+    }
+
+    private static MailResult CheckReturn(BaseMail mail)
+    {
+        if (mail == null)
+            return MailResult.CanNotFindMail;
+        if (!AppConfiguration.Instance.ExtraFeatures.ReturnMail || mail.Header.Returned || !mail.CanReturnMail(true))
+            return MailResult.ReturnsNotAllowed;
+
+        // A letter to somebody who no longer exists would be lost
+        return string.Equals(NameManager.Instance.GetCharacterName(mail.Header.SenderId), mail.Header.SenderName, StringComparison.OrdinalIgnoreCase)
+            ? MailResult.Success
+            : MailResult.UnableToFindRecipient;
     }
 
     private BaseMail FindMailboxMail(long id, bool isSent)

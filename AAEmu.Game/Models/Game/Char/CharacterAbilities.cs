@@ -277,6 +277,9 @@ public class CharacterAbilities
             Abilities[oldAbilityId].Order = 255;
         NoteLevels();
         Owner.BroadcastPacket(new SCAbilitySwappedPacket(Owner.ObjId, oldAbilityId, abilityId), true);
+        // Choosing a skillset for the first time is no change
+        if (oldAbilityId != AbilityType.None && oldAbilityId != abilityId)
+            AchievementManager.Instance.ReportAbilityChanged(Owner);
     }
 
     public void Load(MySqlConnection connection)

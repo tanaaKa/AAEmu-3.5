@@ -16,7 +16,8 @@ public class SpecialEffect : EffectTemplate
 
     public override bool OnActionTime => false;
 
-    internal override bool HandlesSourceItemConsumption => SpecialEffectTypeId is SpecialType.RechargeItemBuff or SpecialType.RevertItemLook;
+    internal override bool HandlesSourceItemConsumption => SpecialEffectTypeId is SpecialType.RechargeItemBuff or SpecialType.RevertItemLook
+        or SpecialType.ItemSmelting or SpecialType.GainGachaLootPackItem;
     internal override bool HandlesItemTemplateConsumption => SpecialEffectTypeId == SpecialType.LearnSpecialAbility;
 
     private Type _actionType;

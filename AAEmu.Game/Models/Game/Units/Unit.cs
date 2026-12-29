@@ -1116,6 +1116,7 @@ public class Unit : BaseUnit, IUnit
             // BroadcastPacket(new SCUnitFactionChangedPacket(ObjId, Name, Faction?.Id ?? 0, factionId, false), true);
             Faction = FactionManager.Instance.GetFaction(factionId);
             BroadcastPacket(new SCUnitFactionChangedPacket(ObjId, Name, oldFactionId, Faction.Id, false), true);
+            AchievementManager.Instance.ReportFaction(player);
         }
 
         // TODO added for quest Id=2486

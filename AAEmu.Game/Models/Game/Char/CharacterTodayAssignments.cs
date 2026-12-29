@@ -91,35 +91,25 @@ public class CharacterTodayAssignments(Character owner)
         if (!UnitRequirementsGameData.Instance.CanUnlockTodayQuest(step, Owner))
             return;
 
-        var needsItem = step.ItemId != 0 && step.ItemCount > 0;
-        if (needsItem && !Owner.Inventory.CheckItems(SlotType.Inventory, step.ItemId, step.ItemCount))
+        if (step.CostsItem && !Owner.Inventory.CheckItems(SlotType.Inventory, step.ItemId, step.ItemCount))
         {
             Owner.SendErrorMessage(ErrorMessageType.NotEnoughItem);
             return;
         }
 
-        Entry entry;
-        lock (_lock)
+        // The entry stays locked until the item is paid, so a second click finds it and pays nothing
+        if (!TryAddEntry(step, TodayAssignmentState.Locked, out var entry))
         {
-            if (_entries.ContainsKey(step.Id))
-                return;
-
-            // The same quest can belong to several steps
-            var picked = TodayAssignmentRules.Pick(step, group => UnitRequirementsGameData.Instance.CanGetTodayQuest(group, Owner),
-                questId => CanStart(questId) && _entries.Values.All(other => other.QuestId != questId), Random.Shared.Next);
-            if (picked is not { } quest)
+            if (entry == null)
             {
                 Logger.Warn($"No merit quest of step {step.Id} fits {Owner.Name} ({Owner.Id}), level {Owner.Level}");
                 Owner.SendMessage("There is no Merit Quest of this kind for you today.");
-                return;
             }
 
-            // The entry stays locked until the item is paid, so a second click finds it and pays nothing
-            entry = new Entry { StepId = step.Id, GroupId = quest.Group, QuestId = quest.Quest, State = TodayAssignmentState.Locked };
-            _entries.Add(step.Id, entry);
+            return;
         }
 
-        if (needsItem && Owner.Inventory.ConsumeItem([SlotType.Inventory], ItemTaskType.TodayAssignmentUnlock, step.ItemId, step.ItemCount, null) < step.ItemCount)
+        if (step.CostsItem && Owner.Inventory.ConsumeItem([SlotType.Inventory], ItemTaskType.TodayAssignmentUnlock, step.ItemId, step.ItemCount, null) < step.ItemCount)
         {
             lock (_lock)
                 _entries.Remove(step.Id);
@@ -129,6 +119,48 @@ public class CharacterTodayAssignments(Character owner)
 
         SetState(entry, TodayAssignmentState.Ready);
         SendState(entry, false);
+    }
+
+    /// <summary>
+    /// Picks the quest of a step for today
+    /// </summary>
+    /// <param name="step"></param>
+    /// <param name="state">State that a new entry begins with</param>
+    /// <param name="entry">The new or already existing entry, null when no quest fits</param>
+    /// <returns>Whether the entry is new</returns>
+    private bool TryAddEntry(TodayQuestStep step, TodayAssignmentState state, out Entry entry)
+    {
+        lock (_lock)
+        {
+            if (_entries.TryGetValue(step.Id, out entry))
+                return false;
+
+            // The same quest can belong to several steps
+            var picked = TodayAssignmentRules.Pick(step, group => UnitRequirementsGameData.Instance.CanGetTodayQuest(group, Owner),
+                questId => CanStart(questId) && _entries.Values.All(other => other.QuestId != questId), Random.Shared.Next);
+            if (picked is not { } quest)
+                return false;
+
+            entry = new Entry { StepId = step.Id, GroupId = quest.Group, QuestId = quest.Quest, State = state };
+            _entries.Add(step.Id, entry);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Unlocks the merit quests that cost nothing. The button "Open Daily Quests" of the client only accepts unlocked ones
+    /// and sends nothing at all when there are none.
+    /// </summary>
+    public void UnlockFree(bool sendPackets = true)
+    {
+        if (BotManager.IsBot(Owner))
+            return;
+
+        foreach (var step in TodayQuestGameData.Instance.Steps.Where(step => !step.CostsItem))
+        {
+            if (UnitRequirementsGameData.Instance.CanUnlockTodayQuest(step, Owner) && TryAddEntry(step, TodayAssignmentState.Ready, out var entry) && sendPackets)
+                SendState(entry, false);
+        }
     }
 
     private void Accept(TodayQuestStep step)
@@ -238,6 +270,8 @@ public class CharacterTodayAssignments(Character owner)
             entry.State = TodayAssignmentState.Locked;
             SendState(entry, false);
         }
+
+        UnlockFree();
     }
 
     /// <summary>
@@ -259,6 +293,8 @@ public class CharacterTodayAssignments(Character owner)
                     continue;
             Owner.Quests.DropQuest(questId, false);
         }
+
+        UnlockFree(sendPackets: false);
     }
 
     public void SendOnLogin()

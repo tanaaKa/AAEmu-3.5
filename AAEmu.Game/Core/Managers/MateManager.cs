@@ -294,6 +294,7 @@ public class MateManager(WorldInstance parentWorldInstance)
 
         owner.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.UpdateSummonMateItem, [new ItemUpdate(item)], [])); // TODO - maybe update details
         owner.SendPacket(new SCMateSpawnedPacket(mate));
+        AchievementManager.Instance.ReportPetLevel(owner, mate.TemplateId, mate.Level);
 
         // A task shows the pet a moment later, waiting here held up everything else the calling thread had to do
         TaskManager.Instance.Schedule(new DelayedMateSpawnTask(this, mate), s_spawnDelay);

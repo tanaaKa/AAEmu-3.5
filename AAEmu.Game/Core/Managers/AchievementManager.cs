@@ -53,7 +53,9 @@ public class AchievementManager : Singleton<AchievementManager>
 
         ReportCharacterProgress(character, sendPackets: false);
         ReportMemberships(character);
+        ReportStanding(character, sendPackets: false);
         ReportOwnedHouses(character);
+        ReportCompletedQuests(character);
         RefreshAll(character);
         SendList(character);
     }
@@ -230,6 +232,97 @@ public class AchievementManager : Singleton<AchievementManager>
         }
     }
 
+    /// <summary>
+    /// Reports quests that were finished without being counted, for example before achievements were saved.
+    /// </summary>
+    internal void ReportCompletedQuests(Character character)
+    {
+        if (character?.Quests == null || BotManager.IsBot(character))
+            return;
+
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKind(CharRecordKind.CompleteQuestType))
+        {
+            if (character.Records.Get(record.Id) == 0 && character.Quests.IsQuestComplete((uint)record.Value1))
+                Report(character, record.Id, 1, sendPackets: false);
+        }
+    }
+
+    /// <summary>
+    /// Reports what the character keeps count of itself, which is jury duty, verdicts, leadership and being a pirate
+    /// </summary>
+    public int ReportStanding(Character character, bool sendPackets = true)
+    {
+        if (character == null)
+            return 0;
+
+        // Jury points are one higher than the trials because unlocking jury duty gives the first one
+        return ReportTotal(character, CharRecordKind.GetJuryPoint, character.JuryPoint - 1, sendPackets)
+               + ReportTotal(character, CharRecordKind.GetLeadership, character.LeadershipPoint, sendPackets)
+               + ReportVerdicts(character, sendPackets)
+               + ReportFaction(character, sendPackets);
+    }
+
+    private int ReportVerdicts(Character character, bool sendPackets)
+    {
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKind(CharRecordKind.Judgement))
+        {
+            var verdicts = record.Value1 == 1 ? character.GuiltyCount + character.AcceptGuiltyCount : character.NotGuiltyCount;
+            moved += Report(character, record.Id, verdicts, sendPackets);
+        }
+
+        return moved;
+    }
+
+    /// <summary>Reports the faction, the only one that is asked for is the pirates.</summary>
+    public int ReportFaction(Character character, bool sendPackets = true)
+    {
+        if (character?.Faction == null)
+            return 0;
+
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKindAndValue(CharRecordKind.GetFaction, (int)character.Faction.Id))
+            moved += Report(character, record.Id, 1, sendPackets);
+        return moved;
+    }
+
+    /// <summary>Reports leadership that was gained. Spending it does not lower the total.</summary>
+    public int ReportLeadership(Character character, int gained)
+    {
+        if (character == null || gained <= 0)
+            return 0;
+
+        var moved = 0;
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKind(CharRecordKind.GetLeadership))
+            moved += Report(character, record.Id, character.Records.Get(record.Id) + gained);
+        return moved;
+    }
+
+    private int ReportTotal(Character character, CharRecordKind kind, int total, bool sendPackets) =>
+        AchievementGameData.Instance.GetRecordsOfKind(kind).Sum(record => Report(character, record.Id, total, sendPackets));
+
+    /// <summary>Reports the level of a pet. The record names the pet in <c>value1</c>.</summary>
+    public int ReportPetLevel(Character character, uint petTemplateId, int level)
+    {
+        if (character == null)
+            return 0;
+
+        return AchievementGameData.Instance.GetRecordsOfKindAndValue(CharRecordKind.PetLevel, (int)petTemplateId)
+            .Sum(record => Report(character, record.Id, level));
+    }
+
+    /// <summary>
+    /// Counts one event whose record names its subject in <c>value1</c>, such as an arena, a crime or a vehicle.
+    /// </summary>
+    public int ReportEvent(Character character, CharRecordKind kind, uint subject, int count = 1)
+    {
+        if (character == null || count <= 0)
+            return 0;
+
+        return AchievementGameData.Instance.GetRecordsOfKindAndValue(kind, (int)subject)
+            .Sum(record => Report(character, record.Id, character.Records.Get(record.Id) + count));
+    }
+
     /// <summary>Reports the character's accumulated online time, in whole hours.</summary>
     public int ReportPlayTime(Character character, bool sendPackets = true)
     {
@@ -283,6 +376,14 @@ public class AchievementManager : Singleton<AchievementManager>
 
             var level = character.Abilities.GetAbilityLevel((AbilityType)record.Value1);
             moved += Report(character, record.Id, level, sendPackets);
+        }
+
+        // These records name the kind in the first value and the ability in the second
+        foreach (var record in AchievementGameData.Instance.GetRecordsOfKind(CharRecordKind.HighAbilityLevel))
+        {
+            var ability = (AbilityType)record.Value2;
+            if (character.Abilities.IsHighAbilityActive(record.Value1, ability))
+                moved += Report(character, record.Id, character.Abilities.GetAbilityLevel(ability), sendPackets);
         }
 
         return moved;
@@ -490,6 +591,10 @@ public class AchievementManager : Singleton<AchievementManager>
             moved += Report(character, record.Id, character.Records.Get(record.Id) + 1, sendPackets);
         return moved;
     }
+
+    /// <summary>Reports a change of one of the three skillsets.</summary>
+    public int ReportAbilityChanged(Character character, bool sendPackets = true) =>
+        ReportCounter(character, CharRecordKind.AbilityChange, sendPackets);
 
     /// <summary>Reports a won auction lot (kind <c>AuctionBuy</c>).</summary>
     public int ReportAuctionBought(Character character, bool sendPackets = true) =>
@@ -749,8 +854,12 @@ public class AchievementManager : Singleton<AchievementManager>
             return false;
 
         if (!AchievementRewardRules.GoesToMail(bag.SpaceLeftForItem(reward.ItemId), reward.ItemCount))
-            return bag.AcquireDefaultItem(RewardItemTask, reward.ItemId, reward.ItemCount);
+        {
+            if (bag.AcquireDefaultItem(RewardItemTask, reward.ItemId, reward.ItemCount))
+                return true;
+        }
 
+        // An achievement pays only once, so an item the bag refuses waits in the mailbox instead of being lost
         byMail = true;
         return TryMailItem(character, achievement, reward);
     }
