@@ -43,7 +43,7 @@ public class FinishStatePacket() : GamePacket(PPOffsets.FinishStatePacket, 2)
 
                 // It seems this packet can be ignored if you don't use the wiki/shop
                 // нет в AAC3500 - Connection.SendPacket(new SCTrionConfigPacket(true, authUrl, platformUrl, commerceUrl, csUrl)); // TODO - config files
-                Connection.SendPacket(new SCAccountInfoPacket((int)Connection.Payment.Method, Connection.Payment.Location, Connection.Payment.StartTime, Connection.Payment.EndTime));
+                Connection.SendPacket(new SCAccountInfoPacket(Connection.Payment));
                 Connection.SendPacket(new SCChatSpamDelayPacket());
                 Connection.SendPacket(new SCAccountAttributeConfigPacket(_scAccountInitPacket)); // TODO
                 var account = AppConfiguration.Instance.Account;
@@ -71,7 +71,9 @@ public class FinishStatePacket() : GamePacket(PPOffsets.FinishStatePacket, 2)
                 // Grade 2 is Patron in premium_grades and premium_benefits, grade 1 is an account without it
                 Connection.SendPacket(new SCUpdatePremiumPointPacket(1, 2, 2));
                 // The Patron button exists only now and is drawn again when this packet arrives
-                Connection.SendPacket(new SCAccountInfoPacket((int)Connection.Payment.Method, Connection.Payment.Location, Connection.Payment.StartTime, Connection.Payment.EndTime));
+                Connection.SendPacket(new SCAccountInfoPacket(Connection.Payment));
+                Logger.Info("Patron of account {0}: active {1}, method {2}, seconds left {3}, buff {4}", Connection.AccountId,
+                    Connection.Payment.PremiumState, Connection.Payment.Method, Connection.Payment.RemainingSeconds, Connection.ActiveChar?.IsPatron);
                 break;
             default:
                 Logger.Info("Unknown state: {0}", state);

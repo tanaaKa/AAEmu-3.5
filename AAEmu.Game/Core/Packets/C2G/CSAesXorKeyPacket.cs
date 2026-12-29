@@ -26,7 +26,7 @@ public class CSAesXorKeyPacket : GamePacket
         EncryptionManager.Instance.StoreClientKeys(encAes, encXor, Connection.AccountId, Connection.Id);
 
         Connection.SendPacket(new SCGetSlotCountPacket(0));
-        Connection.SendPacket(new SCAccountInfoPacket((int)Connection.Payment.Method, Connection.Payment.Location, Connection.Payment.StartTime, Connection.Payment.EndTime));
+        Connection.SendPacket(new SCAccountInfoPacket(Connection.Payment));
         Connection.SendPacket(new SCAccountAttendancePacket(AttendanceManager.Instance.LoadMonth(Connection.AccountId, DateTime.UtcNow)));
         Connection.LoadAccount();
         var characters = Connection.Characters.Values.ToArray();

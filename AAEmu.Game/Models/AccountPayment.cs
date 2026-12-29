@@ -12,8 +12,8 @@ public class AccountPayment(GameConnection connection)
     public PaymentMethodType Method { get; set; } = PaymentMethodType.Premium;
     public int Location { get; set; } = 1;
 
-    public DateTime StartTime { get; set; } = DateTime.MinValue;
-    public DateTime EndTime { get; set; } = new(2030, 1, 1);
+    public DateTime StartTime { get; set; } = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    public DateTime EndTime { get; set; } = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     /// <summary>
     /// Checks if Premium is currently active
@@ -23,6 +23,11 @@ public class AccountPayment(GameConnection connection)
         get => Method == PaymentMethodType.Premium && DateTime.UtcNow >= StartTime && DateTime.UtcNow <= EndTime &&
                IsPatronAccount(_connection.AccountId);
     }
+
+    /// <summary>
+    /// Paid time left in seconds, the client is told this next to the end date
+    /// </summary>
+    public long RemainingSeconds => PremiumState ? (long)(EndTime - DateTime.UtcNow).TotalSeconds : 0;
 
     /// <summary>
     /// Every player account has Patron status, bot accounts never do. Also works for accounts that are offline.

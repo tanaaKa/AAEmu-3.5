@@ -29,7 +29,7 @@ public class CSAesXorKey_05_Packet : GamePacket
         }
 
         Connection.SendPacket(new SCGetSlotCountPacket(0));
-        Connection.SendPacket(new SCAccountInfoPacket((int)Connection.Payment.Method, Connection.Payment.Location, Connection.Payment.StartTime, Connection.Payment.EndTime));
+        Connection.SendPacket(new SCAccountInfoPacket(Connection.Payment));
         Connection.SendPacket(new SCAccountAttendancePacket(AttendanceManager.Instance.LoadMonth(Connection.AccountId, DateTime.UtcNow)));
 
         // A client that counts down its logout by itself can ask before the character is saved, and would see its old level

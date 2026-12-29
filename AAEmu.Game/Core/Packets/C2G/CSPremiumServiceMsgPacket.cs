@@ -11,5 +11,7 @@ public class CSPremiumServiceMsgPacket() : GamePacket(CSOffsets.CSPremiumService
         var stage = stream.ReadInt32();
         Logger.Info("PremiumServieceMsg, stage {0}", stage);
         Connection.SendPacket(new SCAccountWarnedPacket(2, "Premium ..."));
+        // The client asks for its Patron status with this packet
+        Connection.SendPacket(new SCAccountInfoPacket(Connection.Payment));
     }
 }

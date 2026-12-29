@@ -138,6 +138,52 @@ public class QuestStepTests
         await Assert.That(sent.Count).IsEqualTo(2);
     }
 
+    [Test]
+    // Carnage in the Couloir (1633) reaches its 100 points with any mix of its three tasks
+    [Arguments(4, 0, 2)]
+    [Arguments(1, 6, 2)]
+    public async Task RunCurrentStep_EarlyHandInWithSeveralTasks_NamesAComponentWhenItBecomesReady(int hunt, int camps, int balon)
+    {
+        var template = new QuestTemplate { Id = 1633, LetItDone = true, Score = 100 };
+        foreach (var (id, count, index) in new[] { (7932u, 10, 0), (21026u, 5, 1), (21027u, 30, 2) })
+        {
+            var progress = AddComponent(template, id, QuestComponentKind.Progress);
+            progress.ActTemplates.Add(new QuestActObjInteraction(progress) { ActId = id, Count = count, ThisComponentObjectiveIndex = (byte)index });
+        }
+        AddComponent(template, 7933, QuestComponentKind.Ready);
+        var sent = new List<(uint Component, QuestStatus Status)>();
+        Quest quest = null;
+        var owner = new CharacterMock { Id = 1, Name = "Ash" };
+        owner.Connection = new GameConnection(new BotSession
+        {
+            SkipEncoding = true,
+            PacketObserver = packet =>
+            {
+                if (packet is SCQuestContextUpdatedPacket)
+                    sent.Add(((uint)s_componentId.GetValue(packet)!, quest.Status));
+            }
+        });
+        quest = new Quest(template, owner, Mock.Of<IQuestManager>().Object, Mock.Of<ITaskManager>().Object,
+            Mock.Of<ISkillManager>().Object, Mock.Of<IExpressTextManager>().Object, Mock.Of<IWorldManager>().Object)
+        {
+            Step = QuestComponentKind.Progress,
+            Status = QuestStatus.Progress
+        };
+
+        quest.Objectives[0] = 1;
+        quest.RunCurrentStep();
+        (quest.Objectives[0], quest.Objectives[1], quest.Objectives[2]) = (hunt, camps, balon);
+        quest.RunCurrentStep();
+        quest.Objectives[0]++;
+        quest.RunCurrentStep();
+
+        await Assert.That(quest.Step).IsEqualTo(QuestComponentKind.Progress);
+        await Assert.That(sent[0]).IsEqualTo((0u, QuestStatus.Progress));
+        await Assert.That(sent[1]).IsEqualTo((7932u, QuestStatus.Ready));
+        // More kills after that are ordinary progress
+        await Assert.That(sent[2]).IsEqualTo((0u, QuestStatus.Ready));
+    }
+
     private QuestComponentTemplate AddComponent(QuestTemplate template, uint id, QuestComponentKind kind)
     {
         var component = new QuestComponentTemplate(template) { Id = id, KindId = kind };

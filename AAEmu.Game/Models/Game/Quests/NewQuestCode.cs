@@ -75,7 +75,10 @@ public partial class Quest
             return false;
 
         QuestRewardContributionPoint = 0;
+        var wasReady = Status == QuestStatus.Ready;
         var res = questStep.RunComponents();
+        // Quests that can be handed in early stay in the Progress step, so only the status shows that the goal is reached
+        var becameReady = !res && !wasReady && Status == QuestStatus.Ready;
 
         // HackFix: added to account for missing Ready step on Quests that use a Score + LetItBeDone
         if (
@@ -97,7 +100,9 @@ public partial class Quest
         if (!_skipUpdatePacket)
         {
             // Changing the step resets ComponentId, but the client starts cutscenes by the component that was finished
-            var componentId = res ? questStep.Components.Values.FirstOrDefault()?.Template.Id ?? ComponentId : ComponentId;
+            var componentId = ComponentId;
+            if (res || (becameReady && componentId == 0))
+                componentId = questStep.Components.Values.FirstOrDefault()?.Template.Id ?? componentId;
             // The check of the next step often finds nothing new, and the client needs no second update then
             if (res || componentId != 0 || !IsAsReported())
                 Owner?.SendPacket(new SCQuestContextUpdatedPacket(this, componentId));

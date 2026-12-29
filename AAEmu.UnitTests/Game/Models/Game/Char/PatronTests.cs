@@ -4,6 +4,7 @@ using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
@@ -186,6 +187,26 @@ public class PatronTests
         await Assert.That(tail.ReadInt32()).IsEqualTo(points);
         await Assert.That(tail.ReadInt32()).IsEqualTo(character.Gift);
         await Assert.That(character.PremiumGrade).IsEqualTo(grade);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AccountInfo_TellsTheClientThePaidTimeThatIsLeft(bool bot)
+    {
+        var payment = MakeCharacter(bot ? s_botAccount : 7).Connection.Payment;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        var stream = new PacketStream(new SCAccountInfoPacket(payment).Write(new PacketStream()).GetBytes());
+
+        await Assert.That(stream.ReadInt32()).IsEqualTo(1);
+        await Assert.That(stream.ReadInt32()).IsEqualTo(1);
+        await Assert.That(stream.ReadInt64()).IsBetween(1, now);
+        var end = stream.ReadInt64();
+        await Assert.That(end).IsGreaterThan(now);
+        await Assert.That(stream.ReadInt64()).IsBetween(bot ? 0 : end - now - 5, bot ? 0 : end - now);
+        await Assert.That(stream.ReadInt32()).IsEqualTo(0);
+        await Assert.That(stream.LeftBytes).IsEqualTo(0);
     }
 
     private static CharacterMock MakeCharacter(ulong accountId)
