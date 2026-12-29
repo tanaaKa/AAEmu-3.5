@@ -100,8 +100,10 @@ public class MailForAuction : BaseMail
     /// <summary>
     /// Prepare mail for the person selling the item
     /// </summary>
+    /// <param name="patron">Adds the line about the reduced trade fee</param>
+    /// <param name="durationSlot">Position of the duration in the auction window, from 0 to 3</param>
     /// <returns></returns>
-    public bool FinalizeForSaleSeller(int sellerShare, int tradeTaxFee)
+    public bool FinalizeForSaleSeller(int sellerShare, int tradeTaxFee, bool patron = false, int durationSlot = 0)
     {
         // /testmail 14 .auctionOffSuccess AHBuy "body('My Sold Item',7, 364000, 400000, 40000, 4000)"
         _sellerShare = sellerShare;
@@ -118,12 +120,18 @@ public class MailForAuction : BaseMail
         MailType = MailType.AucOffSuccess;
         Title = TitleSold;
 
-        Body.Text = string.Format("body('{0}', {1}, {2}, {3}, {4}, {5})",
-            _itemName, _item.Count, _sellerShare, _itemBuyoutPrice, _tradeTaxFee, _listingFee);
+        Body.Text = SaleSellerBody(_itemName, _item.Count, _sellerShare, _itemBuyoutPrice, _tradeTaxFee, _listingFee, patron, durationSlot);
 
         AttachMoney(sellerShare);
 
         return true;
+    }
+
+    internal static string SaleSellerBody(string itemName, int count, int sellerShare, int price, int tradeFee, int listingFee, bool patron, int durationSlot)
+    {
+        var body = $"body('{itemName}', {count}, {sellerShare}, {price}, {tradeFee}, {listingFee}";
+        // The client names Patron as the reason of the reduction when the duration is from 8 to 11
+        return patron ? $"{body}, 50, '5%', {8 + durationSlot})" : $"{body})";
     }
 
     /// <summary>

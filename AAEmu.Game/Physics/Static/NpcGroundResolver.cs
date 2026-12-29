@@ -198,6 +198,13 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
     }
 
     /// <summary>
+    /// Whether a building stands between two points
+    /// </summary>
+    /// <param name="floors">Looks for surfaces to stand on, also those that are only drawn. Otherwise for everything solid.</param>
+    public bool IsBetween(WorldTemplate template, uint zoneKey, System.Numerics.Vector3 from, System.Numerics.Vector3 to, bool floors)
+        => geometry.Raycast(template, ZoneAt(template, zoneKey, from.X, from.Y), from, to, out _, out _, floors);
+
+    /// <summary>
     /// Свободен ли путь для юнита ростом <paramref name="bodyHeightMetres"/>: луч на уровне середины корпуса между
     /// старой и новой точкой. Удобная обёртка для шага НПЦ — сама точка опоры здесь не вычисляется.
     /// </summary>

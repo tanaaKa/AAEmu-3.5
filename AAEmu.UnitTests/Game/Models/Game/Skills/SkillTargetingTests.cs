@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Models.Game.Skills;
+﻿using AAEmu.Game.Models.Game.DoodadObj;
+using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
@@ -36,6 +37,37 @@ public class SkillTargetingTests
         var targets = skill.SelectAreaTargets(caster, aimed, [neighbor]);
 
         await Assert.That(targets).IsEquivalentTo(new[] { aimed, neighbor });
+    }
+
+    [Test]
+    public async Task ToolWithOneHitReachesTheClosestDoodadThatWaitsForIt()
+    {
+        var caster = PlaceUnit(1, 100, 100);
+        var other = PlaceDoodad(2, 100, 101);
+        var near = PlaceDoodad(3, 100, 103);
+        var far = PlaceDoodad(4, 100, 106);
+        var skill = new Skill(new SkillTemplate { TargetSelection = SkillTargetSelection.Source, TargetAreaCount = 1 });
+
+        var hit = skill.SelectReactingDoodads(caster, [caster, far, other, near], doodad => doodad != other);
+
+        await Assert.That(hit).HasSingleItem();
+        await Assert.That(hit[0]).IsSameReferenceAs(near);
+    }
+
+    [Test]
+    public async Task SkillAimedAtSomebodyElseGetsNoExtraDoodads()
+    {
+        var caster = PlaceUnit(1, 100, 100);
+        var skill = new Skill(new SkillTemplate { TargetSelection = SkillTargetSelection.Target, TargetAreaCount = 1 });
+
+        await Assert.That(skill.SelectReactingDoodads(caster, [caster, PlaceDoodad(2, 100, 101)], _ => true)).IsEmpty();
+    }
+
+    private static Doodad PlaceDoodad(uint objId, float x, float y)
+    {
+        var doodad = new Doodad { ObjId = objId };
+        doodad.Transform.Local.SetPosition(x, y, 0);
+        return doodad;
     }
 
     [Test]

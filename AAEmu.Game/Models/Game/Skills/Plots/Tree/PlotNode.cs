@@ -97,10 +97,11 @@ public class PlotNode
             else
                 targetPlotObj = new PlotObject(targetInfo.Target);
 
-            var targetCount = (byte)targetInfo.EffectedTargets.Count;
+            // A place is no unit and has no id the client could look up
+            var targetUnitIds = targetInfo.EffectedTargets.Select(unit => unit.ObjId == uint.MaxValue ? 0 : unit.ObjId).ToList();
 
             var packet = new SCPlotEventPacket(skill.TlId, Event.Id, skill.Template.Id, casterPlotObj,
-                targetPlotObj, unkId, (ushort)castTime, flag, 0, targetCount);
+                targetPlotObj, unkId, (ushort)castTime, flag, 0, targetUnitIds);
 
             if (packets != null)
                 packets.AddPacket(packet);

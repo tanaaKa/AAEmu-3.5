@@ -1146,6 +1146,18 @@ public class Skill
         return targets;
     }
 
+    /// <summary>
+    /// The doodads around the caster that wait for this skill, the closest ones first.
+    /// The caster is always the closest target of such a skill and would use up the only hit of a tool like the Icebreaker Hammer.
+    /// </summary>
+    internal List<Doodad> SelectReactingDoodads(BaseUnit center, List<BaseUnit> targets, Func<Doodad, bool> reacts)
+    {
+        if (Template.TargetSelection != SkillTargetSelection.Source || Template.TargetAreaCount <= 0)
+            return [];
+
+        return targets.OfType<Doodad>().Where(reacts).OrderBy(doodad => doodad.GetDistanceTo(center)).Take(Template.TargetAreaCount).ToList();
+    }
+
     public void ApplyEffects(BaseUnit caster, SkillCaster casterCaster, BaseUnit targetSelf, SkillCastTarget targetCaster, SkillObject skillObject)
     {
         if (caster is not Unit unit)
@@ -1182,6 +1194,8 @@ public class Skill
             possibleTargets.Add(caster);
         }
 
+        var reactingDoodads = SelectReactingDoodads(targetSelf, possibleTargets, doodad => doodad.ReactsToSkillHit(Id));
+
         if (Template.TargetAreaCount > 0 && possibleTargets.Count > Template.TargetAreaCount)
         {
             possibleTargets = possibleTargets
@@ -1191,11 +1205,8 @@ public class Skill
         }
 
         HitTypes.Clear();
-        foreach (var target in possibleTargets)
-        {
-            if (target is Doodad doodad)
-                doodad.OnSkillHit(caster, Id);
-        }
+        foreach (var doodad in possibleTargets.OfType<Doodad>().Union(reactingDoodads).ToList())
+            doodad.OnSkillHit(caster, Id);
 
         var packets = new CompressedGamePackets();
         var consumedItems = new List<(Item, int)>();

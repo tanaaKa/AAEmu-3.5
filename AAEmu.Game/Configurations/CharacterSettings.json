@@ -45,14 +45,14 @@
 		"DailyLogin": 0,
 		"Default": 50,
 		"TickAmount": 5,
-		"TickAmountPremium": 10,
+		"TickAmountPremium": 20,
 		"TickMinutes": 5
 	},
 	"LaborOffline": {
 		"DailyLogin": 0, // unused
 		"Default": 0, // unused
 		"TickAmount": 0,
-		"TickAmountPremium": 5,
+		"TickAmountPremium": 20,
 		"TickMinutes": 5
 	},
 	"Loyalty": {

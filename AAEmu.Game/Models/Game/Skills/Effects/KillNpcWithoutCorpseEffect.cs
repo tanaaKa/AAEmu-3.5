@@ -62,6 +62,6 @@ public class KillNpcWithoutCorpseEffect : EffectTemplate
             return;
         var experience = npc.KillExp;
         if (experience > 0)
-            character.AddExp(experience, true);
+            character.AddBoostedExp(experience, true);
     }
 }

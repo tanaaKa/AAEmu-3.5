@@ -890,6 +890,15 @@ public partial class Doodad : BaseUnit
     }
 
     /// <summary>
+    /// Whether this Doodad waits for a hit of the skill in its current phase
+    /// </summary>
+    public bool ReactsToSkillHit(uint skillId)
+    {
+        return DoodadManager.Instance.GetFuncsForGroup(FuncGroupId)?.Any(func => func.FuncType == nameof(DoodadFuncSkillHit)
+            && DoodadManager.Instance.GetFuncTemplate(func.FuncId, func.FuncType) is DoodadFuncSkillHit hit && hit.SkillId == skillId) == true;
+    }
+
+    /// <summary>
     /// Triggered when a skill hits this Doodad
     /// </summary>
     /// <param name="caster"></param>

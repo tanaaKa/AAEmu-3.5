@@ -1665,7 +1665,7 @@ public partial class Character : Unit, ICharacter
             };
             var formula = FormulaManager.Instance.GetFormula((uint)FormulaKind.ExpByLaborPower);
             var xpToAdd = (int)(formula.Evaluate(parameters) * expMultiplier);
-            AddExp(xpToAdd, true);
+            AddBoostedExp(xpToAdd, true);
         }
 
         LaborPower += change;
@@ -1688,10 +1688,15 @@ public partial class Character : Unit, ICharacter
                     Events.OnGainHonorPoint(this, new OnGainHonorPointArgs { Point = change });
                 break;
             case GamePointKind.Vocation:
-                var vocAdd = GetAttribute(UnitAttribute.LivingPointGain, 0f);
-                change = (int)Math.Round(change + vocAdd);
-                var vocMul = GetAttribute(UnitAttribute.LivingPointGainMul, 0f) + 100f;
-                change = (int)Math.Round(change * (vocMul / 100f));
+                // Bonuses only count for badges that are earned, a price stays as it is
+                if (change > 0)
+                {
+                    var vocAdd = GetAttribute(UnitAttribute.LivingPointGain, 0f);
+                    change = (int)Math.Round(change + vocAdd);
+                    var vocMul = GetAttribute(UnitAttribute.LivingPointGainMul, 0f) + 100f;
+                    change = (int)Math.Round(change * (vocMul / 100f));
+                }
+
                 VocationPoint += change;
                 if (change > 0)
                 {
@@ -2169,23 +2174,27 @@ public partial class Character : Unit, ICharacter
                 continue;
             }
 
+            // Patrons repair straight from the bag
+            if (!IsPatron)
+            {
 #pragma warning disable CA1508 // Avoid dead conditional code
-            if (CurrentInteractionObject is null || CurrentInteractionObject is not Npc npc)
-                continue;
+                if (CurrentInteractionObject is null || CurrentInteractionObject is not Npc npc)
+                    continue;
 #pragma warning restore CA1508 // Avoid dead conditional code
 
-            if (!npc.Template.Blacksmith)
-            {
-                Logger.Warn($"Attempting to repair an item while not at a blacksmith, Item: {item.Id}, NPC: {npc}");
-                continue;
-            }
+                if (!npc.Template.Blacksmith)
+                {
+                    Logger.Warn($"Attempting to repair an item while not at a blacksmith, Item: {item.Id}, NPC: {npc}");
+                    continue;
+                }
 
-            var dist = MathUtil.CalculateDistance(Transform.World.Position, npc.Transform.World.Position);
+                var dist = MathUtil.CalculateDistance(Transform.World.Position, npc.Transform.World.Position);
 
-            if (dist > 5f)
-            {
-                SendErrorMessage(ErrorMessageType.TooFarAway);
-                continue;
+                if (dist > 5f)
+                {
+                    SendErrorMessage(ErrorMessageType.TooFarAway);
+                    continue;
+                }
             }
 
             var currentRepairCost = equipItem.RepairCost;

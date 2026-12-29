@@ -53,6 +53,11 @@ public abstract class NpcAi
     public DateTime _nextGreetLook = DateTime.MinValue;
     public DateTime _nextHelpCall = DateTime.MinValue;
 
+    // The last answer of NpcSightRules.SeesEnemy
+    internal uint _sightTarget;
+    internal DateTime _sightUntil = DateTime.MinValue;
+    internal bool _sightClear = true;
+
     /// <summary>How many times an NPC with characters near it ran its behaviour since the server started</summary>
     public static long Awake;
 

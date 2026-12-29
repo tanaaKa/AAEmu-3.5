@@ -517,6 +517,8 @@ public partial class InstantGame
             var destination = returnPosition.World;
             MoveCharacterToWorld(character, returnPosition.InstanceId, returnPosition.ZoneId, destination.Position, destination.Rotation);
             character.MainWorldPosition = null;
+            // The arena removes every buff when it starts
+            character.GivePatronBuff();
         }
     }
 

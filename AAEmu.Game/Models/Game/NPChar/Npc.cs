@@ -1030,7 +1030,7 @@ public partial class Npc : Unit
         if (eligiblePlayers.Count == 0 && killer is Character characterKiller)
         {
             QuestManager.Instance.DoOnMonsterHuntEvents(characterKiller, this); // No eligible owner, but the killer is a character.
-            characterKiller.AddExp(KillExp, true);
+            characterKiller.AddBoostedExp(KillExp, true);
             var mateList = characterKiller.ParentWorld.MateManager.GetActiveMates(characterKiller.Id);
             foreach (var mate in mateList)
             {
@@ -1125,7 +1125,7 @@ public partial class Npc : Unit
                     var plKillXp = (int)(KillExp * plMod * levDif);
                     var mateKillXp = (int)(KillExp * mateMod * levDif);
 
-                    pl.AddExp(plKillXp, true);
+                    pl.AddBoostedExp(plKillXp, true);
                     var mateList = pl.ParentWorld.MateManager.GetActiveMates(pl.Id);
                     foreach (var mate in mateList)
                     {

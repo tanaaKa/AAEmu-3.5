@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Core.Network.Connections;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Network.Connections;
 
 namespace AAEmu.Game.Models;
 
@@ -19,8 +20,14 @@ public class AccountPayment(GameConnection connection)
     /// </summary>
     public bool PremiumState
     {
-        get => Method == PaymentMethodType.Premium && DateTime.UtcNow >= StartTime && DateTime.UtcNow <= EndTime;
+        get => Method == PaymentMethodType.Premium && DateTime.UtcNow >= StartTime && DateTime.UtcNow <= EndTime &&
+               IsPatronAccount(_connection.AccountId);
     }
+
+    /// <summary>
+    /// Every player account has Patron status, bot accounts never do. Also works for accounts that are offline.
+    /// </summary>
+    public static bool IsPatronAccount(ulong accountId) => !BotManager.IsBotAccount(accountId);
 }
 
 /// <summary>

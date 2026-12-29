@@ -3,7 +3,10 @@
 using AAEmu.Commons.IO;
 using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Network.Connections;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Templates;
@@ -12,6 +15,9 @@ using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.StaticValues;
+using AAEmu.UnitTests.Utils;
+using AAEmu.UnitTests.Utils.Mocks;
 using Microsoft.Data.Sqlite;
 
 #nullable enable
@@ -72,6 +78,38 @@ public class SkillManagerLoadTests
             itemsField.SetValue(null, previousItems);
             buffsField.SetValue(null, previousBuffs);
         }
+    }
+
+    [Test]
+    public async Task PatronBuff_WithTheShippedData_GivesWhatItsDescriptionSays()
+    {
+        var skills = GetLoadedManager();
+        using var compact = OpenSourceConnection("compact.sqlite3");
+        using var server = OpenSourceConnection("compact.server.table.sqlite3");
+        var buffs = new BuffGameData();
+        buffs.Load(compact, server);
+        using var scope = new SingletonScope();
+        scope.Install(skills);
+        scope.Install(buffs);
+        var player = new CharacterMock { Id = 1, ObjId = 100, AccountId = 7 };
+        player.Connection = new GameConnection(new BotSession { SkipEncoding = true }) { AccountId = 7, ActiveChar = player };
+        var craft = new Skill(skills.GetSkillTemplate(skills.GetSkillsByTag(1157).Order().First()));
+
+        player.GivePatronBuff();
+
+        await Assert.That(player.IsPatron).IsTrue();
+        await Assert.That(player.ExpMul).IsEqualTo(20f);
+        await Assert.That(player.LivingPointGainMul).IsEqualTo(10f);
+        await Assert.That((int)Math.Round(player.SkillModifiersCache.ApplyModifiers(craft, SkillAttribute.CastTime, 1000))).IsEqualTo(800);
+
+        player.ChangeGamePoints(GamePointKind.Vocation, 100);
+        await Assert.That(player.VocationPoint).IsEqualTo(110);
+        player.ChangeGamePoints(GamePointKind.Vocation, -50);
+        await Assert.That(player.VocationPoint).IsEqualTo(60);
+
+        player.Buffs.RemoveEffectsOnDeath();
+        player.Buffs.RemoveBuffs(BuffKind.Good, 100);
+        await Assert.That(player.IsPatron).IsTrue();
     }
 
     [Test]

@@ -104,6 +104,9 @@ public class Return : SpecialEffectAction
                         $"        \"Yaw\": {character.Transform.World.Rotation.Z},\r\n" +
                         $"        \"SubZoneId\": {character.SubZoneId}\r\n" +
                         $"The coordinates need to be set correctly, these are just an example.");
+            // Without a word the item looks broken for no reason
+            if (value1 > 0 && character.MainWorldPosition == null)
+                character.SendMessage("The server does not know this destination yet, so you were not moved.");
             return;
         }
 

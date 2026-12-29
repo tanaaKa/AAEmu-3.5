@@ -138,6 +138,8 @@ public class SkillObjectUnk1 : SkillObject
     public float X { get; set; }
     public float Y { get; set; }
     public float Z { get; set; }
+    /// <summary>Clients from 3.0 on read this number after the place and run past the end of the packet without it</summary>
+    public int IndunZoneKey { get; set; }
 
     public override void Read(PacketStream stream)
     {
@@ -146,6 +148,8 @@ public class SkillObjectUnk1 : SkillObject
         X = Helpers.ConvertLongX(stream.ReadInt64());
         Y = Helpers.ConvertLongX(stream.ReadInt64());
         Z = stream.ReadSingle();
+        if (stream.LeftBytes >= sizeof(int))
+            IndunZoneKey = stream.ReadInt32();
     }
 
     public override PacketStream Write(PacketStream stream)
@@ -156,6 +160,7 @@ public class SkillObjectUnk1 : SkillObject
         stream.Write(Helpers.ConvertLongX(X));
         stream.Write(Helpers.ConvertLongX(Y));
         stream.Write(Z);
+        stream.Write(IndunZoneKey);
         return stream;
     }
 }

@@ -155,6 +155,13 @@ public abstract class BaseCombatBehavior : Behavior
         var distanceToTarget = Ai.Owner.GetDistanceTo(target, true);
         var chaseStart = CombatChaseRules.ChaseStartRange(range, Ai.CombatApproachMoving);
         var chaseStop = CombatChaseRules.ChaseStopRange(range);
+        // Whoever is hidden behind a floor or a wall has to be reached first
+        if (target != null && !NpcSightRules.SeesEnemy(Ai, target))
+        {
+            chaseStart = Math.Min(chaseStart, 1f);
+            chaseStop = Math.Min(chaseStop, 0.5f);
+        }
+
 
         if (Ai.Owner.IsWalkerStuck())
         {

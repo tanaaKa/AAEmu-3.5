@@ -12,7 +12,7 @@ namespace AAEmu.Game.Core.Managers;
 public class TimedRewardsManager(ITaskManager taskManager) : Singleton<TimedRewardsManager>, ITimedRewardsManager
 {
     private const short MaxLabor = 2000;
-    private const short MaxLaborPremium = 5000;
+    private const short MaxLaborPremium = 10000;
 
     public void Initialize()
     {
@@ -92,7 +92,8 @@ public class TimedRewardsManager(ITaskManager taskManager) : Singleton<TimedRewa
         if (AppConfiguration.Instance.Credits.DailyLogin > 0)
             AccountManager.Instance.AddCredits(accountId, AppConfiguration.Instance.Credits.DailyLogin);
 
-        if (AppConfiguration.Instance.Loyalty.DailyLogin > 0)
+        // The daily tokens are a Patron benefit
+        if (AppConfiguration.Instance.Loyalty.DailyLogin > 0 && AccountPayment.IsPatronAccount(accountId))
             AccountManager.Instance.AddLoyalty(accountId, AppConfiguration.Instance.Loyalty.DailyLogin);
 
         AccountManager.Instance.UpdateDivineClock(accountId, 0, 0);

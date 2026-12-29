@@ -245,5 +245,398 @@
         "Z": 130.5,
         "Yaw": 0,
         "SubZoneId": 1110
+    },
+    // The places the 3.5 client keeps as ReturnPoint_ entities in its zone files
+    {
+        "Id": 31,
+        "Name": "Ynystere Portal",
+        "ZoneId": 180,
+        "X": 16582.2,
+        "Y": 14891,
+        "Z": 101.7,
+        "Yaw": 0,
+        "SubZoneId": 100031
+    },
+    {
+        "Id": 22,
+        "Name": "Andelph",
+        "ZoneId": 192,
+        "X": 6353.7,
+        "Y": 13694.3,
+        "Z": 1108.2,
+        "Yaw": 0,
+        "SubZoneId": 100022
+    },
+    {
+        "Id": 32,
+        "Name": "Meet Atalantia.",
+        "ZoneId": 185,
+        "X": 12205,
+        "Y": 13305,
+        "Z": 177,
+        "Yaw": 0,
+        "SubZoneId": 100032
+    },
+    {
+        "Id": 41,
+        "Name": "Training Tower: Lower Level",
+        "ZoneId": 183,
+        "X": 11283.1,
+        "Y": 12047.9,
+        "Z": 144.1,
+        "Yaw": 0,
+        "SubZoneId": 100041
+    },
+    {
+        "Id": 48,
+        "Name": "Marianople Prison Breach",
+        "ZoneId": 183,
+        "X": 10926.2,
+        "Y": 11963,
+        "Z": 129.8,
+        "Yaw": 0,
+        "SubZoneId": 100048
+    },
+    {
+        "Id": 42,
+        "Name": "Training Tower: Upper Level",
+        "ZoneId": 183,
+        "X": 11286.4,
+        "Y": 12038.7,
+        "Z": 282.6,
+        "Yaw": -108,
+        "SubZoneId": 100042
+    },
+    {
+        "Id": 4,
+        "Name": "Western Marianople Inn",
+        "ZoneId": 183,
+        "X": 10998.8,
+        "Y": 12095.5,
+        "Z": 135.8,
+        "Yaw": 0,
+        "SubZoneId": 100004
+    },
+    {
+        "Id": 30,
+        "Name": "Riana's Region",
+        "ZoneId": 148,
+        "X": 14538.5,
+        "Y": 11113.2,
+        "Z": 111.4,
+        "Yaw": -170,
+        "SubZoneId": 100030
+    },
+    // Destinations that recalls.json or respawns.json already hold. Teleport skills only read this file
+    {
+        "Id": 3,
+        "Name": "Lakeside",
+        "ZoneId": 182,
+        "X": 10825.3,
+        "Y": 15312.2,
+        "Z": 224.2,
+        "Yaw": 0,
+        "SubZoneId": 100003
+    },
+    {
+        "Id": 6,
+        "Name": "Marianople",
+        "ZoneId": 183,
+        "X": 11140.2,
+        "Y": 12080,
+        "Z": 150,
+        "Yaw": 0,
+        "SubZoneId": 100006
+    },
+    {
+        "Id": 7,
+        "Name": "Royster's Camp",
+        "ZoneId": 140,
+        "X": 12862.8,
+        "Y": 14420.2,
+        "Z": 141.4,
+        "Yaw": 0,
+        "SubZoneId": 100007
+    },
+    {
+        "Id": 16,
+        "Name": "Wardton",
+        "ZoneId": 179,
+        "X": 14809.2,
+        "Y": 14295.8,
+        "Z": 119.9,
+        "Yaw": 0,
+        "SubZoneId": 100016
+    },
+    {
+        "Id": 17,
+        "Name": "Crescent Throne",
+        "ZoneId": 178,
+        "X": 15376,
+        "Y": 13865.8,
+        "Z": 159.1,
+        "Yaw": 0,
+        "SubZoneId": 100017
+    },
+    {
+        "Id": 37,
+        "Name": "City of Towers",
+        "ZoneId": 196,
+        "X": 19295.2,
+        "Y": 8591.1,
+        "Z": 225,
+        "Yaw": 0,
+        "SubZoneId": 100037
+    },
+    {
+        "Id": 44,
+        "Name": "Austera",
+        "ZoneId": 191,
+        "X": 16750.7,
+        "Y": 8995.6,
+        "Z": 120.3,
+        "Yaw": 0,
+        "SubZoneId": 100044
+    },
+    {
+        "Id": 50,
+        "Name": "Ezna",
+        "ZoneId": 186,
+        "X": 13389,
+        "Y": 10629,
+        "Z": 175,
+        "Yaw": 0,
+        "SubZoneId": 100050
+    },
+    {
+        "Id": 52,
+        "Name": "Arena",
+        "ZoneId": 186,
+        "X": 13114,
+        "Y": 11220.5,
+        "Z": 130.9,
+        "Yaw": 0,
+        "SubZoneId": 100052
+    },
+    {
+        "Id": 66,
+        "Name": "Tigerseye",
+        "ZoneId": 158,
+        "X": 21712.7,
+        "Y": 8669.1,
+        "Z": 508.6,
+        "Yaw": 0,
+        "SubZoneId": 100066
+    },
+    {
+        "Id": 74,
+        "Name": "Whisperwind",
+        "ZoneId": 184,
+        "X": 24143.1,
+        "Y": 9999.2,
+        "Z": 596.9,
+        "Yaw": 0,
+        "SubZoneId": 100074
+    },
+    {
+        "Id": 164,
+        "Name": "Lutesong Harbor",
+        "ZoneId": 160,
+        "X": 21167.3,
+        "Y": 10519.2,
+        "Z": 115.6,
+        "Yaw": 0,
+        "SubZoneId": 100164
+    },
+    {
+        "Id": 170,
+        "Name": "Respawn: Mount Mirage",
+        "ZoneId": 259,
+        "X": 22276.7,
+        "Y": 12882.6,
+        "Z": 250.8,
+        "Yaw": 0,
+        "SubZoneId": 100170
+    },
+    {
+        "Id": 175,
+        "Name": "Solisa",
+        "ZoneId": 207,
+        "X": 11301.4,
+        "Y": 10718.1,
+        "Z": 129,
+        "Yaw": 0,
+        "SubZoneId": 100175
+    },
+    {
+        "Id": 263,
+        "Name": "Respawn: Freedich Island (Pirate)",
+        "ZoneId": 283,
+        "X": 20881,
+        "Y": 19030.9,
+        "Z": 108.4,
+        "Yaw": 0,
+        "SubZoneId": 100263
+    },
+    {
+        "Id": 264,
+        "Name": "Respawn: Freedich Island (Nuia)",
+        "ZoneId": 283,
+        "X": 21188.4,
+        "Y": 18996,
+        "Z": 102.1,
+        "Yaw": 0,
+        "SubZoneId": 100264
+    },
+    {
+        "Id": 265,
+        "Name": "Respawn: Freedich Island (Haranya)",
+        "ZoneId": 283,
+        "X": 20657.3,
+        "Y": 18621.7,
+        "Z": 103.3,
+        "Yaw": 0,
+        "SubZoneId": 100265
+    },
+    {
+        "Id": 325,
+        "Name": "Blueglass",
+        "ZoneId": 245,
+        "X": 9454,
+        "Y": 9154.2,
+        "Z": 113.9,
+        "Yaw": 0,
+        "SubZoneId": 100325
+    },
+    {
+        "Id": 352,
+        "Name": "Windscour Community Center",
+        "ZoneId": 247,
+        "X": 25919.2,
+        "Y": 6829.2,
+        "Z": 361.3,
+        "Yaw": 0,
+        "SubZoneId": 100352
+    },
+    {
+        "Id": 377,
+        "Name": "Duskgleam",
+        "ZoneId": 246,
+        "X": 24919.1,
+        "Y": 10603.7,
+        "Z": 687.6,
+        "Yaw": 0,
+        "SubZoneId": 100377
+    },
+    {
+        "Id": 379,
+        "Name": "Rookborne Community Center",
+        "ZoneId": 138,
+        "X": 25416.2,
+        "Y": 9772.9,
+        "Z": 713.3,
+        "Yaw": 0,
+        "SubZoneId": 100379
+    },
+    {
+        "Id": 557,
+        "Name": "Exeloch",
+        "ZoneId": 276,
+        "X": 22349.9,
+        "Y": 24945.2,
+        "Z": 188.7,
+        "Yaw": 0,
+        "SubZoneId": 100557
+    },
+    {
+        "Id": 560,
+        "Name": "Sungold Fields",
+        "ZoneId": 275,
+        "X": 22119.2,
+        "Y": 26411.6,
+        "Z": 163.5,
+        "Yaw": 0,
+        "SubZoneId": 100560
+    },
+    {
+        "Id": 604,
+        "Name": "[Dungeon] Burnt Castle Armory",
+        "ZoneId": 257,
+        "X": 15676.2,
+        "Y": 12583.5,
+        "Z": 166.9,
+        "Yaw": 0,
+        "SubZoneId": 100604
+    },
+    // Destinations without a place of their own in the client. They use the settlement of the same name or the object they are named after
+    {
+        "Id": 80,
+        "Name": "Portal: Birchkeep",
+        "ZoneId": 143,
+        "X": 9674.3,
+        "Y": 12768.8,
+        "Z": 160.5,
+        "Yaw": 0,
+        "SubZoneId": 100080
+    },
+    {
+        "Id": 81,
+        "Name": "Portal: Sandcloud",
+        "ZoneId": 185,
+        "X": 12155.1,
+        "Y": 13294.1,
+        "Z": 168.7,
+        "Yaw": 0,
+        "SubZoneId": 100081
+    },
+    {
+        "Id": 85,
+        "Name": "Portal: Ardenia",
+        "ZoneId": 244,
+        "X": 10629.4,
+        "Y": 13206.3,
+        "Z": 234.1,
+        "Yaw": 0,
+        "SubZoneId": 100085
+    },
+    {
+        "Id": 681,
+        "Name": "Crimson Altar",
+        "ZoneId": 307,
+        "X": 23412.5,
+        "Y": 27691,
+        "Z": 178.9,
+        "Yaw": 0,
+        "SubZoneId": 100681
+    },
+    {
+        "Id": 722,
+        "Name": "Nuia Mobilization Base",
+        "ZoneId": 183,
+        "X": 11104.5,
+        "Y": 12128.5,
+        "Z": 143.8,
+        "Yaw": 0,
+        "SubZoneId": 100722
+    },
+    {
+        "Id": 723,
+        "Name": "Haranya Mobilization Base",
+        "ZoneId": 191,
+        "X": 16798.5,
+        "Y": 9177.8,
+        "Z": 128.5,
+        "Yaw": 0,
+        "SubZoneId": 100723
+    },
+    {
+        "Id": 724,
+        "Name": "Pirate Mobilization Base",
+        "ZoneId": 284,
+        "X": 15031.5,
+        "Y": 22929.5,
+        "Z": 102.6,
+        "Yaw": 0,
+        "SubZoneId": 100724
     }
 ]

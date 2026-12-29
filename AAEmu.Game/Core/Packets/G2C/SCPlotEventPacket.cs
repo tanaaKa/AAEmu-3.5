@@ -14,7 +14,7 @@ public class SCPlotEventPacket(
     ushort castingTime,
     byte flag,
     ulong itemId = 0L,
-    byte targetUnitCount = 1)
+    IReadOnlyList<uint> targetUnitIds = null)
     : GamePacket(SCOffsets.SCPlotEventPacket, 5)
 {
     public override PacketStream Write(PacketStream stream)
@@ -33,14 +33,12 @@ public class SCPlotEventPacket(
         stream.Write(castingTime); // msec, castingTime / 10
         stream.WriteBc(0);      // objId
         stream.Write((short)0); // msec
-        stream.Write(targetUnitCount); // targetUnitCount // TODO if aoe, list of units
-        if (targetUnitCount > 0)
-        {
-            for (var i = 0; i < targetUnitCount; i++)
-            {
-                stream.WriteBc(target.UnitId); // targetId TODO targetUnitCount > 0 -> do->while() stream.WriteBc(0);
-            }
-        }
+        // The 3.5 client reads one unit even when the count is 0, so an event that hits nobody names the empty unit 0
+        IReadOnlyList<uint> units = targetUnitIds is { Count: > 0 } ? targetUnitIds : [0u];
+        var unitCount = Math.Min(units.Count, byte.MaxValue);
+        stream.Write((byte)unitCount);
+        for (var i = 0; i < unitCount; i++)
+            stream.WriteBc(units[i]);
         stream.Write(flag);
         if (((flag >> 3) & 1) != 1)
         {

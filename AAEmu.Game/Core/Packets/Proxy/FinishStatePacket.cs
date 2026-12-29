@@ -68,7 +68,8 @@ public class FinishStatePacket() : GamePacket(PPOffsets.FinishStatePacket, 2)
                 Connection.SendPacket(new ChangeStatePacket(state + 1));
                 break;
             case 7:
-                Connection.SendPacket(new SCUpdatePremiumPointPacket(1, 1, 1));
+                // Grade 2 is Patron in premium_grades and premium_benefits, grade 1 is an account without it
+                Connection.SendPacket(new SCUpdatePremiumPointPacket(1, 2, 2));
                 break;
             default:
                 Logger.Info("Unknown state: {0}", state);

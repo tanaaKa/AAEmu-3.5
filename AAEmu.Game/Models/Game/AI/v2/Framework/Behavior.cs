@@ -153,9 +153,14 @@ public abstract class Behavior
             return SkillResult.TooCloseRange;
         }
 
-        if (targetDist > skill.Template.MaxRange)
+        if (targetDist > skill.Template.MaxRange || !NpcSightRules.IsInHeight(Ai.Owner, target, skill.Template.MaxRange))
         {
             return SkillResult.TooFarRange;
+        }
+
+        if (skill.Template.CheckObstacle && skill.Template.TargetType != SkillTargetType.Self && !NpcSightRules.SeesEnemy(Ai, target))
+        {
+            return SkillResult.Obstacle;
         }
 
         _nextTimeToDelay = delay;
@@ -248,7 +253,7 @@ public abstract class Behavior
             if (MathUtil.IsFront(Ai.Owner, unit, Ai.Owner.Template.SightFovScale) &&
                 Math.Abs(Ai.Owner.Transform.World.Position.Z - unit.Transform.World.Position.Z) < maxHeightGap)
             {
-                if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 1f || Ai.Owner.CanSeeTarget(unit)))
+                if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 1f || Ai.Owner.CanSeeTarget(unit)) && NpcSightRules.Sees(Ai.Owner, unit))
                 {
                     OnEnemySeen(unit);
                     res = true;
@@ -260,7 +265,7 @@ public abstract class Behavior
                 // If you're breathing down their neck, they will also start attacking you if they can
                 if (rangeOfUnit < 1.5f * Ai.Owner.Template.SightRangeScale)
                 {
-                    if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 0.5f || Ai.Owner.CanSeeTarget(unit)))
+                    if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 0.5f || Ai.Owner.CanSeeTarget(unit)) && NpcSightRules.Sees(Ai.Owner, unit))
                     {
                         OnEnemySeen(unit);
                         res = true;
@@ -326,7 +331,7 @@ public abstract class Behavior
             if (MathUtil.IsFront(Ai.Owner, unit, Ai.Owner.Template.SightFovScale) &&
                 Math.Abs(Ai.Owner.Transform.World.Position.Z - unit.Transform.World.Position.Z) < maxHeightGap)
             {
-                if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 1f || Ai.Owner.CanSeeTarget(unit)))
+                if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 1f || Ai.Owner.CanSeeTarget(unit)) && NpcSightRules.Sees(Ai.Owner, unit))
                 {
                     OnEnemyAlert(unit);
                     res = true;
@@ -339,7 +344,7 @@ public abstract class Behavior
                 // Not sure if this is retail behavior
                 if (rangeOfUnit < 2f * Ai.Owner.Template.SightRangeScale)
                 {
-                    if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 0.5f || Ai.Owner.CanSeeTarget(unit)))
+                    if (Ai.Owner.CanAttack(unit) && (rangeOfUnit < 0.5f || Ai.Owner.CanSeeTarget(unit)) && NpcSightRules.Sees(Ai.Owner, unit))
                     {
                         OnEnemyAlert(unit);
                         res = true;
@@ -375,7 +380,7 @@ public abstract class Behavior
                      .Where(npc => !npc.IsInBattle &&
                                    NpcHelpRules.CanAnswer(npc.Template, attackerIsNpc,
                                        npc.GetRelationStateTo(abuser) == RelationState.Friendly))
-                     .Where(npc => npc.GetDistanceTo(Ai.Owner) <= npc.Template.AggroLinkHelpDist))
+                     .Where(npc => npc.GetDistanceTo(Ai.Owner) <= npc.Template.AggroLinkHelpDist && NpcSightRules.IsInHeight(npc, Ai.Owner, npc.Template.AggroLinkHelpDist)))
         {
             if (NpcGroupAggroRules.SameSpawnedPack(Ai.Owner, npc))
             {
@@ -408,7 +413,8 @@ public abstract class Behavior
                 }
             }
 
-            if (!needHelp)
+            // Nobody hears a call through a floor or a wall
+            if (!needHelp || !NpcSightRules.Sees(npc, Ai.Owner) && !NpcSightRules.Sees(npc, abuser))
             {
                 continue;
             }

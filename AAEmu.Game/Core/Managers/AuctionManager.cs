@@ -6,6 +6,7 @@ using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Auction;
@@ -39,6 +40,12 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
     internal static int CalculateListingFee(AuctionLot lot) =>
         (int)Math.Min(lot.DirectMoney * .01 * (GetDurationSlot(lot.Duration) + 1), MaxListingFee);
 
+    /// <summary>
+    /// What is left for the seller after the trade fee of 10%, or 5% for Patrons
+    /// </summary>
+    internal static int CalculateSellerShare(int soldAmount, bool patron) =>
+        (int)(soldAmount * (patron ? 95L : 90L) / 100L);
+
     private void RemoveAuctionLotSold(AuctionLot itemToRemove, string buyer, int soldAmount)
     {
         if (AuctionLots.ContainsKey(itemToRemove.Id))
@@ -51,10 +58,11 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
                 itemList[0] = newItem;
                 */
 
-                var moneyAfterFee = soldAmount * .9;
+                var patron = AccountPayment.IsPatronAccount(nameManager.GetCharacterAccount(itemToRemove.ClientId));
+                var moneyAfterFee = CalculateSellerShare(soldAmount, patron);
                 /*
                 var moneyToSend = new int[3];
-                moneyToSend[0] = (int)moneyAfterFee;
+                moneyToSend[0] = moneyAfterFee;
                 */
 
                 var recalculatedFee = CalculateListingFee(itemToRemove);
@@ -62,7 +70,7 @@ public class AuctionManager(IItemManager itemManager, INameManager nameManager, 
                 if (itemToRemove.ClientName != "")
                 {
                     var sellMail = new MailForAuction(newItem, itemToRemove.ClientId, soldAmount, recalculatedFee);
-                    sellMail.FinalizeForSaleSeller((int)moneyAfterFee, (int)(soldAmount - moneyAfterFee));
+                    sellMail.FinalizeForSaleSeller(moneyAfterFee, soldAmount - moneyAfterFee, patron, GetDurationSlot(itemToRemove.Duration));
                     sellMail.Send();
                     NotifySeller(itemToRemove.ClientId, 1, newItem.TemplateId, soldAmount);
                 }

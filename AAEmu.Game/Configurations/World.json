@@ -18,6 +18,7 @@
         "NpcChaseRouteFixes": true,
         "NpcStaysOnFloor": true,
         "NpcLookIntervalMs": 400,
+        "NpcLineOfSight": true,
         "NpcUnwatchedPassDivider": 4,
         "UnloadEmptyPlacesMinutes": 5,
         "PreLoadTerrain": false,
