@@ -246,6 +246,7 @@ public class GameNetwork : Singleton<GameNetwork>
         //0xd3 CSInteractGimmickPacket
         //0xd4 CSWorldRayCastingPacket
         RegisterPacket(CSOffsets.CSStartQuestContextPacket, 5, typeof(CSStartQuestContextPacket));
+        RegisterPacket(CSOffsets.CSTodayAssignmentPacket, 5, typeof(CSTodayAssignmentPacket));
         RegisterPacket(CSOffsets.CSCompleteQuestContextPacket, 5, typeof(CSCompleteQuestContextPacket));
         RegisterPacket(CSOffsets.CSDropQuestContextPacket, 5, typeof(CSDropQuestContextPacket));
         //RegisterPacket(0x0d4, 1, typeof(CSResetQuestContextPacket)); TODO: this packet is not in the offsets 

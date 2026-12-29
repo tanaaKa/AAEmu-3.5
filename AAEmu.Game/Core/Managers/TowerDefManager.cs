@@ -33,12 +33,22 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
     /// <summary>Monsters of one place stand up to this far from it, in meters</summary>
     private const float PlaceRadius = 12f;
 
+    /// <summary>Portals this far from the places of their monsters fly there, in meters</summary>
+    private const float StationRange = 100f;
+
+    /// <summary>Portals are at their stations this long before the monsters come, in seconds</summary>
+    private const double EarlyAtStation = 10;
+
+    /// <summary>The chat tells what is left each time this many more were killed</summary>
+    private const int KillsPerReport = 10;
+
     private static readonly TimeSpan s_pause = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan s_flightStep = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
     /// The leader of the last wave. The data has no kill target for it, only the npc that calls it.
     /// </summary>
-    private static readonly Dictionary<uint, uint> s_lastBoss = new() { [8848] = 8850, [8055] = 8850 };
+    private static readonly Dictionary<uint, uint> s_lastBoss = new() { [8848] = 8850, [8055] = 8850, [8958] = 8952 };
 
     private readonly object _lock = new();
     private readonly List<TowerDefEvent> _running = [];
@@ -63,6 +73,7 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
     public void Initialize()
     {
         TickManager.Instance.OnTick.Subscribe(Tick, TimeSpan.FromSeconds(1), true);
+        TickManager.Instance.OnTick.Subscribe(Fly, s_flightStep, true);
     }
 
     public TowerDefEvent Start(uint id)
@@ -76,10 +87,14 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
             var rift = new TowerDefEvent(site, DateTime.UtcNow);
             _running.Add(rift);
             Logger.Info($"{site.Title} {site.Id} opens in zone {site.ZoneKey}");
-            foreach (var centre in site.Centres)
+            for (var i = 0; i < site.Centres.Count; i++)
             {
-                if (Spawn(site.CentreNpcId, centre) is { } npc)
-                    rift.Centres.Add(npc);
+                if (Spawn(site.CentreNpcId, site.Centres[i]) is not { } npc)
+                    continue;
+
+                rift.Centres.Add(npc);
+                if (i < site.Stations.Count)
+                    rift.Flights[npc] = site.Stations[i];
             }
 
             Announce(site, site.StartMessage);
@@ -171,6 +186,40 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
     }
 
     /// <summary>
+    /// Moves the portals that are on their way, also while nobody is near and their AI sleeps
+    /// </summary>
+    private void Fly(TimeSpan delta)
+    {
+        foreach (var rift in Running)
+        {
+            var left = rift.Site.SecondsToMonsters - EarlyAtStation - (DateTime.UtcNow - rift.StartedAt).TotalSeconds;
+            foreach (var (portal, station) in rift.Flights)
+            {
+                try
+                {
+                    var from = portal.Transform.World.Position;
+                    if (rift.IsOver || portal.IsDead || portal.Ai == null || Vector3.Distance(from, station) < 1f)
+                    {
+                        rift.Flights.TryRemove(portal, out _);
+                        portal.StopMovement();
+                        continue;
+                    }
+
+                    portal.Ai.HomePosition = station;
+                    portal.Ai.IdlePosition = station;
+                    var next = TowerDefRules.FlyOn(from, station, Math.Max(1, left), delta.TotalSeconds);
+                    portal.MoveTowards(station with { Z = next.Z }, new Vector2(next.X - from.X, next.Y - from.Y).Length(), rangeTolerance: 0.5f);
+                }
+                catch (Exception e)
+                {
+                    rift.Flights.TryRemove(portal, out _);
+                    Logger.Error(e, $"Rifts: portal of {rift.Site.Id} can not fly");
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Takes everything away that belongs to a rift that has ended
     /// </summary>
     private void Close(TowerDefEvent rift)
@@ -197,8 +246,14 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
 
         foreach (var rift in Running)
         {
-            if (rift.Killed(npc))
-                return;
+            if (!rift.Killed(npc))
+                continue;
+
+            var goals = rift.Goals.Where(goal => goal.Left > 0).ToList();
+            var left = goals.Sum(goal => goal.Left);
+            if (left > 0 && left % KillsPerReport == 0 && rift.Wave?.Targets.ContainsKey(npc.TemplateId) == true)
+                Say(rift.Site, string.Join(", ", goals.Select(goal => $"{NpcName(goal.NpcId)}: {goal.Left}")));
+            return;
         }
     }
 
@@ -268,8 +323,12 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
             if (level == null)
                 continue;
 
+            var stations = data.Progs.Select(prog => Callers(prog).Where(placed.ContainsKey).SelectMany(npcId => placed[npcId]).ToList()).FirstOrDefault(places => places.Count > 0) ?? [];
             sites.Add(new TowerDefSite(data.Id, Text("tower_defs", "title_msg", data.Id), Text("tower_defs", "start_msg", data.Id), Text("tower_defs", "end_msg", data.Id),
-                data.TimeOfDay, data.FirstWaveAfter, data.ForceEndTime, centreNpc, centres, zone.ZoneKey, zone.GroupId, level.Value, waves));
+                data.TimeOfDay, data.FirstWaveAfter, data.ForceEndTime, centreNpc, centres, zone.ZoneKey, zone.GroupId, level.Value, waves)
+            {
+                Stations = TowerDefRules.FindStations(centres, stations, StationRange)
+            });
         }
 
         return sites;
@@ -278,7 +337,7 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
     private static TowerDefWave ToWave(TowerDefProg prog, WorldInstance world, Dictionary<uint, List<Vector3>> placed, List<Vector3> centres)
     {
         // The npcs that call the monsters stand where these come down. Without any they come down below the portal.
-        var callers = prog.SpawnTargets.Where(target => target.SpawnTargetType == "NpcSpawner").SelectMany(target => Members(target.SpawnTargetId)).ToList();
+        var callers = Callers(prog);
         var places = callers.Where(placed.ContainsKey).SelectMany(npcId => placed[npcId]).ToList();
         if (places.Count == 0)
             places = centres;
@@ -294,6 +353,9 @@ public class TowerDefManager : Singleton<TowerDefManager>, ITowerDefManager
         return new TowerDefWave(Text("tower_def_progs", "msg", prog.Id), prog.CondToNextTime, prog.CondCompByAnd,
             places.Select(place => Ground(world, place.X, place.Y)).Distinct().ToList(), targets) { Callers = callers };
     }
+
+    private static List<uint> Callers(TowerDefProg prog) =>
+        prog.SpawnTargets.Where(target => target.SpawnTargetType == "NpcSpawner").SelectMany(target => Members(target.SpawnTargetId)).ToList();
 
     /// <summary>
     /// Takes away the npcs of the rifts that the spawn data has there all day

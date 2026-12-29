@@ -37,6 +37,12 @@ public sealed record TowerDefSite(uint Id, string Title, string StartMessage, st
     /// <summary>Everything that only belongs there while it is open, by npc id</summary>
     public IReadOnlySet<uint> Npcs { get; } = Waves.SelectMany(wave => wave.Targets.Keys.Concat(wave.Callers)).Append(CentreNpcId).ToHashSet();
 
+    /// <summary>Where each portal flies to before the monsters come, in the order of <see cref="Centres"/>. Empty when they open in place.</summary>
+    public IReadOnlyList<Vector3> Stations { get; init; } = [];
+
+    /// <summary>Seconds until the first wave with monsters</summary>
+    public double SecondsToMonsters { get; } = FirstWaveAfter + Waves.TakeWhile(wave => wave.Targets.Count == 0).Sum(wave => wave.MaxSeconds);
+
     /// <summary>Monsters that belong to it although no wave asks for them, they come along with the others</summary>
     public IReadOnlyList<uint> Companions { get; set; } = [];
 }

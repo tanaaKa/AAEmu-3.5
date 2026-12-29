@@ -63,6 +63,33 @@ public class TowerDefRulesTests
     }
 
     [Test]
+    public async Task FindStations_PortalsOfCinderstone_EachGetsItsOwnPlace()
+    {
+        Vector3[] centres = [new(14809, 12063, 200), new(14823, 12083, 200), new(14798, 12092, 200)];
+        Vector3[] places = [new(15125, 11438, 171), new(14639, 12770, 155), new(15481, 11884, 157)];
+
+        await Assert.That(TowerDefRules.FindStations(centres, places, 100f)).IsEquivalentTo(new[] { places[0], places[2], places[1] }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        // Those of Ynystere open right above their places
+        await Assert.That(TowerDefRules.FindStations([new(20264, 12261, 158)], [new(20264, 12261, 160)], 100f)).IsEmpty();
+        await Assert.That(TowerDefRules.FindStations(centres, [places[0]], 100f)).IsEmpty();
+    }
+
+    [Test]
+    public async Task FlyOn_StepByStep_ArrivesInTime()
+    {
+        var station = new Vector3(700, 0, 150);
+        var at = new Vector3(0, 0, 200);
+        for (var left = 160d; left > 0; left -= 0.25)
+        {
+            var next = TowerDefRules.FlyOn(at, station, left, 0.25);
+            await Assert.That(Vector3.Distance(at, next)).IsLessThan(1.2f);
+            at = next;
+        }
+
+        await Assert.That(Vector3.Distance(at, station)).IsLessThan(0.1f);
+    }
+
+    [Test]
     public async Task Advance_WavesWithTimeAndKills_GoesThroughThemToTheEnd()
     {
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);

@@ -103,6 +103,26 @@ public class UnitRequirementsGameData : Singleton<UnitRequirementsGameData>, IGa
         return MeetsRequirements("HighAbility", id, orRequirements, owner, owner);
     }
 
+    /// <summary>
+    /// Whether a character may unlock this kind of merit quest
+    /// </summary>
+    public bool CanUnlockTodayQuest(TodayQuestStep step, Character owner)
+    {
+        return MeetsRequirements("TodayQuestStep", step.Id, step.OrUnitReqs, owner, owner);
+    }
+
+    /// <summary>
+    /// Whether a character may get the merit quests of this group
+    /// </summary>
+    public bool CanGetTodayQuest(TodayQuestGroup group, Character owner)
+    {
+        // The general check lets everybody pass as a member of a player nation
+        if (GetRequirementsCopy("TodayQuestGroup", group.Id).Exists(r => r.KindType == UnitReqsKindType.NationMember) && !(owner.Faction?.OwnerId > 0))
+            return false;
+
+        return MeetsRequirements("TodayQuestGroup", group.Id, group.OrUnitReqs, owner, owner);
+    }
+
     private bool MeetsRequirements(string ownerType, uint ownerId, bool orRequirements, BaseUnit owner, BaseUnit target)
     {
         if (owner == null)

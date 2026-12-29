@@ -773,7 +773,7 @@ public class CharacterQuests(Character owner)
         ResetQuests(
             [
                 QuestDetail.Daily, QuestDetail.DailyGroup, QuestDetail.DailyHunt,
-                QuestDetail.DailyLivelihood
+                QuestDetail.DailyLivelihood, QuestDetail.Today
             ], sendPacketsIfChanged
         );
     }

@@ -61,6 +61,43 @@ public static class TowerDefRules
         return near.Where(index => all.Contains(spawners[index].NpcId)).ToList();
     }
 
+    /// <summary>
+    /// Shares the places where monsters come down among the portals when these open far away from them, as in Cinderstone Moor
+    /// </summary>
+    /// <param name="centres">Where the portals open</param>
+    /// <param name="places">Where the npcs stand that call the monsters</param>
+    /// <param name="range">Portals up to this far from a place stay where they are, in meters</param>
+    /// <returns>A place for each portal, empty when they stay</returns>
+    public static List<Vector3> FindStations(IReadOnlyList<Vector3> centres, IReadOnlyList<Vector3> places, float range)
+    {
+        if (centres.Count == 0 || centres.Count != places.Count || centres.Any(centre => places.Any(place => IsWithin(centre, place, range))))
+            return [];
+
+        var stations = new Vector3[centres.Count];
+        var openCentres = Enumerable.Range(0, centres.Count).ToList();
+        var openPlaces = places.ToList();
+        while (openCentres.Count > 0)
+        {
+            var (centre, place) = openCentres.SelectMany(_ => openPlaces, (centre, place) => (centre, place))
+                .MinBy(pair => Vector3.DistanceSquared(centres[pair.centre], pair.place));
+            stations[centre] = place;
+            openCentres.Remove(centre);
+            openPlaces.Remove(place);
+        }
+
+        return [.. stations];
+    }
+
+    /// <summary>
+    /// The next stop of a portal that has to be at its station in time
+    /// </summary>
+    /// <param name="secondsLeft">Time until it has to be there</param>
+    /// <param name="seconds">Time of this step</param>
+    public static Vector3 FlyOn(Vector3 from, Vector3 station, double secondsLeft, double seconds)
+    {
+        return secondsLeft <= seconds ? station : Vector3.Lerp(from, station, (float)(seconds / secondsLeft));
+    }
+
     private static bool IsWithin(Vector3 a, Vector3 b, float range)
     {
         var x = a.X - b.X;

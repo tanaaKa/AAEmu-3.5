@@ -22,6 +22,7 @@ public class QuestDailyResetTask : Task
         foreach (var character in WorldManager.Instance.GetAllCharacters())
         {
             character.ResetArenaVisits(utcNow);
+            character.TodayAssignments.ResetIfNewDay(utcNow);
             character.Quests.ResetDailyQuests(true);
             TimedRewardsManager.Instance.DoDailyAccountLogin(character.AccountId);
         }

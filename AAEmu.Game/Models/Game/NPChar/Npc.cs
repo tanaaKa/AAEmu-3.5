@@ -125,17 +125,11 @@ public partial class Npc : Unit
 
     public GameStanceType CurrentGameStance
     {
-        get => _currentGameStance;
+        get => CanFly ? GameStanceType.Fly : _currentGameStance;
         set
         {
             if (_currentGameStance == value)
                 return;
-
-            if (CanFly)
-            {
-                _currentGameStance = GameStanceType.Fly;
-                return;
-            }
 
             if (IsUnderWater)
             {
@@ -1210,6 +1204,10 @@ public partial class Npc : Unit
         character.SendPacket(new SCUnitStatePacket(this));
         character.SendPacket(new SCUnitPointsPacket(ObjId, Hp, Mp, HighAbilityRsc));
 
+        // Only the movement packet names the stance, without it the client lets a waiting flyer fall to the ground
+        if (CanFly)
+            character.SendPacket(new SCOneUnitMovementPacket(ObjId, StoppedMove(DateTime.UtcNow)));
+
         base.AddVisibleObject(character);
     }
 
@@ -1509,10 +1507,19 @@ public partial class Npc : Unit
 
     public void StopMovement()
     {
-        //var oldPosition = Transform.Local.ClonePosition();
-        //oldPosition.Z = WorldManager.Instance.GetReferenceHeight(Ai, oldPosition.X, oldPosition.Y, oldPosition.Z, Transform.ZoneId);
-        //Transform.Local.SetPosition(oldPosition);
+        // An NPC that stands and fights stops in every tick
+        var now = DateTime.UtcNow;
+        var moveType = StoppedMove(now);
+        var stop = (Transform.Local.Position, moveType.RotationZ, moveType.Flags, moveType.Stance, CurrentAlertness);
+        if (now < _stopRepeatDue && stop == _toldStop && AppConfiguration.Instance.World.NpcChaseRouteFixes)
+            return;
+        _toldStop = stop;
+        _stopRepeatDue = now + s_repeatInterval;
+        BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
+    }
 
+    private UnitMoveType StoppedMove(DateTime now)
+    {
         var moveType = (UnitMoveType)MoveType.GetType(MoveTypeEnum.Unit);
         moveType.X = Transform.Local.Position.X;
         moveType.Y = Transform.Local.Position.Y;
@@ -1530,17 +1537,8 @@ public partial class Npc : Unit
         moveType.DeltaMovement[2] = 0;
         moveType.Stance = MovementStance();// (sbyte)(CurrentAggroTarget?.ObjId > 0 ? 0 : 1);    // COMBAT = 0x0, IDLE = 0x1
         moveType.Alertness = CurrentAlertness;
-
-        // An NPC that stands and fights stops in every tick
-        var now = DateTime.UtcNow;
-        var stop = (Transform.Local.Position, moveType.RotationZ, moveType.Flags, moveType.Stance, CurrentAlertness);
-        if (now < _stopRepeatDue && stop == _toldStop && AppConfiguration.Instance.World.NpcChaseRouteFixes)
-            return;
-        _toldStop = stop;
-        _stopRepeatDue = now + s_repeatInterval;
-
         moveType.Time = (uint)(now - now.Date).TotalMilliseconds;
-        BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
+        return moveType;
     }
 
     public override void OnSkillEnd(Skill skill)

@@ -186,6 +186,7 @@ public partial class Quest
                     if (contributionAwarded && Owner is Character character)
                         character.SendGamePointChange(GamePointKind.Contribution, QuestRewardContributionPoint);
                     Owner.Events?.OnQuestComplete(Owner, new OnQuestCompleteArgs { QuestId = TemplateId });
+                    (Owner as Character)?.TodayAssignments.OnQuestCompleted(TemplateId);
                     if (Owner is Character { Expedition: { } expedition } leader)
                         expedition.HandInRibbon(leader);
 

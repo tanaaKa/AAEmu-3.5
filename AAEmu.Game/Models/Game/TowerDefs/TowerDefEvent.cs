@@ -21,6 +21,9 @@ public sealed class TowerDefEvent(TowerDefSite site, DateTime startedAt)
     /// <summary>The npcs that show the portal</summary>
     public List<Npc> Centres { get; } = [];
 
+    /// <summary>Portals on the way and where they fly to</summary>
+    public ConcurrentDictionary<Npc, Vector3> Flights { get; } = new();
+
     /// <summary>Index of the wave that is going on, -1 before the first one</summary>
     public int WaveIndex { get; private set; } = -1;
 
