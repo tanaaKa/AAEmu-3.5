@@ -27,12 +27,18 @@ public partial class Character
     public float ExpMul => (float)CalculateWithBonuses(0d, UnitAttribute.ExpMul);
 
     /// <summary>
-    /// Gives the Patron buff to a character whose account has the status. The buff is never saved, so it has to be given at every login.
+    /// Gives the Patron buff and the Daru Blessing to a character whose account has the status. Both have no end and are never saved, so they have to be given at every login.
     /// </summary>
     internal void GivePatronBuff()
     {
-        if (Connection?.Payment?.PremiumState == true && !IsPatron)
+        if (Connection?.Payment?.PremiumState != true)
+            return;
+
+        if (!IsPatron)
             Buffs.AddBuff((uint)BuffConstants.Patron, this);
+        // The marketplace shows "Subscription active" with this one
+        if (!Buffs.CheckBuff((uint)BuffConstants.DaruBlessing))
+            Buffs.AddBuff((uint)BuffConstants.DaruBlessing, this);
     }
 
     /// <summary>

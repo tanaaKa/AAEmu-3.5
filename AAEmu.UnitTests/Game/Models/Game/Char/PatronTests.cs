@@ -29,6 +29,7 @@ namespace AAEmu.UnitTests.Game.Models.Game.Char;
 public class PatronTests
 {
     private const uint PatronId = (uint)BuffConstants.Patron;
+    private const uint BlessingId = (uint)BuffConstants.DaruBlessing;
     private static readonly ulong s_botAccount = AppConfiguration.Instance.Bots.AccountIdBase;
     private readonly SingletonScope _scope = new();
 
@@ -38,7 +39,8 @@ public class PatronTests
         var skills = new SkillManager(null, null);
         SingletonScope.SetField(skills, "_buffs", new Dictionary<uint, BuffTemplate>
         {
-            [PatronId] = new() { Id = PatronId, Kind = BuffKind.Hidden, System = true }
+            [PatronId] = new() { Id = PatronId, Kind = BuffKind.Hidden, System = true },
+            [BlessingId] = new() { Id = BlessingId, Kind = BuffKind.Hidden, System = true }
         });
         SingletonScope.SetField(skills, "_buffTags", new Dictionary<uint, List<uint>>());
         SingletonScope.SetField(skills, "_buffTriggers", new Dictionary<uint, List<BuffTriggerTemplate>>());
@@ -69,6 +71,8 @@ public class PatronTests
         var hidden = new List<Buff>();
         player.Buffs.GetAllBuffs([], [], hidden, true);
         await Assert.That(hidden.Count(buff => buff.Template.BuffId == PatronId)).IsEqualTo(1);
+        await Assert.That(hidden.Count(buff => buff.Template.BuffId == BlessingId)).IsEqualTo(1);
+        await Assert.That(bot.Buffs.CheckBuff(BlessingId)).IsFalse();
         await Assert.That(player.Connection.Payment.PremiumState).IsTrue();
         await Assert.That(bot.IsPatron).IsFalse();
         await Assert.That(bot.Connection.Payment.PremiumState).IsFalse();
@@ -85,6 +89,7 @@ public class PatronTests
         player.GivePatronBuff();
 
         await Assert.That(player.IsPatron).IsTrue();
+        await Assert.That(player.Buffs.CheckBuff(BlessingId)).IsTrue();
     }
 
     [Test]

@@ -101,6 +101,9 @@ public class SkillManagerLoadTests
         await Assert.That(player.ExpMul).IsEqualTo(20f);
         await Assert.That(player.LivingPointGainMul).IsEqualTo(10f);
         await Assert.That((int)Math.Round(player.SkillModifiersCache.ApplyModifiers(craft, SkillAttribute.CastTime, 1000))).IsEqualTo(800);
+        await Assert.That(player.Buffs.CheckBuff((uint)BuffConstants.DaruBlessing)).IsTrue();
+        var recall = new Skill(skills.GetSkillTemplate(10594));
+        await Assert.That((int)Math.Round(player.SkillModifiersCache.ApplyModifiers(recall, SkillAttribute.CastTime, 1000))).IsEqualTo(500);
 
         player.ChangeGamePoints(GamePointKind.Vocation, 100);
         await Assert.That(player.VocationPoint).IsEqualTo(110);

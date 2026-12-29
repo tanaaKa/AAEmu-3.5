@@ -52,6 +52,7 @@ public enum BuffConstants : uint
     SearchSchoolOfFish = 5736,
     OwnersMark = 4867,  // Vehicle ownership buff, prevents non-owners from attaching to the vehicle.
     Patron = 8000011, // Premium subscription
+    DaruBlessing = 9000001, // Subscription shown in the marketplace of the AA Classic client
     // Tags
     TagPrisoner = 344,
     TagOverburdened = 831, // SustainBuff - Carrying heavy objects reduces movement speed and prevents teleporting or gliding.
