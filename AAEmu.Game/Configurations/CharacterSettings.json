@@ -29,7 +29,8 @@
 				"Delay": 10080,
 				"Level": 40
 			}
-		]
+		],
+		"TradeLevel": 20
 	},
 	"Credits": {
 		"DailyLogin": 0,

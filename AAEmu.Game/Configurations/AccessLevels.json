@@ -3,11 +3,11 @@
         // Everyone
         // Always keep help at zero
         "help": 0,
-        "fly": 0,
+        "fly": 100,
         
         "online": 0,
         "soloparty": 0,
-        "teleport": 0,
+        "teleport": 100,
         
         // Moderaters
         "announce": 50,

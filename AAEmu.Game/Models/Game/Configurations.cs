@@ -357,6 +357,11 @@ public class AccountConfig
     /// Characters with at least this access level get a [GM] tag in front of what they say in chat, 0 turns the tag off
     /// </summary>
     public int GmChatTagAccessLevel { get; set; } = 100;
+
+    /// <summary>
+    /// Level both players need to trade with each other, the client checks it
+    /// </summary>
+    public byte TradeLevel { get; set; } = 20;
 }
 
 public class CurrencyValuesConfig
