@@ -215,8 +215,11 @@ public class FlytrapAttackBehavior : Behavior
 
     public void Update()
     {
-        var abuser = (Unit)Ai.Owner.CurrentTarget;
-        var abuserPos = Ai.Owner.CurrentTarget.Transform.World.Position;
+        // The skill before may have killed the target
+        if (Ai.Owner.CurrentTarget is not Unit { Transform: not null } abuser)
+            return;
+
+        var abuserPos = abuser.Transform.World.Position;
         var currentPos = Ai.Owner.Transform.World.Position;
         var idlePos = Ai.IdlePosition;
         // Check out of idle pos

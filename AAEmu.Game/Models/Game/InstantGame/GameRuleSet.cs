@@ -30,6 +30,9 @@ public class GameRuleSet
     internal Dictionary<uint, int> OpeningDoodadPhases { get; } = [];
     internal bool ResetKillstreakAfterRound { get; init; }
 
+    /// <summary>The client reads the kill and result packets of this mode as records, for teams of any size</summary>
+    internal bool UsesModeOneRecords => Mode == 1;
+
     internal bool UsesSoloRounds => Mode == 1 && CorpsSize == 1 && RoundWinAllKillCorps &&
         PlayRoundCount > 0 && VictoryRoundWinCount > 0;
 

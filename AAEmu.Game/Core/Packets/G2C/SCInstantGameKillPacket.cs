@@ -15,13 +15,13 @@ public class SCInstantGameKillPacket(
     sbyte killerKillstreak,
     int killerCorpsKills,
     int victimCorpsDeaths,
-    bool soloRounds = false)
+    bool modeOneRecords = false)
     : GamePacket(SCOffsets.SCInstantGameKillPacket, 5)
 {
     public override PacketStream Write(PacketStream stream)
     {
         stream.Write(zoneInstanceId);
-        if (soloRounds)
+        if (modeOneRecords)
         {
             var body = new PacketStream();
             body.Write(killer.Id);

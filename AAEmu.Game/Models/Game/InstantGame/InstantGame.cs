@@ -298,7 +298,9 @@ public partial class InstantGame
             if (character.Transform.InstanceId == _world.Id)
                 return;
             var spawn = GetSpawn(corps);
-            character.MainWorldPosition ??= character.Transform.CloneDetached(character);
+            // A visit to a dungeon leaves its own return point behind
+            if (character.Transform.InstanceId == WorldManager.DefaultInstanceId || character.MainWorldPosition == null)
+                character.MainWorldPosition = character.Transform.CloneDetached(character);
             MoveCharacterToWorld(character, _world.Id, _battlefield.ZoneKey, new Vector3(spawn.X, spawn.Y, spawn.Z),
                 GetSpawnRotation(spawn));
         }
@@ -535,6 +537,8 @@ public partial class InstantGame
                 return;
             if (character.OriginFaction is { } faction)
                 character.SetFaction(faction.Id);
+            // The arena removes every buff when it starts. The client gets this one before it loads.
+            character.GivePatronBuff();
             if (character.MainWorldPosition is not { } returnPosition)
             {
                 _log.Warn($"Character {character.Name} ({character.Id}) does not have MainWorldPosition when leaving instant game!");
@@ -544,15 +548,22 @@ public partial class InstantGame
             var destination = returnPosition.World;
             MoveCharacterToWorld(character, returnPosition.InstanceId, returnPosition.ZoneId, destination.Position, destination.Rotation);
             character.MainWorldPosition = null;
-            // The arena removes every buff when it starts
-            character.GivePatronBuff();
         }
     }
 
+    /// <summary>
+    /// Sends a character to another world. It has no region there until its client has loaded, then <see cref="GameObject.Spawn"/>
+    /// shows it and its surroundings. A client that gets units and their packets while it loads can crash.
+    /// </summary>
     private static void MoveCharacterToWorld(Character character, uint instanceId, uint zoneId, Vector3 position, Vector3 rotation)
     {
         character.DisabledSetPosition = true;
-        character.CurrentTarget = null;
+        if (character.CurrentTarget != null)
+        {
+            character.CurrentTarget = null;
+            character.SendPacket(new SCTargetChangedPacket(character.ObjId, 0));
+        }
+
         WorldManager.RemoveVisibleObject(character);
         character.ParentWorld?.RemoveObject(character);
 
@@ -564,7 +575,6 @@ public partial class InstantGame
 
         character.SendPacket(new SCLoadInstancePacket(instanceId, zoneId, position.X, position.Y, position.Z,
             rotation.X.DegToRad(), rotation.Y.DegToRad(), rotation.Z.DegToRad()));
-        character.Show();
     }
 
     private Point GetSpawn(InstantCorps corps) =>

@@ -81,6 +81,44 @@ public class InventoryTests
     }
 
     [Test]
+    [Arguments(3, 3)]
+    [Arguments(2, -1)]
+    public async Task ItemThatCannotMergeDoesNotShareTheSlotOfAnotherItem(int size, int expectedCount)
+    {
+        var bag = new ItemContainer(0, SlotType.Inventory, false, null) { ContainerSize = size };
+        var template = SetTemplate(9001256, 100);
+        PutItemInContainer(bag, new ItemMock(1001, template, 1), SlotType.Inventory, 0);
+        PutItemInContainer(bag, new ItemMock(1002, template, 100), SlotType.Inventory, 1);
+        var incoming = new ItemMock(1003, template, 100);
+
+        var moved = bag.AddOrMoveExistingItem(ItemTaskType.Invalid, incoming, 1);
+
+        await Assert.That(moved).IsEqualTo(expectedCount > 0);
+        await Assert.That(bag.Items.Count).IsEqualTo(expectedCount > 0 ? expectedCount : size);
+        await Assert.That(bag.Items.Select(item => item.Slot).Distinct().Count()).IsEqualTo(bag.Items.Count);
+    }
+
+    [Test]
+    public async Task DoubledItemsMoveToFreeSlotsAndStayInTheDatabaseWhenThereIsNoRoom()
+    {
+        var bag = new ItemContainer(0, SlotType.Inventory, false, null) { ContainerSize = 3 };
+        var template = SetTemplate(9001257, 1);
+        PutItemInContainer(bag, new ItemMock(1001, template, 1), SlotType.Inventory, 0);
+        PutItemInContainer(bag, new ItemMock(1002, template, 1), SlotType.Inventory, 2);
+        var first = new ItemMock(1003, template, 1) { Slot = 2 };
+        var second = new ItemMock(1004, template, 1) { Slot = 2 };
+
+        ItemManager.PlaceDoubledItems([(bag, first), (bag, second)]);
+
+        await Assert.That(first.Slot).IsEqualTo(1);
+        await Assert.That(first.IsDirty).IsTrue();
+        await Assert.That(bag.GetItemBySlot(1)).IsSameReferenceAs(first);
+        await Assert.That(second.Slot).IsEqualTo(2);
+        await Assert.That(second.IsDirty).IsFalse();
+        await Assert.That(bag.Items.Count).IsEqualTo(3);
+    }
+
+    [Test]
     [Arguments(SlotType.Mail)]
     [Arguments(SlotType.Inventory)]
     public async Task MergingStacksReleasesTheConsumedItem(SlotType sourceType)

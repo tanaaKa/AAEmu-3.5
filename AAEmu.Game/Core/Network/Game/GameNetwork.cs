@@ -139,6 +139,7 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSSellHousePacket, 5, typeof(CSSellHousePacket));
         RegisterPacket(CSOffsets.CSSellHouseCancelPacket, 5, typeof(CSSellHouseCancelPacket));
         RegisterPacket(CSOffsets.CSBuyHousePacket, 5, typeof(CSBuyHousePacket));
+        RegisterPacket(CSOffsets.CSRequesthousingtradelistPacket, 5, typeof(CSRequestHousingTradeListPacket));
         RegisterPacket(CSOffsets.CSJoinUserChatChannelPacket, 5, typeof(CSJoinUserChatChannelPacket));
         RegisterPacket(CSOffsets.CSLeaveChatChannelPacket, 5, typeof(CSLeaveChatChannelPacket));
         RegisterPacket(CSOffsets.CSSendChatMessagePacket, 5, typeof(CSSendChatMessagePacket));

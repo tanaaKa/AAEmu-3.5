@@ -834,7 +834,9 @@ public class BotBrain(Bot bot)
                 Step("fight");
                 _cart.GetOff(character);
                 _consumables.Update(character, now, true);
-                Fight(character, _target, now);
+                // Another thread takes the target away when the bot dies or its enemy is gone
+                if (_target is { } enemy)
+                    Fight(character, enemy, now);
             }
             else
             {

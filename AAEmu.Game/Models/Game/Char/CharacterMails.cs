@@ -22,6 +22,29 @@ public class CharacterMails
         UnreadMailCount.ResetReceived();
     }
 
+    /// <summary>
+    /// Counts the letters before the character enters the world.
+    /// The client never asks for the list while the total is 0.
+    /// </summary>
+    public void CountReceived(IEnumerable<BaseMail> mails)
+    {
+        UnreadMailCount.ResetReceived();
+        foreach (var mail in mails)
+        {
+            if (mail.Header.ReceiverId != Self.Id)
+                continue;
+
+            var isRead = mail.Header.Status == MailStatus.Read;
+            // The delivery task counts letters that arrived while the character was offline
+            if (!isRead && !mail.IsDelivered)
+                continue;
+
+            UnreadMailCount.UpdateTotal(mail.MailType, 1);
+            if (!isRead)
+                UnreadMailCount.UpdateUnread(mail.MailType, 1);
+        }
+    }
+
     public void OpenMailbox()
     {
         var total = 0;

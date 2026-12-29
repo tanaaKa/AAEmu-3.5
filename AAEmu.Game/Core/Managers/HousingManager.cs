@@ -1425,6 +1425,29 @@ public class HousingManager(
     public bool CancelForSale(ushort houseTlId, bool returnCertificates = true) => CancelForSale(GetHouseByTlId(houseTlId), returnCertificates);
 
     /// <summary>
+    /// Sends the houses that a player can buy in a zone group
+    /// </summary>
+    public void SendHousesForSale(Character character, uint zoneGroupId)
+    {
+        const int PageSize = SCHousingTradeListPacket.MaxHousingTradeInfoCount;
+        var houses = GetHousesForSale(zoneGroupId, character.Id).Select(ToTradeInfo).ToArray();
+        for (var start = 0; start == 0 || start < houses.Length; start += PageSize)
+            character.SendPacket(new SCHousingTradeListPacket(start == 0, start + PageSize >= houses.Length, houses.Skip(start).Take(PageSize).ToArray()));
+    }
+
+    /// <summary>
+    /// The houses for sale in a zone group. A house offered to one person is only there for that person.
+    /// </summary>
+    internal List<House> GetHousesForSale(uint zoneGroupId, uint characterId) => _houses.Values
+        .Where(house => house.SellPrice > 0 && (house.SellToPlayerId == 0 || house.SellToPlayerId == characterId) &&
+                        zoneManager.GetZoneByKey(house.Transform.ZoneId)?.GroupId == zoneGroupId)
+        .ToList();
+
+    private static SCHousingTradeListPacket.HousingTradeInfo ToTradeInfo(House house) => new(
+        (int)house.Template.DecoLimit, house.ExpandedDecoLimit, house.Name, house.TlId, house.TemplateId, house.SellPrice,
+        house.Transform.World.Position, (int)house.Transform.ZoneId, (int)house.Template.CategoryId);
+
+    /// <summary>
     /// Updates all furniture on the house to a new owner and broadcasts packets for it
     /// </summary>
     /// <param name="house"></param>

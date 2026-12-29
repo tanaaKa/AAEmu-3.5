@@ -1,4 +1,5 @@
 ﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Models.Game.DoodadObj.Templates;
 using AAEmu.Game.Models.Game.Units;
 
@@ -54,7 +55,7 @@ public class DoodadFuncTod : DoodadPhaseFuncTemplate
         // return false; // Temporary ignore for now
 
         var curTime = TimeManager.Instance.GetTime;
-        if (curTime >= TodAsHours)
+        if (IsDue(curTime, TodAsHours, TimeOfWayBack(owner)))
         {
             Logger.Trace($"DoodadFuncTod: curTime {curTime}, Tod {Tod}, OverridePhase {NextPhase}");
             owner.OverridePhase = NextPhase;
@@ -62,5 +63,34 @@ public class DoodadFuncTod : DoodadPhaseFuncTemplate
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether the doodad belongs in the next phase at this time of the day
+    /// </summary>
+    /// <param name="now">Time of the day in hours</param>
+    /// <param name="tod">Time at which the next phase begins</param>
+    /// <param name="wayBack">Time at which the next phase leads back to this one, null when it does not</param>
+    internal static bool IsDue(float now, float tod, float? wayBack)
+    {
+        // Two phases that lead to each other share the day, and the one that began last is the right one
+        return wayBack is { } back && back != tod ? HoursSince(now, tod) < HoursSince(now, back) : now >= tod;
+    }
+
+    private static float HoursSince(float now, float tod) => now >= tod ? now - tod : now - tod + 24f;
+
+    private float? TimeOfWayBack(Doodad owner)
+    {
+        if (NextPhase <= 0)
+            return null;
+
+        foreach (var func in DoodadManager.Instance.GetPhaseFunc((uint)NextPhase))
+        {
+            if (func.FuncType == nameof(DoodadFuncTod) &&
+                DoodadManager.Instance.GetPhaseFuncTemplate(func.FuncId, func.FuncType) is DoodadFuncTod next && next.NextPhase == owner.FuncGroupId)
+                return next.TodAsHours;
+        }
+
+        return null;
     }
 }

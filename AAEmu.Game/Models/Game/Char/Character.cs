@@ -2695,7 +2695,8 @@ public partial class Character : Unit, ICharacter
         }
 
         Mails = new CharacterMails(this);
-        MailManager.Instance.GetCurrentMailList(Id); //Doesn't need a connection, but does need to load after the inventory
+        // Doesn't need a connection, but does need to load after the inventory
+        Mails.CountReceived(MailManager.Instance.GetCurrentMailList(Id).Values);
         // Update sync housing factions on login
         HousingManager.Instance.UpdateOwnedHousingFaction(Id, Faction.Id);
     }

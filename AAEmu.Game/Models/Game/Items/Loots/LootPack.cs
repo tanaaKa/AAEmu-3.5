@@ -4,6 +4,7 @@ using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.Items.Actions;
+using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Units;
 using NLog;
@@ -525,24 +526,11 @@ public class LootPack
         // If it is not generated yet, generate loot pack info now
         generatedList ??= GeneratePack(character, actabilityType, inheritedGrade);
 
-        var canAdd = true;
-        // First check for room
-        foreach (var (itemTemplateId, count, _, _) in generatedList)
-        {
-            if (itemTemplateId == (uint)ItemConstants.Coins)
-                continue;
-            var freeSpace = character.Inventory.Bag.SpaceLeftForItem(itemTemplateId);
-            if (freeSpace < count)
-            {
-                canAdd = false;
-                break;
-            }
-
-        }
-
         // Not enough room to give the items, give none
-        if (!canAdd)
+        if (!CanGive(character, generatedList))
             return false;
+        var given = false;
+        var refused = false;
         var coinCount = 0;
         // Distribute the items (and coins)
         foreach (var (itemTemplateId, count, grade, _) in generatedList)
@@ -554,15 +542,17 @@ public class LootPack
                 continue;
             }
 
-            // Get actual grade
-            var itemTemplate = ItemManager.Instance.GetTemplate(itemTemplateId);
-            var gradeToAdd = itemTemplate.FixedGrade > 0 ? itemTemplate.FixedGrade : grade > 1 ? grade : -1;
+            var gradeToAdd = GradeToAdd(ItemManager.Instance.GetTemplate(itemTemplateId), grade);
 
             if (!character.Inventory.TryAddNewItem(taskType, itemTemplateId, count, gradeToAdd))
             {
-                Logger.Error($"Unable to give loot to {character.Name} - ItemId: {itemTemplate} x {count} at grade {gradeToAdd} (loot grade {grade})");
-                return false;
+                // The items before this one are in the bag already, so the others are handed out as well
+                Logger.Warn($"Unable to give loot to {character.Name} - ItemId: {itemTemplateId} x {count} at grade {gradeToAdd} (loot grade {grade})");
+                refused = true;
+                continue;
             }
+
+            given = true;
         }
 
         if (coinCount > 0)
@@ -570,9 +560,43 @@ public class LootPack
             //We have coins to give out.
             // Logger.Debug("{Category} - {Character} got {Amount} from lootpack {Lootpack}");
             character.AddMoney(SlotType.Inventory, coinCount, taskType);
+            given = true;
         }
 
-        return true;
+        return given || !refused;
+    }
+
+    private static int GradeToAdd(ItemTemplate template, byte grade) => template?.FixedGrade > 0 ? template.FixedGrade : grade > 1 ? grade : -1;
+
+    /// <summary>
+    /// Whether the bag has room for all of these items together and the character may own at least one of them
+    /// </summary>
+    /// <param name="character"></param>
+    /// <param name="generatedList"></param>
+    /// <param name="slotsFreed">Bag slots that become free before the items are given</param>
+    internal static bool CanGive(Character character, List<(uint itemId, int count, byte grade, uint originalGroup)> generatedList, int slotsFreed = 0)
+    {
+        var bag = character.Inventory.Bag;
+        var slots = 0;
+        foreach (var items in generatedList.Where(item => item.itemId != (uint)ItemConstants.Coins)
+                     .GroupBy(item => (item.itemId, Grade: GradeToAdd(ItemManager.Instance.GetTemplate(item.itemId), item.grade))))
+        {
+            var template = ItemManager.Instance.GetTemplate(items.Key.itemId);
+            if (template == null)
+                return false;
+
+            var stackSize = Math.Max(1, template.MaxCount);
+            bag.GetAllItemsByTemplate(template.Id, items.Key.Grade, out var stacks, out var owned);
+            var left = items.Sum(item => item.count) - (stacks.Count * stackSize - owned);
+            if (left > 0)
+                slots += (left + stackSize - 1) / stackSize;
+        }
+
+        if (slots > bag.FreeSlotCount + slotsFreed)
+            return false;
+
+        return generatedList.Count == 0 || generatedList.Exists(item => item.itemId == (uint)ItemConstants.Coins ||
+            bag.CheckPickupLimit(ItemManager.Instance.GetTemplate(item.itemId), item.count));
     }
 
     /// <summary>

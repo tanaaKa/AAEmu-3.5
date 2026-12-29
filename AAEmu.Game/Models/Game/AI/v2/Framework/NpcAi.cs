@@ -229,14 +229,27 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
         return source;
     }
 
+    private bool HasOwner => Owner is not null;
+
     public void Tick(TimeSpan delta)
     {
         /*if ((!Owner?.Region?.IsEmpty() ?? false)
             || (Owner?.Region?.AreNeighborsEmpty() ?? false))*/
         if (HasPersistentAi() || (Owner?.Region?.HasPlayerActivity() ?? false))
         {
+            if (!HasOwner)
+                return;
+
             Awake++;
-            _currentBehavior?.Tick(delta);
+            try
+            {
+                _currentBehavior?.Tick(delta);
+            }
+            catch (NullReferenceException) when (!HasOwner)
+            {
+                // The owner left the world in the middle of this tick
+                return;
+            }
 
             // The owner can leave the world at any time during this tick and is taken away from its AI then
             var owner = Owner;

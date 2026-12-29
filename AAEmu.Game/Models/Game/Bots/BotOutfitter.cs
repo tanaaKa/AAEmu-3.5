@@ -630,6 +630,7 @@ public class BotOutfitter(Bot bot)
         candidates.AddRange(items.Where(item => IsForgottenQuestItem(character, item)).Select(item => (item.Id, 0L)));
 
         var junk = PickJunk(candidates, free, Config.BagMinFreeSlots * 2, MaxDestroyedPerPass);
+        var thrownOut = 0;
         foreach (var itemId in junk)
         {
             var item = items.First(i => i.Id == itemId);
@@ -642,11 +643,15 @@ public class BotOutfitter(Bot bot)
                 stream.Write(slot);
                 stream.Write(count);
             });
+            if (bag.GetItemByItemId(itemId) != null)
+                continue;
+
+            thrownOut++;
             Interlocked.Increment(ref s_destroyed);
         }
 
-        if (junk.Count > 0)
-            Logger.Info($"Bot {bot.Name} threw out {junk.Count} item stacks, {bag.FreeSlotCount} bag slots free");
+        if (thrownOut > 0)
+            Logger.Info($"Bot {bot.Name} threw out {thrownOut} item stacks, {bag.FreeSlotCount} bag slots free");
     }
 
     /// <summary>

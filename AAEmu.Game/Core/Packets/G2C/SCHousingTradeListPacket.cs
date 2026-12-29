@@ -10,7 +10,7 @@ public class SCHousingTradeListPacket(
     SCHousingTradeListPacket.HousingTradeInfo[] housingTradeInfos)
     : GamePacket(SCOffsets.SCHousingTradeListPacket, 5)
 {
-    private const int MaxHousingTradeInfoCount = 50;
+    internal const int MaxHousingTradeInfoCount = 50;
     private const int MaxNameBytes = 128;
 
     public override PacketStream Write(PacketStream stream)

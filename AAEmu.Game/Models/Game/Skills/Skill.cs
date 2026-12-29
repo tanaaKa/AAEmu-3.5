@@ -146,7 +146,7 @@ public class Skill
         if (requirementResult.ResultKey != SkillResultKeys.ok)
         {
             if (character != null)
-                Logger.Warn($"{character.Name} ({character.Id}) failed requirements to use skill {Template?.Id} - {requirementResult.ResultKey}");
+                Logger.Log(bypassGcd ? LogLevel.Debug : LogLevel.Warn, $"{character.Name} ({character.Id}) failed requirements to use skill {Template?.Id} - {requirementResult.ResultKey}");
             Cancelled = true;
             skillResultValueUInt = requirementResult.ResultUInt;
             return SkillResultHelper.SkillResultErrorKeyToId(requirementResult.ResultKey);

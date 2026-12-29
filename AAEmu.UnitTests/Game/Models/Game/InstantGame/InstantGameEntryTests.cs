@@ -8,9 +8,13 @@ using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.C2G;
+using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.InstantGame;
 using AAEmu.Game.Models.Game.InstantGame.Static;
@@ -294,6 +298,67 @@ public class InstantGameEntryTests
             worldField.SetValue(null, previousWorld);
         }
     }
+
+    [Test]
+    public async Task LeavingShowsTheMainWorldOnlyAfterTheClientHasLoadedIt()
+    {
+        var main = CreateWorldWithRegions(0);
+        var arena = CreateWorldWithRegions(100);
+        var manager = new WorldManager(null, null, null, null, null);
+        SetField(manager, "_worlds", new ConcurrentDictionary<uint, WorldInstance> { [0] = main, [100] = arena });
+        var (worldField, previousWorld) = InstallSingleton(manager);
+        var (positionField, previousPosition) = InstallSingleton(new SusManager(manager));
+        try
+        {
+            var packets = new List<GamePacket>();
+            var character = QueueCharacter(81);
+            character.ObjId = 42;
+            character.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = packets.Add }) { Payment = null };
+            character.ParentWorld = arena;
+            arena.AddObject(character);
+            manager.AddVisibleObject(character);
+            character.CurrentTarget = new Character(null) { ObjId = 43 };
+            character.MainWorldPosition = character.Transform.CloneDetached(character);
+            character.MainWorldPosition.InstanceId = 0;
+            var doodad = new Doodad { ObjId = 44, ParentWorld = main };
+            main.AddObject(doodad);
+            manager.AddVisibleObject(doodad);
+
+            var game = (RuntimeInstantGame)RuntimeHelpers.GetUninitializedObject(typeof(RuntimeInstantGame));
+            SetField(game, "_members", new Dictionary<Character, InstantGameTeamMember>());
+            SetField(game, "_players", new List<Character> { character });
+            SetField(game, "_characterCorps", new Dictionary<Character, InstantCorps> { [character] = InstantCorps.Corps1 });
+            SetField(game, "_battlefield", new Battlefield { Id = 13, RuleSet = new GameRuleSet() });
+            packets.Clear();
+
+            game.LeaveInstantGame(character);
+
+            await Assert.That(packets.OfType<SCTargetChangedPacket>().Count()).IsEqualTo(1);
+            await Assert.That(packets[^1]).IsTypeOf<SCLoadInstancePacket>();
+            await Assert.That(character.Region).IsNull();
+            await Assert.That(main.GetUnit(character.ObjId)).IsSameReferenceAs(character);
+
+            packets.Clear();
+            character.Spawn();
+
+            await Assert.That(character.Region).IsNotNull();
+            await Assert.That(packets.Count).IsGreaterThan(0);
+        }
+        finally
+        {
+            positionField.SetValue(null, previousPosition);
+            worldField.SetValue(null, previousWorld);
+        }
+    }
+
+    private static WorldInstance CreateWorldWithRegions(uint id) =>
+        new(new WorldTemplate
+        {
+            CellX = 1, CellY = 1, ZoneKeyByRegions = new uint[WorldManager.SECTORS_PER_CELL, WorldManager.SECTORS_PER_CELL]
+        }, 0, true, id)
+        {
+            Regions = new Region[WorldManager.SECTORS_PER_CELL, WorldManager.SECTORS_PER_CELL]
+        };
 
     [Test]
     public async Task DisconnectedParticipantIsRemovedFromTheArenaAndItsTeam()

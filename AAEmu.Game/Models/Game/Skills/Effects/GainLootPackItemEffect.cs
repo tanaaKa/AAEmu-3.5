@@ -1,7 +1,9 @@
 ﻿using AAEmu.Game.Core.Packets;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
+using AAEmu.Game.Models.Game.Items.Loots;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
@@ -88,6 +90,17 @@ public class GainLootPackItemEffect : EffectTemplate
             return;
         }
 
+        //Get the source item's grade if we need to inherit it  
+        byte? inheritedGrade = InheritGrade ? sourceItem.Grade : null;
+
+        // The contents are known before anything is used up, so that nothing is lost when they do not fit
+        var contents = pack.GeneratePack(character, actAbility, inheritedGrade);
+        if (!LootPack.CanGive(character, contents, SlotsFreed(character, sourceItem)))
+        {
+            character.SendErrorMessage(ErrorMessageType.BagFull);
+            return;
+        }
+
         if (ConsumeSourceItem)
         {
             if (!sourceItem.CanDestroy() ||
@@ -99,14 +112,21 @@ public class GainLootPackItemEffect : EffectTemplate
             character.Inventory.Bag.ConsumeItem(ItemTaskType.ConsumeSkillSource, ConsumeItemId, ConsumeCount, null);
         }
 
-        //Get the source item's grade if we need to inherit it  
-        byte? inheritedGrade = InheritGrade ? sourceItem.Grade : null;
-
         // Give the results
-        if (pack.GiveLootPack(character, actAbility, ItemTaskType.SkillEffectGainItem, inheritedGrade: inheritedGrade) &&
+        if (pack.GiveLootPack(character, actAbility, ItemTaskType.SkillEffectGainItem, contents) &&
             ConsumeSourceItem && source?.Skill != null && character.ConditionChance)
             character.ItemUse(sourceItem);
 
         Logger.Debug($"GainLootPackItemEffect {LootPackId}");
+    }
+
+    /// <summary>The bag slots that become free when the box or what it asks for is used up</summary>
+    private int SlotsFreed(Character character, Item sourceItem)
+    {
+        if (ConsumeSourceItem)
+            return sourceItem.Count == 1 ? 1 : 0;
+
+        character.Inventory.Bag.GetAllItemsByTemplate(ConsumeItemId, -1, out var stacks, out var owned);
+        return owned <= ConsumeCount ? stacks.Count : 0;
     }
 }

@@ -270,7 +270,7 @@ public partial class ItemContainer
             var usedSlots = new bool[ContainerSize];
             foreach (var item in Items)
             {
-                if (item.Slot >= 0 && item.Slot < ContainerSize && item.Slot != preferredSlot)
+                if (item.Slot >= 0 && item.Slot < ContainerSize)
                     usedSlots[item.Slot] = true;
             }
 
@@ -882,7 +882,7 @@ public partial class ItemContainer
         if (held + amountToAdd <= template.PickupLimit)
             return true;
 
-        Logger.Warn(
+        Logger.Debug(
             "Pickup limit refused: owner={0}, template={1}, held={2}, add={3}, limit={4}",
             Owner?.Name ?? OwnerId.ToString(), template.Id, held, amountToAdd, template.PickupLimit);
         Owner?.SendErrorMessage(ErrorMessageType.ItemPickupLimit);

@@ -140,6 +140,41 @@ public class LootBoxTests
         await Assert.That(Run(connection, "SELECT grade_id FROM loots WHERE item_id = 39079")).IsEqualTo(6L);
     }
 
+    [Test]
+    [Arguments(4, 0, true)]
+    [Arguments(5, 0, false)]
+    [Arguments(5, 1, true)]
+    public async Task CanGive_ItemsMustFitTogether(int kinds, int slotsFreed, bool expected)
+    {
+        FillPack(Enumerable.Range(1, kinds).Select(id => ((uint)id, 1, 1)).ToArray());
+        _templates[99] = new ItemTemplate { Id = 99, MaxCount = 1 };
+        _bag.Items.Add(new Item(1, 99, _templates[99], 1) { SlotType = SlotType.Inventory, HoldingContainer = _bag });
+        _bag.UpdateFreeSlotCount();
+
+        var contents = Enumerable.Range(1, kinds).Select(id => ((uint)id, 1, (byte)0, 0u)).ToList();
+
+        await Assert.That(LootPack.CanGive(_character, contents, slotsFreed)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ArenaRewardBoxPatch_GivesTwoToFourMedals()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        Run(connection, """
+            CREATE TABLE loots (id INTEGER PRIMARY KEY, "group" INTEGER, item_id INTEGER, drop_rate INTEGER,
+                min_amount INTEGER, max_amount INTEGER, loot_pack_id INTEGER, grade_id INTEGER,
+                always_drop BOOLEAN DEFAULT 'f', msg_to_world BOOLEAN DEFAULT 'f');
+            """);
+
+        var patch = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "SQL", "patches", "server", "startup", "2026-12-29-arena-reward-box-contents.sql"));
+        Run(connection, patch);
+        Run(connection, patch);
+
+        await Assert.That(Run(connection, "SELECT count(*) FROM loots")).IsEqualTo(1L);
+        await Assert.That(Run(connection, "SELECT count(*) FROM loots WHERE loot_pack_id = 9000833 AND item_id = 29730 AND min_amount = 2 AND max_amount = 4 AND always_drop = 't'")).IsEqualTo(1L);
+    }
+
     private SkillResult CheckUse(params EffectTemplate[] effects)
     {
         var skill = new SkillTemplate { Effects = effects.Select(effect => new SkillEffect { Template = effect }).ToList() };

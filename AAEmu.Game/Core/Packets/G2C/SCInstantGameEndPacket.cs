@@ -17,8 +17,8 @@ public class SCInstantGameEndPacket(
     public override PacketStream Write(PacketStream stream)
     {
         stream.Write(zoneInstanceId);
-        if (rules.UsesSoloRounds)
-            return WriteSoloResult(stream);
+        if (rules.UsesModeOneRecords)
+            return WriteModeOneResult(stream);
 
         stream.Write((byte)battlefieldEndingReason);
         stream.Write(corps1Result);
@@ -27,7 +27,7 @@ public class SCInstantGameEndPacket(
         return stream;
     }
 
-    private PacketStream WriteSoloResult(PacketStream stream)
+    private PacketStream WriteModeOneResult(PacketStream stream)
     {
         var body = new PacketStream();
         body.Write((ushort)battlefieldEndingReason);

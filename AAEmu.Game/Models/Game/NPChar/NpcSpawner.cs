@@ -1615,6 +1615,9 @@ public class NpcSpawner : Spawner<Npc>
         // List to store spawned NPCs
         var spawnedNpcs = new List<Npc>();
 
+        // An area whose NPCs are all alive has nothing to add
+        var isFull = Area != null && CurrentSpawnCount > 0;
+
         // Iterates through all NPC templates
         foreach (var npcTemplate in SpawnableNpcs)
         {
@@ -1634,7 +1637,8 @@ public class NpcSpawner : Spawner<Npc>
                 var spawned = Area != null ? SpawnInArea(npcTemplate) : npcTemplate.Spawn(this);
                 if (spawned == null || spawned.Count == 0)
                 {
-                    Logger.Warn($"[Spawn] Failed to spawn NPC from template {npcTemplate.SpawnerId}:{npcTemplate.MemberId} for SpawnerId={SpawnerId}");
+                    if (!isFull)
+                        Logger.Warn($"[Spawn] Failed to spawn NPC from template {npcTemplate.SpawnerId}:{npcTemplate.MemberId} for SpawnerId={SpawnerId}");
                     continue;
                 }
 
@@ -1660,7 +1664,8 @@ public class NpcSpawner : Spawner<Npc>
         // Checks if any NPCs were spawned
         if (spawnedNpcs.Count == 0)
         {
-            Logger.Error($"[Spawn] Failed to spawn any NPCs for {UnitId}:{SpawnerId}");
+            if (!isFull)
+                Logger.Error($"[Spawn] Failed to spawn any NPCs for {UnitId}:{SpawnerId}");
             return;
         }
 
@@ -2014,9 +2019,9 @@ public class NpcSpawner : Spawner<Npc>
                 }
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            Logger.Error("Can't spawn npc {0} from spawner {1}", UnitId, template.Id);
+            Logger.Error(ex, "Can't spawn npc {0} from spawner {1}", UnitId, template.Id);
             return;
         }
 

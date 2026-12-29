@@ -237,7 +237,8 @@ public class WorldManager(
         UnloadEmptyPlaces();
 
         var took = Stopwatch.GetElapsedTime(started);
-        if (took.TotalMilliseconds > 100)
+        // It runs beside the other ticks once a second, so only a good part of that second is worth a warning
+        if (took.TotalMilliseconds > 500)
         {
             Logger.Warn($"ActiveRegionTick took {took.TotalMilliseconds:F0} ms, {forPlayers.TotalMilliseconds:F0} ms of it for {characters.Count} characters " +
                         $"and the rest for pets and {spawnerCount} spawners. There are {MainWorld?.GetAllNpcs().Count ?? 0} monsters in the main world");

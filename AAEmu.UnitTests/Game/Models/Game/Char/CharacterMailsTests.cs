@@ -166,6 +166,42 @@ public sealed class CharacterMailsTests
         await Assert.That((count.TotalReceived, count.UnreadReceived)).IsEqualTo((1, 1));
     }
 
+    [Test]
+    public async Task Login_LettersReadBefore_AreInTheTotalSentToTheClient()
+    {
+        var read = SendMail(MailType.AucBidWin, 0, 63);
+        _player.Mails.ReadMail(false, read.Id);
+        SendMail(MailType.SysExpress, 0);
+        var offline = SendMail(MailType.SysExpress, 0);
+        offline.IsDelivered = false;
+        _packets.Clear();
+
+        _player.Mails = new CharacterMails(_player);
+        _player.Mails.CountReceived(_mailManager.AllPlayerMails.Values);
+        _player.Mails.SendUnreadMailCount();
+
+        var sent = _packets.OfType<SCCountUnreadMailPacket>().Single().Write(new PacketStream());
+        sent.ReadInt32();
+        await Assert.That(sent.ReadInt32()).IsEqualTo(2);
+        await Assert.That(_player.Mails.UnreadMailCount.UnreadReceived).IsEqualTo(1);
+
+        _mailManager.CheckAllMailTimings();
+        await Assert.That(_player.Mails.UnreadMailCount.TotalReceived).IsEqualTo(3);
+        await Assert.That(_player.Mails.UnreadMailCount.UnreadReceived).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Login_SentLetters_AreNotInTheReceivedTotal()
+    {
+        var mail = SendMail(MailType.SysExpress, 0);
+        mail.Header.SenderId = PlayerId;
+        mail.Header.ReceiverId = PlayerId + 1;
+
+        _player.Mails.CountReceived([mail]);
+
+        await Assert.That(_player.Mails.UnreadMailCount.TotalReceived).IsEqualTo(0);
+    }
+
     private BaseMail SendMail(MailType type, int money, params int[] itemCounts)
     {
         var mail = new BaseMail

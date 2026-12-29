@@ -1929,6 +1929,8 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                 }
             }
 
+            // Items that share their slot with another item
+            var doubled = new List<(ItemContainer Container, Item Item)>();
             command.CommandText = "SELECT * FROM items ;";
 
             using (var reader = command.ExecuteReader())
@@ -2017,22 +2019,16 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
 
                     if (containerId > 0 && _allPersistentContainers.TryGetValue(containerId, out var container))
                     {
+                        if (container.ContainerSize > 0 && container.GetItemBySlot(item.Slot) != null)
+                        {
+                            doubled.Add((container, item));
+                            continue;
+                        }
+
                         // Move item to its container (if defined)
                         if (container.AddOrMoveExistingItem(ItemTaskType.Invalid, item, item.Slot))
                         {
-                            // A loaded stack that merged into an existing one is no longer in the
-                            // container; keeping its row would merge the same units again on every
-                            // start. Drop the row on the next save.
-                            if (ReferenceEquals(item.HoldingContainer, container))
-                            {
-                                item.IsDirty = false;
-                            }
-                            else
-                            {
-                                Logger.Info("Item {0} ({1}) merged into an existing stack while loading; row will be removed",
-                                    item.Id, item.TemplateId);
-                                ReleaseId(item.Id);
-                            }
+                            item.IsDirty = false;
                         }
                         else
                         {
@@ -2057,10 +2053,9 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                                 }
                                 else
                                 {
-                                    // Merged into an existing stack: drop the orphan row.
+                                    // Merged into an existing stack, which removes the orphan row as well
                                     Logger.Info("Item {0} ({1}) merged into an existing stack while loading a fallback container; row will be removed",
                                         item.Id, item.TemplateId);
-                                    ReleaseId(item.Id);
                                 }
                             }
                             else
@@ -2079,6 +2074,8 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                     }
                 }
             }
+
+            PlaceDoubledItems(doubled);
         }
 
         Logger.Info("Starting Timed Items Task ...");
@@ -2086,6 +2083,32 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         taskManager.Schedule(itemTimerTask, null, TimeSpan.FromSeconds(1));
 
         _loadedUserItems = true;
+    }
+
+    /// <summary>
+    /// Finds a place for items whose slot was taken by another item, once all other items lie in their slots.
+    /// An item that finds no room keeps its row in the database and gets another try at the next start.
+    /// </summary>
+    internal static void PlaceDoubledItems(List<(ItemContainer Container, Item Item)> doubled)
+    {
+        foreach (var (container, item) in doubled)
+        {
+            var slot = item.Slot;
+            if (!container.AddOrMoveExistingItem(ItemTaskType.Invalid, item, slot))
+            {
+                item.IsDirty = false;
+                Logger.Warn($"Item {item.Id} ({item.TemplateId}) of {item.OwnerId} shares slot {slot} with another item and its container {container.ContainerId} is full");
+            }
+            else if (ReferenceEquals(item.HoldingContainer, container))
+            {
+                item.IsDirty = true;
+                Logger.Info($"Item {item.Id} ({item.TemplateId}) of {item.OwnerId} shared slot {slot} with another item and moved to slot {item.Slot}");
+            }
+            else
+            {
+                Logger.Info($"Item {item.Id} ({item.TemplateId}) merged into an existing stack while loading, its row will be removed");
+            }
+        }
     }
 
     internal static void ReadUserItemDetails(Item item, object value)

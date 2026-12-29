@@ -177,7 +177,7 @@ public partial class InstantGame
 
             BroadcastPacket(new SCInstantGameKillPacket(_zoneInstanceId, killer, victim, killerCorps, victimCorps,
                 (sbyte)memberKiller.Killstreak, memberKiller.Corps.TotalKills,
-                soloRounds ? memberVictim.Corps.TotalDeaths : memberVictim.Corps.TotalKills, soloRounds));
+                rules.UsesModeOneRecords ? memberVictim.Corps.TotalDeaths : memberVictim.Corps.TotalKills, rules.UsesModeOneRecords));
 
             if (soloRounds)
             {

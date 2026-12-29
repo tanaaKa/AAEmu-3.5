@@ -190,6 +190,29 @@ public class InstantGamePacketWireFormatTests
         await Assert.That((body.ReadUInt32(), body.ReadUInt32())).IsEqualTo((loserPoints, loserFlags));
     }
 
+    [Test]
+    public async Task End_TeamArenaOfModeOne_WritesTheSameRecordsForEveryMember()
+    {
+        var winner = new InstantGameTeamResult(VictoryState.Win, 159);
+        var loser = new InstantGameTeamResult(VictoryState.Lose, 160);
+        for (var id = 1u; id <= 3; id++)
+        {
+            winner.Members.Add(new InstantGameTeamMember { Character = new Character(null) { Id = id, Name = "Winner" } });
+            loser.Members.Add(new InstantGameTeamMember { Character = new Character(null) { Id = id + 10, Name = "Loser" } });
+        }
+        var rules = new GameRuleSet { Mode = 1, CorpsSize = 3, RoundWinAllKillCorps = true, PlayRoundCount = 3, VictoryRoundWinCount = 2 };
+        var packet = new SCInstantGameEndPacket(new ZoneInstanceId(302, 302),
+            BattlefieldEndingReason.AchievementRoundWinCount, winner, loser, rules);
+        var body = packet.Write(new PacketStream());
+
+        // Two members take 111 bytes and every further one takes 32
+        await Assert.That(body.Count).IsEqualTo(111 + 4 * 32);
+        body.Pos = 8;
+        await Assert.That(body.ReadByte()).IsEqualTo((byte)1);
+        body.Pos = 43;
+        await Assert.That(body.ReadInt32()).IsEqualTo(6);
+    }
+
     private static GameRuleSet CreateSoloRules() => new()
     {
         Mode = 1,
@@ -227,7 +250,7 @@ public class InstantGamePacketWireFormatTests
         var killer = new Character(null) { Id = 5780, Name = "Forum" };
         var victim = new Character(null) { Id = 46280, Name = "Dreamdrago" };
         var packet = new SCInstantGameKillPacket(new ZoneInstanceId(302, 301), killer, victim,
-            InstantCorps.Corps2, InstantCorps.Corps1, 1, 1, 1, soloRounds: true);
+            InstantCorps.Corps2, InstantCorps.Corps1, 1, 1, 1, modeOneRecords: true);
         var body = packet.Write(new PacketStream()).GetBytes();
 
         await Assert.That(Convert.ToHexString(body)).IsEqualTo(
