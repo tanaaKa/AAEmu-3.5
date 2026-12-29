@@ -1518,13 +1518,14 @@ public partial class Npc : Unit
     private uint _toldTarget;
     private DateTime _targetRepeatDue;
 
-    public void StopMovement()
+    /// <param name="repeat">Tells the clients even when they were told the same stop a moment ago</param>
+    public void StopMovement(bool repeat = false)
     {
         // An NPC that stands and fights stops in every tick
         var now = DateTime.UtcNow;
         var moveType = StoppedMove(now);
         var stop = (Transform.Local.Position, moveType.RotationZ, moveType.Flags, moveType.Stance, CurrentAlertness);
-        if (now < _stopRepeatDue && stop == _toldStop && AppConfiguration.Instance.World.NpcChaseRouteFixes)
+        if (!repeat && now < _stopRepeatDue && stop == _toldStop && AppConfiguration.Instance.World.NpcChaseRouteFixes)
             return;
         _toldStop = stop;
         _stopRepeatDue = now + s_repeatInterval;

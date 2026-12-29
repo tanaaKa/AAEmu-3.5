@@ -624,7 +624,7 @@ public static class BotGroups
     private static bool IsFree(Bot bot, Character character)
     {
         return bot.Brain.Grind && !character.IsDead && !character.IsInDuel && character.Level >= Config.BotGroupMinLevel
-               && bot.Social.Leader == null && !bot.Brain.PackRunner.IsBusy && !bot.Brain.Outing.IsBusy
+               && bot.Social.Leader == null && !bot.Brain.PackRunner.IsBusy && !bot.Brain.Land.IsCarrying && !bot.Brain.Outing.IsBusy
                && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null;
     }
 

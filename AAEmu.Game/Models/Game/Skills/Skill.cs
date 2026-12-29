@@ -55,6 +55,8 @@ public class Skill
     public Doodad OccupancyDoodad { get; set; }
     public BaseUnit OccupancyHolder { get; set; }
     internal int? EarlyCastingProgress { get; set; }
+    /// <summary>The level of the food or potion this cast came from, if its effects are divided by the level of the item</summary>
+    internal int? ItemLevel { get; set; }
     public Action Callback { get; set; }
     internal event Action AfterEnd;
     internal Action OnCast { get; set; }
@@ -1215,6 +1217,11 @@ public class Skill
         var effectsToApply = new List<(BaseUnit target, SkillEffect effect)>(possibleTargets.Count * Template.Effects.Count);
         SkillEffect lastAppliedEffect = null;
 
+        // Food and potions of every level share one skill
+        if (casterCaster is SkillItem sourceItem && Template.HasEffectsByItemLevel)
+            ItemLevel ??= ItemManager.Instance.GetTemplate(sourceItem.ItemTemplateId)?.Level;
+        var effectLevel = ItemLevel ?? unit.Level;
+
         // Loop Skill Effects
         foreach (var effect in Template.Effects)
         {
@@ -1253,7 +1260,7 @@ public class Skill
                 var targetNpc = target as Npc;
                 var relationState = caster.GetRelationStateTo(target);
                 // Level range check
-                if (effect.StartLevel > unit.Level || effect.EndLevel < unit.Level)
+                if (effect.StartLevel > effectLevel || effect.EndLevel < effectLevel)
                 {
                     continue;
                 }

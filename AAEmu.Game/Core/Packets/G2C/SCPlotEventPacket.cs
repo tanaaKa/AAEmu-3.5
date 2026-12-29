@@ -33,8 +33,7 @@ public class SCPlotEventPacket(
         stream.Write(castingTime); // msec, castingTime / 10
         stream.WriteBc(0);      // objId
         stream.Write((short)0); // msec
-        // The 3.5 client reads one unit even when the count is 0, so an event that hits nobody names the empty unit 0
-        IReadOnlyList<uint> units = targetUnitIds is { Count: > 0 } ? targetUnitIds : [0u];
+        var units = targetUnitIds ?? [];
         var unitCount = Math.Min(units.Count, byte.MaxValue);
         stream.Write((byte)unitCount);
         for (var i = 0; i < unitCount; i++)

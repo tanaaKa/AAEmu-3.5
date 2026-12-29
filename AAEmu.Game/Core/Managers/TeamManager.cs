@@ -650,6 +650,10 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
         DropInvitations(unit);
 
         var activeTeam = GetActiveTeamByUnit(unit.Id);
+        // A lost connection can time out after the player is back, and must not mark the new login as offline
+        if (activeTeam?.Members.FirstOrDefault(member => member?.Character?.Id == unit.Id)?.Character is { IsOnline: true } current && !ReferenceEquals(current, unit))
+            return;
+
         var memberInfo = activeTeam?.ChangeStatus(unit);
         if (memberInfo == null) return;
 
@@ -757,31 +761,29 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
         if (allMembers.Length > 0)
             unit.SendPacket(new SCTeamRemoteMembersExPacket(allMembers));
 
-        // 2) Existing team-mates get the explicit "back online" signal
-        //    (SCTeamMemberJoinedPacket — counterpart to SCTeamMemberDisconnectedPacket
-        //    sent in SetOffline) plus *only* the reconnecting player's snapshot,
-        //    not all 50 frames. Without the JoinedPacket the client party-frame
-        //    stays stuck on the offline indicator even though HP/MP keep updating.
+        // 2) Existing team-mates get *only* the reconnecting player's snapshot, not
+        //    all 50 frames. It tells their clients that the member is online again.
         var idx = activeTeam.GetIndex(unit.Id);
         if (idx >= 0)
-        {
-            var reconnectingMember = activeTeam.Members[idx];
-            var partyIndex = Team.GetParty(idx);
-            activeTeam.BroadcastPacket(new SCTeamMemberJoinedPacket(activeTeam.Id, reconnectingMember, partyIndex), unit.Id);
-            activeTeam.BroadcastPacket(new SCTeamRemoteMembersExPacket([reconnectingMember]), unit.Id);
-        }
+            activeTeam.BroadcastPacket(new SCTeamRemoteMembersExPacket([activeTeam.Members[idx]]), unit.Id);
 
         // Reconnect: force the ObjId refresh on EVERY online team-mate, not just
         // the out-of-render ones. SetOffline's SCTeamMemberDisconnectedPacket
-        // carries WritePerson(IsOnline ? ObjId : 0) — i.e. ObjId = 0 after the
-        // P1 setter-order fix — so each team-mate's raid-frame slot for this
-        // player is currently keyed to 0. The reconnecting player gets the
+        // marked the member as offline and SCUnitsRemovedPacket dropped the unit,
+        // so no team-mate's raid frame knows the unit any more. The reconnecting player gets the
         // SAME ObjId back via Character.UsedCharacterObjIds, but the in-range
         // world Spawn flow does not push the raid-frame re-mapping on its own;
         // without an explicit SCRefreshTeamMemberPacket the next click-to-
         // follow fires CSMoveUnitPacket(target=0) and the server logs
         // "Invalid target".
         RefreshTeamMemberObjIds(activeTeam, unit, force: true);
+
+        // 3) SCTeamMemberJoinedPacket is the counterpart to SCTeamMemberDisconnectedPacket
+        //    and has to come last. The client asks whether a member is offline only when
+        //    it builds the party frame, and of these packets only this one makes it do
+        //    that. Sent first, the frame stayed grey while HP/MP kept updating.
+        if (idx >= 0)
+            activeTeam.BroadcastPacket(new SCTeamMemberJoinedPacket(activeTeam.Id, activeTeam.Members[idx], Team.GetParty(idx)), unit.Id);
 
         if (!activeTeam.IsParty)
             chatManager.GetRaidChat(activeTeam).JoinChannel(unit);

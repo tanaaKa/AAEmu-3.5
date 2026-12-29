@@ -43,6 +43,17 @@ public static class BotLandRules
     }
 
     /// <summary>
+    /// Whether bots may take one more place in a housing area, so that players find room there as well
+    /// </summary>
+    /// <param name="places">How many plots fit in the area</param>
+    /// <param name="botPlots">How many of them bots hold already</param>
+    /// <param name="maxPercent">The share of the places that bots may take</param>
+    public static bool HasRoomForBots(int places, int botPlots, int maxPercent)
+    {
+        return places > 0 && (botPlots + 1) * 100L <= places * (long)maxPercent;
+    }
+
+    /// <summary>
     /// The design bots build with: one that stands at once without building materials, with the lowest tax
     /// </summary>
     /// <returns>0 when the game data has none</returns>
@@ -226,6 +237,7 @@ public class BotLand(Bot bot)
     {
         None,
         ToClaim,
+        ToBench,
         ToBuild,
         Building,
         ToDecorate
@@ -237,10 +249,25 @@ public class BotLand(Bot bot)
     /// <summary>How many free places a bot looks at in a housing area</summary>
     private const int SpotsLookedAt = 300;
 
+    /// <summary>How many housing areas a bot looks at for a free place, the nearest ones first</summary>
+    private const int AreasLookedAt = 6;
+
     /// <summary>How close to the middle of its plot a bot stands to work on it, in meters</summary>
     private const float WorkDistance = 4f;
 
+    /// <summary>A bot that is disturbed while it builds starts over this many times in a visit</summary>
+    private const int MaxBuildAttempts = 4;
+
+    /// <summary>After this many trips to a workbench that led to nothing a bot is handed its building packs</summary>
+    private const int MaxBenchFailures = 2;
+
+    /// <summary>After this many ways to its house that did not work out a bot throws its building pack away</summary>
+    private const int MaxDeliveryFailures = 3;
+
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>A bot that was called away with a building pack on its back goes on this soon</summary>
+    private static readonly TimeSpan s_goOnAfter = TimeSpan.FromMinutes(1);
 
     private static readonly object s_lock = new();
     private static List<HousingArea> s_areas;
@@ -254,9 +281,15 @@ public class BotLand(Bot bot)
     private static int s_noRoom;
     private static int s_noArea;
     private static int s_tooPoor;
+    private static int s_bagFull;
     private static int s_slopes;
     private static int s_taxPaid;
     private static int s_taxUnpaid;
+    private static int s_benchTrips;
+    private static int s_benchFailed;
+    private static int s_packsMade;
+    private static int s_packsHanded;
+    private static int s_packsLost;
     private static int s_packsUsed;
     private static int s_packsRefused;
     private static int s_housesBuilt;
@@ -265,6 +298,7 @@ public class BotLand(Bot bot)
     private static long s_nextErrorLog;
 
     private readonly BotTraveller _traveller = new(bot);
+    private readonly BotPackMaker _maker = new(bot);
     private Stage _stage;
     private Vector3 _spot;
     private DateTime _nextCheck;
@@ -273,8 +307,11 @@ public class BotLand(Bot bot)
     private DateTime _nextDecorAt;
     private int _packsThisVisit;
     private int _decorPlaced;
+    private int _buildAttempts;
+    private int _benchFailures;
+    private int _deliveryFailures;
+    private ulong _packItemId;
     private bool _castPending;
-    private Material _material;
     private (int Step, int Action) _before;
 
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
@@ -283,8 +320,9 @@ public class BotLand(Bot bot)
     public static string Diagnostics =>
         $"{(Config.Land ? "on" : "off")}, {Describe(s_designId, "farm design")}, {Describe(s_houseDesignId, "house design")}, " +
         $"{(s_areas == null ? "housing areas not looked up yet" : $"{s_areas.Count} housing areas")}, {s_trips} trips to claim land, {s_claimed} plots claimed, " +
-        $"{s_refused} refused by the server, {s_noRoom} times no free place, {s_noArea} times no housing area near, {s_tooPoor} times too poor, " +
-        $"{s_slopes} places too steep, tax paid {s_taxPaid} times, {s_taxUnpaid} times not paid, {s_packsUsed} building packs used ({s_packsRefused} refused), " +
+        $"{s_refused} refused by the server, {s_noRoom} times no free place, {s_noArea} times no housing area near, {s_tooPoor} times too poor, {s_bagFull} times no room in the bag, " +
+        $"{s_slopes} places too steep, tax paid {s_taxPaid} times, {s_taxUnpaid} times not paid, {s_benchTrips} trips to make a building pack ({s_benchFailed} without success), {s_packsMade} building packs made, " +
+        $"{s_packsHanded} handed out, {s_packsLost} lost on the way, {s_packsUsed} used ({s_packsRefused} refused), " +
         $"{s_housesBuilt} houses finished, {s_decorPlaced} decorations placed ({s_decorRefused} refused" +
         $"{(s_decor == null ? "" : $", {s_decor.Count} kinds to choose from")})";
 
@@ -297,11 +335,15 @@ public class BotLand(Bot bot)
     /// <summary>True while the bot is on its way to its land or at work on it</summary>
     public bool IsBusy => _stage != Stage.None;
 
+    /// <summary>True while the bot has a building pack on its back and is on its way to its house with it or building</summary>
+    public bool IsCarrying => _stage is Stage.ToBuild or Stage.Building && _packItemId != 0;
+
     /// <summary>What the bot is doing about its land, in a word</summary>
     public string Status => _stage switch
     {
         Stage.ToClaim => "claiming land",
-        Stage.ToBuild => "going to build",
+        Stage.ToBench => $"{_maker.Status} for its house",
+        Stage.ToBuild => _packItemId != 0 ? "carrying a building pack to its house" : "going to build",
         Stage.Building => "building",
         Stage.ToDecorate => "going to decorate",
         _ => ""
@@ -313,13 +355,46 @@ public class BotLand(Bot bot)
     }
 
     /// <summary>
-    /// Forgets the trip, for when the bot leaves the world. The plot stays the bot's.
+    /// Forgets the trip, for when the bot leaves the world. The plot stays the bot's, and a building pack stays on its back.
     /// </summary>
     public void Reset()
     {
+        // Whoever was called away with a pack on the back goes on as soon as it is free again
+        if (IsCarrying)
+            _nextCheck = DateTime.UtcNow + s_goOnAfter;
+
         _traveller.Reset();
+        _maker.Reset();
         _stage = Stage.None;
+        _packItemId = 0;
         _castPending = false;
+    }
+
+    /// <summary>
+    /// Called once when the bot dies. The server drops the pack of a dead character on the ground.
+    /// </summary>
+    public void OnDeath(Character character)
+    {
+        if (!IsCarrying || BotPackRunner.TradePackOf(character) != null)
+            return;
+
+        Interlocked.Increment(ref s_packsLost);
+        if (Config.PackDeleteDropped)
+            BotPackRunner.RemoveDroppedPack(character, _packItemId);
+        // It makes a new one with the next look at its land
+        _packItemId = 0;
+    }
+
+    /// <summary>
+    /// Whether the bot's house needs this pack for the building step it is at
+    /// </summary>
+    public bool Needs(uint packTemplateId)
+    {
+        if (!Config.Land || !Config.LandHouses || Plot == null)
+            return false;
+
+        var house = HousingManager.Instance.GetHouseById(Plot.Value.HouseId);
+        return house != null && MaterialFor(house)?.Item.Id == packTemplateId;
     }
 
     /// <summary>
@@ -342,6 +417,8 @@ public class BotLand(Bot bot)
         {
             switch (_stage)
             {
+                case Stage.ToBench:
+                    return MakePack(character, now);
                 case Stage.ToClaim:
                 case Stage.ToBuild:
                 case Stage.ToDecorate:
@@ -351,7 +428,11 @@ public class BotLand(Bot bot)
                     var arrivedFor = _stage;
                     _stage = Stage.None;
                     if (!_traveller.Arrived)
+                    {
+                        if (arrivedFor == Stage.ToBuild)
+                            GiveUpVisit(character, now);
                         return false;
+                    }
 
                     if (arrivedFor == Stage.ToClaim)
                         Build(character);
@@ -389,7 +470,7 @@ public class BotLand(Bot bot)
                 return false;
 
             if (own.CurrentStep != -1)
-                return Config.LandHouses && StartVisit(character, now, own, Stage.ToBuild);
+                return Config.LandHouses && StartBuildVisit(character, now, own);
 
             if (Config.LandDecorate && now >= _nextDecorAt && DecorCount(character, own) < Config.LandMaxDecor)
                 return StartVisit(character, now, own, Stage.ToDecorate);
@@ -404,7 +485,9 @@ public class BotLand(Bot bot)
                 Logger.Warn(e, $"Bot {bot.Name} had trouble with its land");
 
             _traveller.Cancel(false);
+            _maker.Reset();
             _stage = Stage.None;
+            _packItemId = 0;
             _castPending = false;
             return false;
         }
@@ -413,7 +496,7 @@ public class BotLand(Bot bot)
     #region Claiming
 
     /// <summary>
-    /// Picks a free place in the nearest housing area and sets out for it
+    /// Picks a free place in the nearest housing area that has room for bots and sets out for it
     /// </summary>
     private bool StartClaim(Character character, DateTime now, List<House> houses)
     {
@@ -435,12 +518,13 @@ public class BotLand(Bot bot)
         }
 
         var position = character.Transform.World.Position;
-        var area = areas
+        var near = areas
             .Where(candidate => HousingGameData.Instance.AreaTakes(candidate.Id, template.CategoryId))
             .Where(candidate => BotTravelRules.Distance(position, candidate.Center) <= Config.LandSearchRadius)
             .OrderBy(candidate => BotTravelRules.Distance(position, candidate.Center))
-            .FirstOrDefault();
-        if (area == null)
+            .Take(AreasLookedAt)
+            .ToList();
+        if (near.Count == 0)
         {
             Interlocked.Increment(ref s_noArea);
             return false;
@@ -448,14 +532,25 @@ public class BotLand(Bot bot)
 
         var radius = template.GardenRadius;
         var gap = Math.Max(1f, template.Alley);
-        var spots = BotLandRules.PlotSpots(area.Outline, radius, gap);
+        var botPlaces = houses.Where(house => BotManager.IsBotAccount(house.AccountId)).Select(house => house.Transform.World.Position).ToList();
         Vector3? free = null;
-        var start = spots.Count == 0 ? 0 : Random.Shared.Next(spots.Count);
-        for (var i = 0; i < Math.Min(spots.Count, SpotsLookedAt) && free == null; i++)
+        foreach (var area in near)
         {
-            var spot = spots[(start + i) % spots.Count];
-            if (IsFree(spot, radius, gap, houses))
-                free = spot;
+            var spots = BotLandRules.PlotSpots(area.Outline, radius, gap);
+            var taken = botPlaces.Count(place => BotLandRules.Inside(area.Outline, place.X, place.Y));
+            if (!BotLandRules.HasRoomForBots(spots.Count, taken, Config.LandAreaMaxPercent))
+                continue;
+
+            var start = Random.Shared.Next(spots.Count);
+            for (var i = 0; i < Math.Min(spots.Count, SpotsLookedAt) && free == null; i++)
+            {
+                var spot = spots[(start + i) % spots.Count];
+                if (IsFree(spot, radius, gap, houses))
+                    free = spot;
+            }
+
+            if (free != null)
+                break;
         }
 
         if (free == null)
@@ -510,6 +605,17 @@ public class BotLand(Bot bot)
         var have = character.Inventory.GetItemsCount(SlotType.Inventory, (uint)ItemConstants.TaxCertificate)
                    + character.Inventory.GetItemsCount(SlotType.Inventory, (uint)ItemConstants.BoundTaxCertificate);
         return Math.Max(0, BotLandRules.CertificatesFor(tax) - have);
+    }
+
+    /// <summary>
+    /// Counts why a bot could not be given something
+    /// </summary>
+    private static void CountRefusal(Character character)
+    {
+        if (character.Inventory.Bag.FreeSlotCount < 1)
+            Interlocked.Increment(ref s_bagFull);
+        else
+            Interlocked.Increment(ref s_tooPoor);
     }
 
     /// <summary>
@@ -568,7 +674,7 @@ public class BotLand(Bot bot)
             var designItemId = HousingGameData.Instance.GetItemIdByDesign(template.Id);
             if (character.Inventory.GetItemsCount(designItemId) <= 0 && !Give(character, designItemId, 1, DesignPrice(designItemId)))
             {
-                Interlocked.Increment(ref s_tooPoor);
+                CountRefusal(character);
                 return;
             }
 
@@ -578,7 +684,7 @@ public class BotLand(Bot bot)
                 var missing = MissingCertificates(character, tax);
                 if (!Give(character, (uint)ItemConstants.BoundTaxCertificate, missing, (long)missing * Math.Max(0, Config.LandCertificatePrice)))
                 {
-                    Interlocked.Increment(ref s_tooPoor);
+                    CountRefusal(character);
                     return;
                 }
             }
@@ -631,7 +737,7 @@ public class BotLand(Bot bot)
         var position = character.Transform.World.Position;
         var center = house.Transform.World.Position;
         var distance = BotTravelRules.Distance(position, center);
-        if (distance > Config.LandSearchRadius)
+        if (distance > (purpose == Stage.ToBuild ? Math.Max(Config.LandBuildRadius, Config.LandSearchRadius) : Config.LandSearchRadius))
             return false;
 
         if (distance <= WorkDistance + 2f)
@@ -657,13 +763,157 @@ public class BotLand(Bot bot)
         _stage = Stage.Building;
         _stageSince = now;
         _nextAction = now + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2);
-        _packsThisVisit = 0;
         _castPending = false;
         return true;
     }
 
     /// <summary>
-    /// Brings one building pack after the other to the house, the way a player carries them up from the workbench
+    /// Goes on with the bot's unfinished house: with the pack on its back when the house needs that one, or by way of a workbench
+    /// </summary>
+    private bool StartBuildVisit(Character character, DateTime now, House house)
+    {
+        var site = house.Transform.World.Position;
+        if (BotTravelRules.Distance(character.Transform.World.Position, site) > Math.Max(Config.LandBuildRadius, Config.LandSearchRadius)
+            || MaterialFor(house) is not { } material)
+            return false;
+
+        _packsThisVisit = 0;
+        _buildAttempts = 0;
+        if (BotPackRunner.TradePackOf(character) is { } carried)
+        {
+            // Any other pack is the pack runner's business
+            if (carried.TemplateId != material.Item.Id)
+                return false;
+
+            _packItemId = carried.Id;
+            if (StartVisit(character, now, house, Stage.ToBuild))
+                return true;
+
+            GiveUpVisit(character, now);
+            return false;
+        }
+
+        if (!HasMaterial(character, material) && character.Money < Price(character, material, site))
+        {
+            Interlocked.Increment(ref s_tooPoor);
+            return false;
+        }
+
+        return StartBenchTrip(character, now, house, material) || (MayHandOut(material) && StartVisit(character, now, house, Stage.ToBuild));
+    }
+
+    /// <summary>
+    /// Sends the bot to the workbench nearest to its house, to make the pack for the next building step
+    /// </summary>
+    private bool StartBenchTrip(Character character, DateTime now, House house, Material material)
+    {
+        var labor = SkillManager.Instance.GetSkillTemplate(house.Template.BuildSteps[house.CurrentStep].SkillId)?.ConsumeLaborPower ?? 0;
+        if (!IsMade(material) || _benchFailures >= MaxBenchFailures || !character.Inventory.CanReplaceGliderInBackpackSlot()
+            || !_maker.StartForBuilding(character, material.Item.Id, house.Transform.World.Position, labor, now))
+            return false;
+
+        _packItemId = 0;
+        _stage = Stage.ToBench;
+        Interlocked.Increment(ref s_benchTrips);
+        return true;
+    }
+
+    /// <summary>
+    /// Goes on with the trip to the workbench, and carries the pack to the house once it is made
+    /// </summary>
+    private bool MakePack(Character character, DateTime now)
+    {
+        var making = _maker.Update(character, now);
+        if (making == BotPackMaking.Busy)
+            return true;
+
+        _stage = Stage.None;
+        var pack = BotPackRunner.TradePackOf(character);
+        if (making != BotPackMaking.Made || pack == null)
+        {
+            _benchFailures++;
+            Interlocked.Increment(ref s_benchFailed);
+            return false;
+        }
+
+        _benchFailures = 0;
+        _packItemId = pack.Id;
+        Interlocked.Increment(ref s_packsMade);
+        Logger.Info($"Bot {bot.Name} made building pack {pack.TemplateId} for its house");
+
+        var house = Plot.HasValue ? HousingManager.Instance.GetHouseById(Plot.Value.HouseId) : null;
+        if (house != null && StartVisit(character, now, house, Stage.ToBuild))
+            return true;
+
+        GiveUpVisit(character, now);
+        return false;
+    }
+
+    /// <summary>
+    /// Ends a visit that did not work out. The bot keeps its building pack and tries again soon, but not for ever.
+    /// </summary>
+    private void GiveUpVisit(Character character, DateTime now)
+    {
+        _stage = Stage.None;
+        _packItemId = 0;
+        if (BotPackRunner.TradePackOf(character) is not { } pack || !Needs(pack.TemplateId))
+            return;
+
+        _nextCheck = now + s_goOnAfter;
+        if (++_deliveryFailures < MaxDeliveryFailures)
+            return;
+
+        _deliveryFailures = 0;
+        Interlocked.Increment(ref s_packsLost);
+        BotPackRunner.DestroyPack(character, pack);
+        BotPackRunner.RestoreGlider(character);
+        // From the workbench there may be no way to the house, the next pack is handed out at the house
+        _benchFailures = MaxBenchFailures;
+        _nextCheck = now + TimeSpan.FromMinutes(Math.Max(1, Config.LandCheckMinutes));
+    }
+
+    /// <summary>What the building step a house is at uses up, null when it is finished or nothing is known about the step</summary>
+    private static Material MaterialFor(House house)
+    {
+        return house.CurrentStep != -1 && house.Template.BuildSteps.TryGetValue(house.CurrentStep, out var step)
+            ? Materials().GetValueOrDefault(step.SkillId)
+            : null;
+    }
+
+    private static bool HasMaterial(Character character, Material material)
+    {
+        return material.Item is BackpackTemplate
+            ? BotPackRunner.TradePackOf(character)?.TemplateId == material.Item.Id
+            : character.Inventory.GetItemsCount(SlotType.Inventory, material.Item.Id) >= material.Count;
+    }
+
+    /// <summary>True for a pack that bots make themselves</summary>
+    private static bool IsMade(Material material)
+    {
+        return Config.LandMakePacks && material.Count == 1 && BotPackRunner.IsTradePack(material.Item);
+    }
+
+    /// <summary>True for a material a bot is given at its house for a price</summary>
+    private static bool MayHandOut(Material material)
+    {
+        return !IsMade(material) || Config.LandHandOutPacks;
+    }
+
+    private long Price(Character character, Material material, Vector3 site)
+    {
+        if (IsMade(material) && _benchFailures < MaxBenchFailures && BotPackMaker.BuildingPackCost(character, material.Item.Id, site) is { } cost)
+            return cost;
+
+        return HandOutPrice(material);
+    }
+
+    private static long HandOutPrice(Material material)
+    {
+        return (long)(Config.LandPackPrice > 0 ? Config.LandPackPrice : Math.Max(0, material.Item.Price)) * material.Count;
+    }
+
+    /// <summary>
+    /// Uses up one building pack after the other on the house, the way a player carries them up from the workbench
     /// </summary>
     private bool UpdateBuilding(Character character, DateTime now)
     {
@@ -674,29 +924,40 @@ public class BotLand(Bot bot)
         var house = Plot.HasValue ? HousingManager.Instance.GetHouseById(Plot.Value.HouseId) : null;
         if (house == null || now - _stageSince > s_buildTimeout)
         {
-            DropMaterial(character);
-            _stage = Stage.None;
+            GiveUpVisit(character, now);
             return false;
         }
 
         if (_castPending)
         {
             _castPending = false;
-            DropMaterial(character);
             if ((house.CurrentStep, house.NumAction) == _before)
             {
+                // A monster or a player got in between. The pack is still there, so the bot starts over.
                 Interlocked.Increment(ref s_packsRefused);
-                _stage = Stage.None;
-                return false;
-            }
+                if (++_buildAttempts >= MaxBuildAttempts)
+                {
+                    GiveUpVisit(character, now);
+                    return false;
+                }
 
-            Interlocked.Increment(ref s_packsUsed);
-            _packsThisVisit++;
-            _nextAction = now + TimeSpan.FromSeconds(3 + Random.Shared.NextDouble() * 4);
+                _nextAction = now + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2);
+            }
+            else
+            {
+                Interlocked.Increment(ref s_packsUsed);
+                _packsThisVisit++;
+                _buildAttempts = 0;
+                _deliveryFailures = 0;
+                _packItemId = 0;
+                BotPackRunner.RestoreGlider(character);
+                _nextAction = now + TimeSpan.FromSeconds(3 + Random.Shared.NextDouble() * 4);
+            }
         }
 
         if (house.CurrentStep == -1)
         {
+            _benchFailures = 0;
             Interlocked.Increment(ref s_housesBuilt);
             bot.Social.Chatter.Note(character, BotStory.HouseBuilt);
             Logger.Info($"Bot {bot.Name} finished building its house \"{house.Name}\"");
@@ -718,16 +979,30 @@ public class BotLand(Bot bot)
         if (character.IsRiding)
             return true;
 
-        if (!house.Template.BuildSteps.TryGetValue(house.CurrentStep, out var step) || !Materials().TryGetValue(step.SkillId, out var material))
+        if (MaterialFor(house) is not { } material)
         {
             _stage = Stage.None;
             return false;
         }
 
+        // Back to the workbench for the next pack
+        if (!HasMaterial(character, material))
+        {
+            if (StartBenchTrip(character, now, house, material))
+                return true;
+
+            if (!MayHandOut(material))
+            {
+                _stage = Stage.None;
+                return false;
+            }
+        }
+
+        var step = house.Template.BuildSteps[house.CurrentStep];
         var skillTemplate = SkillManager.Instance.GetSkillTemplate(step.SkillId);
         if (skillTemplate == null || !BotGatherer.EnsureLabor(character, step.SkillId) || !GiveMaterial(character, material))
         {
-            Interlocked.Increment(ref s_tooPoor);
+            CountRefusal(character);
             _stage = Stage.None;
             return false;
         }
@@ -740,8 +1015,7 @@ public class BotLand(Bot bot)
         {
             if (Interlocked.Increment(ref s_packsRefused) <= 10)
                 Logger.Warn($"Bot {bot.Name} could not use building material {material.Item.Id} with skill {step.SkillId} on its house: {result}");
-            DropMaterial(character);
-            _stage = Stage.None;
+            GiveUpVisit(character, now);
             return false;
         }
 
@@ -750,12 +1024,15 @@ public class BotLand(Bot bot)
     }
 
     /// <summary>
-    /// Hands the bot the material of a building step for its price. A pack that is carried goes on its back, like a trade pack.
+    /// Hands the bot the material of a building step for its price, unless it has it already. A pack that is carried goes on its back, like a trade pack.
     /// </summary>
     private bool GiveMaterial(Character character, Material material)
     {
+        if (HasMaterial(character, material))
+            return true;
+
         var template = material.Item;
-        var price = (long)(Config.LandPackPrice > 0 ? Config.LandPackPrice : Math.Max(0, template.Price)) * material.Count;
+        var price = HandOutPrice(material);
         if (template is not BackpackTemplate)
         {
             if (!Give(character, template.Id, material.Count, price))
@@ -769,33 +1046,11 @@ public class BotLand(Bot bot)
 
             if (price > 0)
                 character.SubtractMoney(SlotType.Inventory, (int)price);
+            _packItemId = BotPackRunner.TradePackOf(character)?.Id ?? 0;
         }
 
-        _material = material;
+        Interlocked.Increment(ref s_packsHanded);
         return true;
-    }
-
-    /// <summary>
-    /// Takes away the material the skill did not use up, so that the bot's back is free again
-    /// </summary>
-    private void DropMaterial(Character character)
-    {
-        var material = _material;
-        _material = null;
-        if (material == null)
-            return;
-
-        if (material.Item is BackpackTemplate)
-        {
-            var worn = character.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
-            if (worn != null && worn.TemplateId == material.Item.Id)
-                worn.HoldingContainer?.ConsumeItem(ItemTaskType.HouseBuilding, worn.TemplateId, 1, worn);
-            return;
-        }
-
-        var left = character.Inventory.GetItemsCount(SlotType.Inventory, material.Item.Id);
-        if (left > 0)
-            character.Inventory.Bag.ConsumeItem(ItemTaskType.HouseBuilding, material.Item.Id, Math.Min(left, material.Count), null);
     }
 
     /// <summary>
@@ -834,7 +1089,7 @@ public class BotLand(Bot bot)
         var choice = choices[Random.Shared.Next(choices.Count)];
         if (!Give(character, choice.ItemId, 1, choice.Price))
         {
-            Interlocked.Increment(ref s_tooPoor);
+            CountRefusal(character);
             return;
         }
 

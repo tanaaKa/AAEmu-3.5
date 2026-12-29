@@ -105,6 +105,16 @@ public class BotCraftRulesTests
     }
 
     [Test]
+    public async Task HasRoomForBots_LeavesTheRestToPlayers()
+    {
+        await Assert.That(BotLandRules.HasRoomForBots(10, 3, 40)).IsTrue();
+        await Assert.That(BotLandRules.HasRoomForBots(10, 4, 40)).IsFalse();
+        await Assert.That(BotLandRules.HasRoomForBots(2, 0, 40)).IsFalse();
+        await Assert.That(BotLandRules.HasRoomForBots(1, 0, 100)).IsTrue();
+        await Assert.That(BotLandRules.HasRoomForBots(0, 0, 100)).IsFalse();
+    }
+
+    [Test]
     public async Task PickDesign_CheapestThatStandsWithoutBuilding()
     {
         (uint, int, float, long, bool)[] designs =

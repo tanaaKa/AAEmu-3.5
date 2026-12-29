@@ -847,12 +847,12 @@ public class BotBrain(Bot bot)
                 Step("mount and sprint");
                 var mayRide = !isInside && !_resting && !_gatherer.IsBusy && !character.IsInDuel && !character.IsInBattle && !_glider.IsAirborne
                     && !bot.Mover.IsSwimming && !_fisher.IsBusy && !Angler.IsAtWater && !_passenger.IsBusy
-                    && ((!_packRunner.IsCarrying && !Angler.IsCarrying) || Config.PackRideWhileCarrying);
+                    && ((!_packRunner.IsCarrying && !_land.IsCarrying && !Angler.IsCarrying) || Config.PackRideWhileCarrying);
                 _rider.Update(character, now, bot.Mover.RemainingDistance(character), mayRide && !_cart.IsCalling && _cart.Driven == null);
                 _cart.Update(character, now, _packTraveller.IsTravelling ? float.MaxValue : bot.Mover.RemainingDistance(character),
                     _packRunner.State == BotPackRunState.Carry && !isInside && !_resting && !character.IsInDuel && !character.IsInBattle
                     && !bot.Mover.IsSwimming && !_passenger.IsBusy);
-                if (!_packRunner.IsCarrying)
+                if (!_packRunner.IsCarrying && !_land.IsCarrying)
                     UpdateSprint(character, now);
             }
 
@@ -863,7 +863,7 @@ public class BotBrain(Bot bot)
 
             // Also during a fight: a glider that is open has to be closed again
             Step("glider");
-            _glider.Update(character, now, !isInside && _target == null && !_resting && !_gatherer.IsBusy && !character.IsInDuel && !character.IsInBattle && !character.IsRiding && !_packRunner.IsBusy && !_passenger.IsBusy);
+            _glider.Update(character, now, !isInside && _target == null && !_resting && !_gatherer.IsBusy && !character.IsInDuel && !character.IsInBattle && !character.IsRiding && !_packRunner.IsBusy && !_land.IsCarrying && !_passenger.IsBusy);
         }
     }
 
@@ -1057,6 +1057,14 @@ public class BotBrain(Bot bot)
         {
             _questBusy = true;
             _home = null;
+            return;
+        }
+
+        // A bot at work on its land finishes that first, nothing else pulls it away from the building pack on its back
+        Step("land");
+        if (_land.IsBusy && _land.Update(character, now, false))
+        {
+            _questBusy = true;
             return;
         }
 
@@ -1271,6 +1279,7 @@ public class BotBrain(Bot bot)
             _sailor.LetGo(character);
             _rower.LetGo(character);
             _packRunner.OnDeath(character, now);
+            _land.OnDeath(character);
             _cart.PutAway(character);
             _gatherer.Reset();
             _farmer.Reset();
@@ -2353,7 +2362,7 @@ public class BotBrain(Bot bot)
             return allyAttacker;
 
         // Then somebody of its own side, for the few that break the law and those that hunt them
-        var isFree = Grind && !_resting && !_gatherer.IsBusy && !_packRunner.IsCarrying && !_outing.IsBusy
+        var isFree = Grind && !_resting && !_gatherer.IsBusy && !_packRunner.IsCarrying && !_land.IsCarrying && !_outing.IsBusy
                      && bot.Social.Leader == null && !bot.Dungeon.IsInside;
         var countryman = _outlaw.FindFoe(character, isFree, DateTime.UtcNow);
         if (countryman != null)
@@ -2375,7 +2384,7 @@ public class BotBrain(Bot bot)
         var questPreyDistance = float.MaxValue;
 
         // A bot that is gathering only defends itself
-        var hunting = Grind && !_resting && !_gatherer.IsBusy && !_packRunner.IsCarrying && !_outing.IsBusy;
+        var hunting = Grind && !_resting && !_gatherer.IsBusy && !_packRunner.IsCarrying && !_land.IsCarrying && !_outing.IsBusy;
 
         foreach (var npc in nearby)
         {

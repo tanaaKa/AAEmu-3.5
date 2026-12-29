@@ -302,7 +302,7 @@ public class SkillManagerLoadTests
         }
     }
 
-    private static SkillManager GetLoadedManager()
+    internal static SkillManager GetLoadedManager()
     {
         lock (s_sync)
         {
@@ -363,7 +363,7 @@ public class SkillManagerLoadTests
         throw new DirectoryNotFoundException("Unable to locate AAEmu.Game/Data from test output directory.");
     }
 
-    private static SqliteConnection OpenSourceConnection(string databaseFile)
+    internal static SqliteConnection OpenSourceConnection(string databaseFile)
     {
         var repoDataDir = s_repoDataDir ?? throw new InvalidOperationException("Repository data directory was not initialized.");
         var connection = new SqliteConnection($"Data Source={Path.Combine(repoDataDir, databaseFile)};Mode=ReadOnly");

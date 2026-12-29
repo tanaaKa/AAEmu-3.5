@@ -719,26 +719,25 @@ public partial class Character : Unit, ICharacter
         }
     }
 
-    public override float LevelDps
+    public override float LevelDps => GetLevelDps(Level);
+
+    internal override float GetLevelDps(int level)
     {
-        get
+        var formula =
+            FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.LevelDps);
+        var parameters = new Dictionary<string, double>
         {
-            var formula =
-                FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.LevelDps);
-            var parameters = new Dictionary<string, double>
-            {
-                ["level"] = Level,
-                ["str"] = Str,
-                ["dex"] = Dex,
-                ["sta"] = Sta,
-                ["int"] = Int,
-                ["spi"] = Spi,
-                ["fai"] = Fai,
-                ["ab_level"] = Level // TODO : Make AbilityLevel
-            };
-            var res = formula.Evaluate(parameters);
-            return (float)res;
-        }
+            ["level"] = level,
+            ["str"] = Str,
+            ["dex"] = Dex,
+            ["sta"] = Sta,
+            ["int"] = Int,
+            ["spi"] = Spi,
+            ["fai"] = Fai,
+            ["ab_level"] = level // TODO : Make AbilityLevel
+        };
+        var res = formula.Evaluate(parameters);
+        return (float)res;
     }
 
     [UnitAttribute(UnitAttribute.MainhandDps)]
@@ -2933,8 +2932,9 @@ public partial class Character : Unit, ICharacter
         stream.Write(Money2);         // moneyAmount
         stream.Write(0L);             // moneyAmount
         stream.Write(AutoUseAAPoint); // TODO in x2game byte not bool
-        stream.Write(PrevPoint);      // prevPoint
-        stream.Write(Point);          // point
+        // The client works out the Patron grade of the character from these points
+        stream.Write(PremiumPoint);   // prevPoint
+        stream.Write(PremiumPoint);   // point
         stream.Write(Gift);           // gift
         stream.Write(Updated);        // updated
         stream.Write(ForceNameChange);// forceNameChange

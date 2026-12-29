@@ -171,6 +171,14 @@ public class SkillTemplate
     public List<SkillEffect> Effects { get; set; } = [];
     public bool FirstReagentOnly { get; set; }
 
+    private bool? _hasEffectsByItemLevel;
+
+    /// <summary>
+    /// Whether each effect is made for one level only, as those of food and potions are for the level of the item
+    /// </summary>
+    public bool HasEffectsByItemLevel => _hasEffectsByItemLevel ??=
+        Effects.Any(effect => effect.StartLevel > 0 && effect.StartLevel == effect.EndLevel);
+
     private bool? _effectsTakeTime;
 
     /// <summary>

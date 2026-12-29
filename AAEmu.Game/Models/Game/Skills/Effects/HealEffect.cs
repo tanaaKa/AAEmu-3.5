@@ -52,7 +52,8 @@ public class HealEffect : EffectTemplate
 
         if (UseLevelHeal)
         {
-            var lvlMd = healer.LevelDps * LevelMd;
+            var levelDps = source?.Skill?.ItemLevel is { } itemLevel ? healer.GetLevelDps(itemLevel) : healer.LevelDps;
+            var lvlMd = levelDps * LevelMd;
             var levelModifier = (((source?.Skill?.GetEffectLevel(caster) ?? 1) - 1) / 49f * (LevelVaEnd - LevelVaStart) + LevelVaStart) * 0.01f;
 
             levelMin += lvlMd - levelModifier * lvlMd + 0.5f;

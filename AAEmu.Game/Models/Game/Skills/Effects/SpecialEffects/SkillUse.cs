@@ -36,6 +36,9 @@ public class SkillUse : SpecialEffectAction
         unit.ConditionChance = true;
 
         var useSkill = new Skill(template);
+        // The ticks of food and potions restore by the level of the item
+        if (castObj is CastBuff { Buff.Skill: { } buffSkill })
+            useSkill.ItemLevel = buffSkill.ItemLevel;
         targetObj = new SkillCastUnitTarget(target?.ObjId ?? 0);
         // A buff tick can outlive its item and a plot can select a different actor.
         if ((castObj is CastBuff && casterObj is SkillItem) ||

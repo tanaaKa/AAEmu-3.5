@@ -11,6 +11,16 @@ public partial class Character
     public bool IsPatron => Buffs.CheckBuff((uint)BuffConstants.Patron);
 
     /// <summary>
+    /// Points the client is told, premium_grades asks for one point for the Patron grade
+    /// </summary>
+    internal int PremiumPoint => AccountPayment.IsPatronAccount(AccountId) ? 1 : 0;
+
+    /// <summary>
+    /// Grade in premium_grades, 2 is Patron and 1 is an account without it
+    /// </summary>
+    internal byte PremiumGrade => (byte)(PremiumPoint + 1);
+
+    /// <summary>
     /// Percentage added to the experience from hunting and from using labor
     /// </summary>
     [UnitAttribute(UnitAttribute.ExpMul)]

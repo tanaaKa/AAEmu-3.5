@@ -45,15 +45,12 @@ public class PlotObject : PacketMarshaler
                 stream.WriteBc(UnitId);
                 break;
             case PlotObjectType.POSITION:
-                // The 3.5 client reads a full position here, a packed one makes it run past the end and crash
+                // The 3.5 client reads the 24 bytes of SkillCastPositionTarget here, any other size makes it run past the end and crash
                 var position = Position.Local.Position;
                 stream.Write(Helpers.ConvertLongX(position.X));
                 stream.Write(Helpers.ConvertLongY(position.Y));
                 stream.Write(position.Z);
-                var ypr = Position.Local.ToRollPitchYawSBytes();
-                stream.Write(ypr.Item1);
-                stream.Write(ypr.Item2);
-                stream.Write(ypr.Item3);
+                stream.Write(Position.Local.Rotation.Z);
                 break;
         }
 

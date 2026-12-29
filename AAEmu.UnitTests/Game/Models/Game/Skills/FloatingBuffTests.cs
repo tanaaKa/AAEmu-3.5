@@ -68,6 +68,65 @@ public class FloatingBuffTests
         await Assert.That(Read(lift, "_liftDuration")).IsEqualTo(liftDuration);
     }
 
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Bubble_BuffEndsDuringTheFall_LandsBeforeItActs(bool canFly)
+    {
+        var target = new Npc { ObjId = 2, Hp = 1, CanFly = canFly, DisabledSetPosition = true };
+        target.Transform.Local.SetPosition(100f, 100f, 50f);
+        var lift = Lift(target, 5f);
+
+        await Assert.That(Run(target, lift, 40)).IsEqualTo(55f).Within(0.01f);
+        lift.End();
+        Run(target, lift, 3);
+        lift.End();
+        await Assert.That(lift.State).IsEqualTo(SkillController.SCState.Running);
+        await Assert.That(lift.IsHeldInAir).IsTrue();
+
+        await Assert.That(Run(target, lift, 10)).IsEqualTo(50f).Within(0.01f);
+        await Assert.That(lift.State).IsEqualTo(SkillController.SCState.Running);
+
+        Run(target, lift, 10);
+        await Assert.That(lift.State).IsEqualTo(SkillController.SCState.Ended);
+        await Assert.That(target.ActiveSkillController).IsNull();
+    }
+
+    [Test]
+    public async Task Bubble_SecondOneInTheAir_StillFallsToTheGround()
+    {
+        var target = new Npc { ObjId = 2, Hp = 1, DisabledSetPosition = true };
+        target.Transform.Local.SetPosition(100f, 100f, 50f);
+        var first = Lift(target, 5f);
+        Run(target, first, 40);
+
+        var second = Lift(target, 8f);
+        await Assert.That(first.State).IsEqualTo(SkillController.SCState.Ended);
+        await Assert.That(Run(target, second, 40)).IsEqualTo(58f).Within(0.01f);
+        second.End();
+
+        await Assert.That(Run(target, second, 40)).IsEqualTo(50f).Within(0.01f);
+        await Assert.That(target.ActiveSkillController).IsNull();
+    }
+
+    private static FloatingSkillController Lift(Npc target, float height)
+    {
+        var lift = new FloatingSkillController(null, target, new Npc { ObjId = 3, Hp = 1 }, 0f, height, 3f) { SourceBuffId = 1 };
+        target.ActiveSkillController?.End(force: true);
+        target.ActiveSkillController = lift;
+        lift.Execute();
+        return lift;
+    }
+
+    /// <summary>Runs ticks of a tenth of a second and tells the height after them</summary>
+    private static float Run(Npc target, FloatingSkillController lift, int ticks)
+    {
+        var tick = typeof(FloatingSkillController).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        for (var i = 0; i < ticks && lift.State == SkillController.SCState.Running; i++)
+            tick.Invoke(lift, [TimeSpan.FromMilliseconds(100)]);
+        return target.Transform.Local.Position.Z;
+    }
+
     private static float Read(SkillController controller, string name) =>
         (float)typeof(FloatingSkillController).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
 

@@ -444,7 +444,7 @@ public class SCUnitStatePacket : GamePacket
             character.VisualOptions.Write(stream, 0x20); // cosplay_visual
             #endregion
 
-            stream.Write(2); // premium
+            stream.Write((int)character.PremiumGrade); // premium
 
             #region Stats
             character?.BlessUthstin?.WriteStats(stream);

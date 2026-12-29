@@ -61,7 +61,12 @@
         /// <summary>
         /// How many plots all bots together may hold, so that players still find room
         /// </summary>
-        public int LandMaxPlots { get; set; } = 25;
+        public int LandMaxPlots { get; set; } = 100;
+
+        /// <summary>
+        /// The share of the places in one housing area that bots may take, in percent. The rest is left for players.
+        /// </summary>
+        public int LandAreaMaxPercent { get; set; } = 40;
 
         /// <summary>
         /// The farthest housing area a bot goes to for land, in meters
@@ -114,7 +119,23 @@
         public int LandBuildPacksPerVisit { get; set; } = 3;
 
         /// <summary>
-        /// What a bot pays for each building pack it is given, in copper. 0 takes the price from the item.
+        /// The farthest a bot travels to go on with a house it has not finished, in meters
+        /// </summary>
+        public float LandBuildRadius { get; set; } = 8000f;
+
+        /// <summary>
+        /// Bots make their building packs at the workbench nearest to their house and carry them there one by one.
+        /// The materials they lack are bought for the price in the game data. The workbench is at most <see cref="PackBenchMaxDistance"/> away.
+        /// </summary>
+        public bool LandMakePacks { get; set; } = true;
+
+        /// <summary>
+        /// A bot that cannot get to a workbench is handed the building pack at its house. With this off such a house stays unfinished.
+        /// </summary>
+        public bool LandHandOutPacks { get; set; } = true;
+
+        /// <summary>
+        /// What a bot pays for each building pack it is handed, in copper. 0 takes the price from the item.
         /// </summary>
         public int LandPackPrice { get; set; }
 

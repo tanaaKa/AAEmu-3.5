@@ -9,11 +9,13 @@ namespace AAEmu.UnitTests.Game.Core.Packets.G2C;
 public class PlotEventPacketWireFormatTests
 {
     private const uint CasterId = 93613;
+    private const int PositionSize = 8 + 8 + 4 + 4;
 
     [Test]
     public async Task PlotEvent_PositionTarget_WritesFullPositionBeforeTheOtherFields()
     {
         using var place = new Transform(null, null, 13500.5f, 15200.25f, 101.5f);
+        place.Local.SetZRotation(1.25f);
         var stream = Write(new PlotObject(place), 0u);
 
         await AssertHeader(stream);
@@ -21,19 +23,19 @@ public class PlotEventPacketWireFormatTests
         await Assert.That(Helpers.ConvertLongX(stream.ReadInt64())).IsEqualTo(13500.5f);
         await Assert.That(Helpers.ConvertLongY(stream.ReadInt64())).IsEqualTo(15200.25f);
         await Assert.That(stream.ReadSingle()).IsEqualTo(101.5f);
-        stream.ReadBytes(3); // Rotation
+        await Assert.That(stream.ReadSingle()).IsEqualTo(1.25f);
         await AssertTail(stream, 0u);
     }
 
     [Test]
-    public async Task PlotEvent_AreaThatHitsNobody_StillNamesOneUnit()
+    public async Task PlotEvent_AreaThatHitsNobody_NamesNoUnit()
     {
         using var place = new Transform(null, null, 1f, 2f, 3f);
         var stream = Write(new PlotObject(place));
 
         await AssertHeader(stream);
-        stream.ReadBytes(1 + 8 + 8 + 4 + 3);
-        await AssertTail(stream, 0u);
+        stream.ReadBytes(1 + PositionSize);
+        await AssertTail(stream);
     }
 
     [Test]
@@ -43,7 +45,7 @@ public class PlotEventPacketWireFormatTests
         var stream = Write(new PlotObject(place), 74387u, 74388u, 74389u);
 
         await AssertHeader(stream);
-        stream.ReadBytes(1 + 8 + 8 + 4 + 3);
+        stream.ReadBytes(1 + PositionSize);
         await AssertTail(stream, 74387u, 74388u, 74389u);
     }
 

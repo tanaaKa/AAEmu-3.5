@@ -30,8 +30,16 @@ public class FloatingSkillController : SkillController
     private float _fallSpeed;
     private const float Gravity = 9.81f;
     private const float MaxFallSpeed = 20f;
-    private float _startZ;
+    private const float StandUpSeconds = 0.8f;
+    private const float SamePlaceMetres = 1f;
+    private readonly Vector3? _liftedFrom;
+    private Vector3 _start;
+    private float _landedSeconds;
+    private bool _hasLanded;
     private DateTime _liftStartTime;
+
+    /// <summary>True while someone else holds the owner in the air, until it is back on its feet</summary>
+    public bool IsHeldInAir => _isLiftMode && State == SCState.Running && SourceBuffId != 0 && !ReferenceEquals(Owner, Target);
 
     public FloatingSkillController(SkillControllerTemplate template, BaseUnit owner, BaseUnit target,
         float psychokinesisSpeed = 0f, float liftHeight = 0f, float liftSpeed = 0f, float liftDuration = 0f)
@@ -51,6 +59,10 @@ public class FloatingSkillController : SkillController
             _pullDistance = 0f;
             _stopDistance = 0f;
             _endPosition = owner.Transform.World.Position;
+
+            // A second lift takes over in the air and still has to put the owner back on the ground
+            if (Owner?.ActiveSkillController is FloatingSkillController { _isLiftMode: true } running)
+                _liftedFrom = running._start;
 
             Logger.Debug("FloatingSC [LIFT]: owner={0} liftHeight={1:F1} liftSpeed={2:F1} liftDuration={3:F1}",
                 owner.ObjId, _liftHeight, _liftSpeed, _liftDuration);
@@ -94,10 +106,12 @@ public class FloatingSkillController : SkillController
 
         if (_isLiftMode)
         {
-            _startZ = Owner.Transform.Local.Position.Z;
+            _start = _liftedFrom ?? Owner.Transform.Local.Position;
             _liftStartTime = DateTime.UtcNow;
+            if (IsHeldInAir)
+                Owner.InterruptSkills();
             Logger.Debug("FloatingSC.Execute [LIFT]: owner={0} startZ={1:F1} targetZ={2:F1}",
-                Owner.ObjId, _startZ, _startZ + _liftHeight);
+                Owner.ObjId, _start.Z, _start.Z + _liftHeight);
             TickManager.Instance.OnTick.Subscribe(Tick, TimeSpan.FromMilliseconds(100));
         }
         else
@@ -117,6 +131,10 @@ public class FloatingSkillController : SkillController
 
     public override void End(bool force = false)
     {
+        // The buff can end after its lift already did, and that must not leave the owner hanging in the air
+        if (!force && _isFalling && Owner is { IsDead: false })
+            return;
+
         // Lift→Fall transition: switch to fall phase instead of teleporting to ground.
         // Skipped when force=true (the caller is about to replace this SC with a new
         // one — keeping the fall phase alive would let the old controller keep ticking
@@ -124,7 +142,7 @@ public class FloatingSkillController : SkillController
         if (!force && _isLiftMode && !_isFalling && Owner != null && !Owner.IsDead)
         {
             var groundZ = GetGroundHeight();
-            if (groundZ > 0 && Owner.Transform.Local.Position.Z > groundZ + 0.5f)
+            if (Owner.Transform.Local.Position.Z > groundZ + 0.5f)
             {
                 Logger.Debug("FloatingSC.End [LIFT→FALL]: owner={0} starting fall from Z={1:F1} to ground={2:F1}",
                     Owner.ObjId, Owner.Transform.Local.Position.Z, groundZ);
@@ -150,6 +168,8 @@ public class FloatingSkillController : SkillController
         if (Owner.IsDead)
         {
             Logger.Debug("FloatingSC.Tick: owner={0} dead, ending", Owner.ObjId);
+            if (_isLiftMode && Owner is Npc)
+                Owner.Transform.Local.SetHeight(GetGroundHeight());
             FinalEnd();
             return;
         }
@@ -183,7 +203,7 @@ public class FloatingSkillController : SkillController
     private void LiftTick(TimeSpan delta)
     {
         var currentPos = Owner.Transform.Local.Position;
-        var currentHeight = currentPos.Z - _startZ;
+        var currentHeight = currentPos.Z - _start.Z;
 
         // Duration check FIRST so the timed descent fires regardless of whether
         // the NPC is still ascending or already at hold height. If this sat
@@ -194,7 +214,7 @@ public class FloatingSkillController : SkillController
         if (_liftDuration > 0f)
         {
             var elapsed = (DateTime.UtcNow - _liftStartTime).TotalSeconds;
-            if (elapsed >= _liftDuration)
+            if (elapsed >= _liftDuration && !IsHeldByBuff())
             {
                 Logger.Debug("FloatingSC [LIFT]: owner={0} lift duration expired after {1:F1}s — descending", Owner.ObjId, elapsed);
                 End();
@@ -241,25 +261,32 @@ public class FloatingSkillController : SkillController
         Owner.BroadcastPacket(new SCOneUnitMovementPacket(Owner.ObjId, moveType), false);
     }
 
+    /// <summary>A bubble that was cast again lasts longer than the lift was told</summary>
+    private bool IsHeldByBuff() => SourceBuffId != 0 && Template?.Value[0] > 0 && Owner.Buffs.CheckBuff(SourceBuffId);
+
     private void FallTick(TimeSpan delta)
     {
         var dt = (float)(delta.TotalMilliseconds / 1000f);
+        if (_hasLanded)
+        {
+            _landedSeconds += dt;
+            if (_landedSeconds >= StandUpSeconds)
+                FinalEnd();
+            return;
+        }
+
         var currentPos = Owner.Transform.Local.Position;
         var groundZ = GetGroundHeight();
-
-        if (groundZ <= 0) groundZ = _startZ;
 
         if (currentPos.Z <= groundZ + 0.1f)
         {
             Logger.Debug("FloatingSC [FALL]: owner={0} reached ground Z={1:F1}", Owner.ObjId, groundZ);
             Owner.Transform.Local.SetHeight(groundZ);
 
-            // End SC state BEFORE StopMovement so the SC guard in Npc.MoveTowards passes.
-            FinalEnd();
-
             if (Owner is Npc npc)
-                npc.StopMovement();
+                npc.StopMovement(true);
 
+            _hasLanded = true;
             return;
         }
 
@@ -281,12 +308,13 @@ public class FloatingSkillController : SkillController
         moveType.RotationX = rx;
         moveType.RotationY = ry;
         moveType.RotationZ = rz;
-        moveType.ActorFlags = 5;
+        moveType.VelZ = (short)(_fallSpeed * -1000f);
+        moveType.ActorFlags = (ushort)MoveTypeActorFlags.None;
         moveType.Flags = MoveTypeFlags.Moving | (Owner is Npc combatNpc && combatNpc.IsInBattle ? MoveTypeFlags.InCombat : 0);
         moveType.DeltaMovement = new sbyte[3];
         moveType.DeltaMovement[0] = 0;
         moveType.DeltaMovement[1] = 0;
-        moveType.DeltaMovement[2] = -127;
+        moveType.DeltaMovement[2] = 0;
         moveType.Stance = 0;
         moveType.Alertness = MoveTypeAlertness.Combat;
         moveType.Time = (uint)(DateTime.UtcNow - DateTime.UtcNow.Date).TotalMilliseconds;
@@ -299,13 +327,16 @@ public class FloatingSkillController : SkillController
     {
         if (Owner is Npc npc)
         {
-            var pos = Owner.Transform.World.Position;
+            // The ground is looked up from the height of the NPC, and up here that finds roofs or the air a flyer hangs in
+            var pos = Owner.Transform.Local.Position;
+            if (npc.CanFly || Vector2.Distance(new Vector2(pos.X, pos.Y), new Vector2(_start.X, _start.Y)) < SamePlaceMetres)
+                return _start.Z;
             var z = npc.ResolveWalkHeight(pos.X, pos.Y);
-            return NpcGroundResolver.IsUsableHeight(z) ? z : _startZ;
+            return NpcGroundResolver.IsUsableHeight(z) ? z : _start.Z;
         }
 
         var geoZ = Owner.ParentWorld.Template.GeoData.GetHeight(Owner.Transform.World.Position);
-        return geoZ > 0 ? geoZ : _startZ;
+        return geoZ > 0 ? geoZ : _start.Z;
     }
 
     private void PullTick(TimeSpan delta)

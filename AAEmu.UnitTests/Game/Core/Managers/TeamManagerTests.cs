@@ -1,10 +1,16 @@
+using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Chat;
+using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Team;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.UnitTests.Utils;
 
 namespace AAEmu.UnitTests.Game.Core.Managers;
 
@@ -126,4 +132,86 @@ public class TeamManagerTests
         await Assert.That(team.GetDiceBidRule(1)).IsEqualTo(expected);
         await Assert.That(team.GetDiceBidRule(2)).IsEqualTo(DiceBidRuleKind.Default);
     }
+
+    [Test]
+    public async Task UpdateAtLogin_ReturningMember_TeamHearsTheStateBeforeTheFrameIsRebuilt()
+    {
+        var (manager, leader, member, packets) = MakeParty();
+        SetOnline(member, false);
+        manager.SetOffline(member);
+        var back = NewMember(2);
+        SetOnline(back, true);
+        packets.Clear();
+
+        manager.UpdateAtLogin(back);
+
+        await Assert.That(string.Join(" ", packets.Select(packet => packet.GetType().Name)))
+            .IsEqualTo("SCTeamRemoteMembersExPacket SCRefreshTeamMemberPacket SCTeamMemberJoinedPacket");
+        await Assert.That(manager.GetActiveTeamByUnit(leader.Id).Members[1].Character == back).IsTrue();
+    }
+
+    [Test]
+    [Arguments(true, "")]
+    [Arguments(false, "SCTeamMemberDisconnectedPacket")]
+    public async Task SetOffline_OldConnectionTimesOut_LeavesANewLoginAlone(bool loggedInAgain, string sent)
+    {
+        var (manager, leader, member, packets) = MakeParty();
+        if (loggedInAgain)
+        {
+            var back = NewMember(2);
+            SetOnline(back, true);
+            manager.UpdateAtLogin(back);
+        }
+
+        packets.Clear();
+        SetOnline(member, false);
+        manager.SetOffline(member);
+
+        await Assert.That(string.Join(" ", packets.Select(packet => packet.GetType().Name).Where(name => name != "SCUnitsRemovedPacket"))).IsEqualTo(sent);
+        await Assert.That(manager.GetActiveTeamByUnit(leader.Id).Members[1].Character.IsOnline).IsEqualTo(loggedInAgain);
+    }
+
+    [Test]
+    [Arguments(true, (byte)0)]
+    [Arguments(false, (byte)1)]
+    public async Task WritePerson_EndsWithTheClassesAndTheOfflineMark(bool online, byte offlineMark)
+    {
+        var character = new MemberWithStats { Id = 2, Ability1 = AbilityType.Fight, Ability2 = AbilityType.Wild, Ability3 = AbilityType.None };
+        SetOnline(character, online);
+
+        var bytes = new TeamMember(character).WritePerson(new PacketStream()).GetBytes();
+
+        await Assert.That(bytes.Length).IsEqualTo(50);
+        await Assert.That(Convert.ToHexString(bytes[^4..]))
+            .IsEqualTo(Convert.ToHexString([(byte)AbilityType.Fight, (byte)AbilityType.Wild, (byte)AbilityType.None, offlineMark]));
+    }
+
+    /// <summary>
+    /// A party of two, with the packets its leader receives
+    /// </summary>
+    private static (TeamManager Manager, Character Leader, Character Member, List<GamePacket> Packets) MakeParty()
+    {
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(new ChatChannel { ChatType = ChatType.Party });
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, Mock.Of<ITeamIdManager>().Object);
+        var packets = new List<GamePacket>();
+        var (leader, member) = (NewMember(1), NewMember(2));
+        leader.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = packets.Add });
+        SetOnline(leader, true);
+        SetOnline(member, true);
+        manager.CreateSoloTeam(leader, true);
+        manager.GetActiveTeamByUnit(1).AddMember(member);
+        return (manager, leader, member, packets);
+    }
+
+    private sealed class MemberWithStats() : Character(new UnitCustomModelParams())
+    {
+        public override int MaxHp => 2082;
+        public override int MaxMp => 1812;
+    }
+
+    /// <summary>
+    /// The property itself tells friends and the running team manager about the change
+    /// </summary>
+    private static void SetOnline(Character character, bool online) => SingletonScope.SetField(character, "_isOnline", online);
 }

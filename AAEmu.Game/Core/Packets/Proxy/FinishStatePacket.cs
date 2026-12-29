@@ -70,6 +70,8 @@ public class FinishStatePacket() : GamePacket(PPOffsets.FinishStatePacket, 2)
             case 7:
                 // Grade 2 is Patron in premium_grades and premium_benefits, grade 1 is an account without it
                 Connection.SendPacket(new SCUpdatePremiumPointPacket(1, 2, 2));
+                // The Patron button exists only now and is drawn again when this packet arrives
+                Connection.SendPacket(new SCAccountInfoPacket((int)Connection.Payment.Method, Connection.Payment.Location, Connection.Payment.StartTime, Connection.Payment.EndTime));
                 break;
             default:
                 Logger.Info("Unknown state: {0}", state);

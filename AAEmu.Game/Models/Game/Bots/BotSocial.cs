@@ -835,7 +835,7 @@ public class BotSocial(Bot bot)
     public bool CanAnswerGroupCall(Character character, Character caller)
     {
         return _leader == null && _caller == null && bot.Brain.Grind && !bot.Brain.Outing.IsBusy && !character.IsDead && !character.IsInDuel
-               && !bot.Brain.PackRunner.IsBusy && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null
+               && !bot.Brain.PackRunner.IsBusy && !bot.Brain.Land.IsCarrying && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null
                && FindLevelMismatch(character, caller) == null;
     }
 

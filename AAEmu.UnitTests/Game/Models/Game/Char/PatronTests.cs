@@ -1,5 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 
+using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Connections;
@@ -8,6 +9,7 @@ using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Containers;
 using AAEmu.Game.Models.Game.Items.Templates;
@@ -158,6 +160,32 @@ public class PatronTests
         player.DoRepair([sword]);
 
         await Assert.That(sword.Durability).IsEqualTo(durability);
+    }
+
+    [Test]
+    [Arguments(false, 1, (byte)2)]
+    [Arguments(true, 0, (byte)1)]
+    public async Task CharacterData_TellsTheClientThePatronPoints(bool bot, int points, byte grade)
+    {
+        var character = MakeCharacter(bot ? s_botAccount : 7);
+        character.Name = "Tester";
+        character.FactionName = string.Empty;
+        character.Faction = new SystemFaction();
+        character.ModelParams = new UnitCustomModelParams();
+        character.Inventory = (Inventory)RuntimeHelpers.GetUninitializedObject(typeof(Inventory));
+        typeof(Inventory).GetProperty(nameof(Inventory.Equipment))!.SetValue(character.Inventory, character.Equipment);
+        character.Gift = 0x1234567;
+
+        var stream = new PacketStream();
+        character.Write(stream);
+
+        // The two points stand right before the gift, which is followed by the date, the name change flag and the ability resource
+        const int AfterThePoints = sizeof(int) + sizeof(long) + sizeof(byte) + sizeof(int);
+        var tail = new PacketStream(stream.GetBytes()[^(AfterThePoints + 2 * sizeof(int))..]);
+        await Assert.That(tail.ReadInt32()).IsEqualTo(points);
+        await Assert.That(tail.ReadInt32()).IsEqualTo(points);
+        await Assert.That(tail.ReadInt32()).IsEqualTo(character.Gift);
+        await Assert.That(character.PremiumGrade).IsEqualTo(grade);
     }
 
     private static CharacterMock MakeCharacter(ulong accountId)

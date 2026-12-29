@@ -515,7 +515,7 @@ public class BotPackRunner(Bot bot)
                 return;
 
             if (Config.PackDeleteDropped)
-                RemoveDroppedPack(character);
+                RemoveDroppedPack(character, _packItemId);
 
             End(character, now, BotPackRunOutcome.Lost);
         }
@@ -561,6 +561,10 @@ public class BotPackRunner(Bot bot)
             return false;
 
         var carried = TradePackOf(character);
+        // The bot carries this one to its own house
+        if (carried != null && bot.Brain.Land.Needs(carried.TemplateId))
+            return false;
+
         List<(TraderSpot Spot, BotVoyage Voyage)> voyages = [];
         if (carried == null)
         {
@@ -1357,7 +1361,7 @@ public class BotPackRunner(Bot bot)
         _nextCheck = now + TimeSpan.FromMinutes(Math.Max(1, Config.PackRunCooldownMinutes));
     }
 
-    private static void DestroyPack(Character character, Item pack)
+    internal static void DestroyPack(Character character, Item pack)
     {
         // The call the server makes when a pack is sold, without the sale
         character.Inventory.Equipment.ConsumeItem(ItemTaskType.Destroy, pack.TemplateId, 1, pack);
@@ -1366,7 +1370,7 @@ public class BotPackRunner(Bot bot)
     /// <summary>
     /// Puts the glider the pack pushed into the bag back on, the way the server does when a pack is put down
     /// </summary>
-    private static void RestoreGlider(Character character)
+    internal static void RestoreGlider(Character character)
     {
         var inventory = character?.Inventory;
         if (inventory == null || inventory.PreviousBackPackItemId == 0)
@@ -1385,9 +1389,8 @@ public class BotPackRunner(Bot bot)
     /// Takes the pack the bot dropped when it died out of the world. Left alone it would lie there for good:
     /// the server saves it, and nobody comes back for it.
     /// </summary>
-    private void RemoveDroppedPack(Character character)
+    internal static void RemoveDroppedPack(Character character, ulong packItemId)
     {
-        var packItemId = _packItemId;
         if (packItemId == 0)
             return;
 

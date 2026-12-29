@@ -57,6 +57,13 @@ public class RestoreManaEffect : EffectTemplate
 
         if (UseLevelValue && caster is Unit unit)
         {
+            // The amounts in the texts of food and potions have no bonus for the rank of the skill
+            if (source?.Skill?.ItemLevel is { } itemLevel)
+            {
+                var amount = (int)(unit.GetLevelDps(itemLevel) * LevelMd + 0.5f);
+                return Random.Shared.Next(min + amount, Math.Max(min, max) + amount);
+            }
+
             var levelMd = (levelBonus + 1) * LevelMd;
             min += (int)(unit.LevelDps * levelMd + 0.5f);
             max += (int)((((skillLevel - 1) * 0.020408163f * (LevelVaEnd - LevelVaStart) + LevelVaStart) * 0.0099999998f + 1f) *

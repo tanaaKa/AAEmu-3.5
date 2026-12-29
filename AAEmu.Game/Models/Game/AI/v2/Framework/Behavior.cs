@@ -6,6 +6,7 @@ using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.SkillControllers;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Utils;
@@ -137,6 +138,12 @@ public abstract class Behavior
         }
 
         if (skill == null)
+        {
+            return SkillResult.Failure;
+        }
+
+        // Plants and guards that never move ask nothing else before they attack
+        if (Ai.Owner.ActiveSkillController is FloatingSkillController { IsHeldInAir: true })
         {
             return SkillResult.Failure;
         }

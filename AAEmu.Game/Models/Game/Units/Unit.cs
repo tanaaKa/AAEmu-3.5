@@ -167,6 +167,8 @@ public class Unit : BaseUnit, IUnit
     [UnitAttribute(UnitAttribute.CastingTimeMul)]
     public virtual float CastTimeMul { get; set; } = 1f;
     public virtual float LevelDps { get; set; }
+    /// <summary>The value of <see cref="LevelDps"/> this unit would have at another level</summary>
+    internal virtual float GetLevelDps(int level) => LevelDps;
     [UnitAttribute(UnitAttribute.MainhandDps)]
     public virtual int Dps { get; set; }
     [UnitAttribute(UnitAttribute.MeleeDpsInc)]
