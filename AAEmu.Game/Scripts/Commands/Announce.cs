@@ -9,11 +9,11 @@
  * [Information]
  * Check SCNoticeMessagePacket for information on how the packet
  * is constructed. It sends as follows
- * 1 byte for the message type (default seems to be 3, but we don't know what the values mean)
- * 2 chars for a hex-string for alpha of the text color
+ * 1 byte for the message type (the 3.5 client shows 2 and 3 the same way and ignores 1)
+ * 8 chars for a hex-string ARGB value of the text color
  * 1 int for the time before it fades (in ms)
- * 6 chars for a hex-string RGB value of the text color
- * remainder is the message itself
+ * the message itself
+ * the name of the sender, which can be empty
  *
  */
 
@@ -44,10 +44,10 @@ public class Announce : ICommand
     public string GetCommandHelpText()
     {
         return "Broadcasts a server-wide message in a given style.\r\n" +
-               "<NoticeType> is a value from 1-3 (default 3), " +
+               "<NoticeType> is 2 or 3, which look the same (default 3), " +
                "<Color> is a RGB or ARGB value in Hex, " +
                "<VisibleTime> is in milliseconds\r\n" +
-               "If the first arguments isn't a valid NoticeType, all arguments are treated as the message using default color and time settings for type 3.\r\n" +
+               "If the message doesn't start with a NoticeType, a color and a time, all arguments are treated as the message using default color and time settings for type 3.\r\n" +
                "examples:\r\n" +
                CommandManager.CommandPrefix +
                $"{CommandNames[0]} 3 FF00FF00 5000 Text here use as many spaces as you wish\r\n" +
@@ -96,6 +96,20 @@ public class Announce : ICommand
         }
     }
 
+    /// <summary>
+    /// Splits the arguments. A text that only happens to start with a number, like "2 hours left", is kept whole.
+    /// </summary>
+    internal static (byte Type, Color Color, int VisibleTime, string Message) ReadArguments(string[] args)
+    {
+        if (args.Length > 3 && byte.TryParse(args[0], out var type) && type is >= 1 and <= 3 && int.TryParse(args[2], out var visibleTime))
+        {
+            // The client shows nothing for type 1
+            return (Math.Max(type, (byte)2), NameOrHexColor(args[1]), visibleTime, string.Join(' ', args[3..]));
+        }
+
+        return (3, Color.Lime, 0, string.Join(' ', args));
+    }
+
     public void Execute(Character character, string[] args, IMessageOutput messageOutput)
     {
         //if no arguments send help information
@@ -107,38 +121,7 @@ public class Announce : ICommand
 
         try
         {
-            // initialize variables
-            byte messageType = 0;
-            var messageColor = Color.Lime;
-            var messageVisibleTime = 0;
-            var firstArg = 3;
-            var message = "";
-
-            if (byte.TryParse(args[0], out var typeVal))
-            {
-                messageType = typeVal;
-            }
-
-            if (messageType < 1 || messageType > 3)
-            {
-                // Invalid type, assume the user only provided text, and handle everything automatically
-                firstArg = 0;
-                messageType = 3;
-            }
-            else
-            {
-                messageColor = NameOrHexColor(args[1]);
-                if (int.TryParse(args[2], out var visTimeVal))
-                {
-                    messageVisibleTime = visTimeVal;
-                }
-            }
-
-            var x = firstArg;
-            for (; x < args.Length; x++)
-            {
-                message += args[x] + " ";
-            }
+            var (messageType, messageColor, messageVisibleTime, message) = ReadArguments(args);
 
             //broadcast to all online clients in server
             WorldManager.Instance.BroadcastPacketToServer(new SCNoticeMessagePacket(messageType, messageColor,
