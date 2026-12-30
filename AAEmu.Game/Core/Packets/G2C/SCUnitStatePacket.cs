@@ -103,9 +103,8 @@ public class SCUnitStatePacket : GamePacket
                 break;
             case BaseUnitType.Housing:
                 var house = (House)_unit;
-                var buildStep = house.CurrentStep == -1
-                    ? 0
-                    : -house.Template.BuildSteps.Count + house.CurrentStep;
+                // The client counts the building packs that are missing as a negative number
+                var buildStep = house.CurrentStep == -1 ? 0 : house.CurrentAction - house.AllAction;
 
                 stream.Write(house.TlId); // tl
                 stream.Write(house.TemplateId); // templateId

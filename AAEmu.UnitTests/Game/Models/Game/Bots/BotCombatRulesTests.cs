@@ -200,4 +200,14 @@ public class BotCombatRulesTests
         await Assert.That(BotConsumables.KindOf(false, false, false, true)).IsEqualTo(BotConsumableKind.Drink);
         await Assert.That(BotConsumables.KindOf(false, false, false, false)).IsEqualTo(BotConsumableKind.None);
     }
+
+    [Test]
+    public async Task PickStrength_DishesOfSeveralLevels_TakesTheBestThatFits()
+    {
+        await Assert.That(BotConsumables.PickStrength([10, 40, 20, 50], 45)).IsEqualTo(1);
+        await Assert.That(BotConsumables.PickStrength([30, 20, 50], 5)).IsEqualTo(1);
+        await Assert.That(BotConsumables.PickStrength([50, 10], 12)).IsEqualTo(1);
+        await Assert.That(BotConsumables.PickStrength([], 12)).IsEqualTo(-1);
+        await Assert.That(BotConsumables.StrengthOf(50, 0)).IsEqualTo(50);
+    }
 }

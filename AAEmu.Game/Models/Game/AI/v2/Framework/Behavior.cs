@@ -200,7 +200,7 @@ public abstract class Behavior
         var result = skill.Use(Ai.Owner, skillCaster, skillCastTarget, skillObject, false, out _);
         // fix the eastward turn when using SelfSkill
         if (skill.Template.TargetType != SkillTargetType.Self && result == SkillResult.Success)
-            Ai.Owner.LookTowards(target.Transform.World.Position);
+            Ai.Owner.FaceTowards(target.Transform.World.Position);
         return result;
     }
 
@@ -383,13 +383,19 @@ public abstract class Behavior
         }
 
         var attackerIsNpc = abuser is Npc;
+        var staysInGroup = AppConfiguration.Instance.World.NpcHelpStaysInGroup;
+        var fightPlace = Ai.FightPlace ??= Ai.Owner.Transform.World.Position;
         foreach (var npc in npcs
                      .Where(npc => !npc.IsInBattle &&
                                    NpcHelpRules.CanAnswer(npc.Template, attackerIsNpc,
                                        npc.GetRelationStateTo(abuser) == RelationState.Friendly))
                      .Where(npc => npc.GetDistanceTo(Ai.Owner) <= npc.Template.AggroLinkHelpDist && NpcSightRules.IsInHeight(npc, Ai.Owner, npc.Template.AggroLinkHelpDist)))
         {
-            if (NpcGroupAggroRules.SameSpawnedPack(Ai.Owner, npc))
+            var sameGroup = NpcGroupAggroRules.SameSpawnedPack(Ai.Owner, npc);
+            if (staysInGroup && !NpcHelpRules.Reaches(npc.Transform.World.Position, fightPlace, npc.Template.AggroLinkHelpDist + npc.ModelSize + Ai.Owner.ModelSize, Ai.CameToHelp, sameGroup))
+                continue;
+
+            if (sameGroup)
             {
                 // npc_groups.aggro_rule_id 1/2: members of the same spawned group answer the call.
                 needHelp = true;
@@ -427,11 +433,7 @@ public abstract class Behavior
             }
 
             // It may despawn at this very moment
-            if (npc.Ai is not { Owner: { } helper } ai)
-                continue;
-
-            helper.AddUnitAggro(AggroKind.Damage, abuser, 1);
-            ai.OnAggroTargetChanged();
+            npc.Ai?.AnswerHelpCall(abuser);
         }
     }
 

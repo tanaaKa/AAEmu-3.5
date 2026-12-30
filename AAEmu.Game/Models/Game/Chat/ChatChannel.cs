@@ -68,6 +68,18 @@ public class ChatChannel
     }
 
     /// <summary>
+    /// Adds a character to a channel and tells the client about it even if the character is already in it.
+    /// The zone channel is joined during character selection, before the client can take chat packets.
+    /// A client that was never told refuses to send shout, trade and party search messages.
+    /// </summary>
+    /// <param name="character"></param>
+    public void JoinAndAnnounce(Character character)
+    {
+        if (!JoinChannel(character))
+            character?.SendPacket(new SCJoinedChatChannelPacket(ChatType, SubType, Faction));
+    }
+
+    /// <summary>
     /// Removes a character from the channel
     /// </summary>
     /// <param name="character"></param>

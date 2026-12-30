@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace AAEmu.Game.Models.Game.AI;
 
 /// <summary>Домой после боя — порт <c>CombatRules.HomeRadiusMetres</c> / <c>ReturnStopsShort</c> (ArcheageZones).</summary>
@@ -5,6 +7,24 @@ public static class ReturnMovementRules
 {
     /// <summary><c>return_state.lua</c> <c>move_timeoutCount = 20</c>; Zones <see cref="CombatRules.ReturnTimeoutMs"/>.</summary>
     public const long ReturnTimeoutMs = 20_000;
+
+    /// <summary>A monster on its way home that has not come forward for this long is put there</summary>
+    public const long HeldUpMs = 3_000;
+
+    /// <summary>What counts as coming forward, in meters</summary>
+    public const float HeldUpMetres = 1.5f;
+
+    /// <summary>
+    /// Whether the next corner of a route is on another level, where walking on brings nobody to it
+    /// </summary>
+    public static bool IsOnOtherLevel(Vector3 here, Vector3 corner)
+    {
+        var flat = Vector2.Distance(new Vector2(here.X, here.Y), new Vector2(corner.X, corner.Y));
+        return MathF.Abs(corner.Z - here.Z) > OtherLevelMetres + 2f * flat;
+    }
+
+    /// <summary>How far the height of a corner can be off</summary>
+    private const float OtherLevelMetres = 5f;
 
     /// <summary><c>return_state.lua</c> approach: бой заканчивается в ~2 m от spawn.</summary>
     public const float HomeRadiusMetres = 2f;

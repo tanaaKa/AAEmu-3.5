@@ -1,8 +1,10 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Auction;
 using AAEmu.Game.Models.Game.Items.Templates;
+using AAEmu.Game.Models.Game.Skills.Effects;
 
 using NLog;
 
@@ -33,10 +35,17 @@ public static class BotMarketRules
     private const int LastGear = 14;
     private const int Potion = 15;
     private const int Drink = 17;
+    private const int Tool = 18;
     private const int Alchemy = 22;
     private const int Archeum = 23;
     private const int RawMaterial = 24;
     private const int WorkedMaterial = 25;
+    private const int AnimalPen = 26;
+    private const int Seed = 27;
+    private const int Furniture = 28;
+    private const int SheetMusic = 29;
+    private const int FirstGem = 40;
+    private const int LastGem = 49;
 
     /// <summary>A lot of materials is worth no more than this many copper, so that others can afford it</summary>
     public const long MaxLotWorth = 30_000;
@@ -45,9 +54,10 @@ public static class BotMarketRules
     public const long MinLotWorth = 100;
 
     /// <summary>The most one piece may be worth for bots to make it for sale</summary>
-    private const long MaxGearWorth = 200_000;
+    private const long MaxGearWorth = 350_000;
     private const long MaxSupplyWorth = 6_000;
     private const long MaxMaterialWorth = 12_000;
+    private const long MaxCraftWorth = 100_000;
 
     /// <summary>Gear is worth at least this many copper for each level it asks for</summary>
     private const int GearWorthPerLevel = 25;
@@ -76,14 +86,38 @@ public static class BotMarketRules
     /// <summary>Potions, food, drinks, grimoires and archeum</summary>
     private static bool IsSupply(int kind) => kind is >= Potion and <= Drink or Alchemy or Archeum;
 
+    /// <summary>What other crafters make, which is tools, animal pens, seed bundles, furniture, sheet music and gems for gear</summary>
+    private static bool IsCraft(int kind) => kind is Tool or AnimalPen or Seed or Furniture or SheetMusic or >= FirstGem and <= LastGem;
+
     /// <summary>Whether bots gather or make goods of a kind to sell them</summary>
-    public static bool IsStocked(int kind) => IsGear(kind) || IsSupply(kind) || s_craftMaterials.Contains(kind - Materials);
+    public static bool IsStocked(int kind) => IsGear(kind) || IsSupply(kind) || IsCraft(kind) || s_craftMaterials.Contains(kind - Materials);
 
     /// <summary>The most one piece of a kind may be worth for bots to make it for sale</summary>
-    public static long MaxStockWorth(int kind) => IsGear(kind) ? MaxGearWorth : IsSupply(kind) ? MaxSupplyWorth : MaxMaterialWorth;
+    public static long MaxStockWorth(int kind) => IsGear(kind) ? MaxGearWorth : IsSupply(kind) ? MaxSupplyWorth : IsCraft(kind) ? MaxCraftWorth : MaxMaterialWorth;
 
-    /// <summary>How many lots of a kind bots try to have on offer</summary>
-    public static int TargetLots(int kind, int lotsPerKind) => Math.Max(0, lotsPerKind) * (IsGear(kind) ? 2 : 1);
+    /// <summary>How many lots of a kind bots try to have on offer. Kinds with many different things in them get more room.</summary>
+    public static int TargetLots(int kind, int lotsPerKind)
+    {
+        var share = kind switch
+        {
+            Furniture => 4,
+            >= Potion and <= Drink or Tool or Seed => 2,
+            _ => IsGear(kind) ? 3 : 1
+        };
+        return Math.Max(0, lotsPerKind) * share;
+    }
+
+    /// <summary>
+    /// The goods of one kind that are needed most. The level with the fewest lots comes first, then what nobody offers yet.
+    /// </summary>
+    /// <param name="goods">At least one, all of the same kind</param>
+    /// <param name="lotsOfItem">How many lots of an item are on offer</param>
+    public static BotGood PickGood(IEnumerable<BotGood> goods, Func<uint, int> lotsOfItem, Random random)
+    {
+        return goods.GroupBy(good => good.Level).Select(level => level.ToList())
+            .OrderBy(level => level.Sum(good => lotsOfItem(good.ItemId))).ThenBy(_ => random.Next()).First()
+            .OrderBy(good => lotsOfItem(good.ItemId)).ThenBy(_ => random.Next()).First();
+    }
 
     /// <summary>
     /// What one piece of an item is worth
@@ -345,7 +379,7 @@ public static class BotMarket
                     recipes.Add(new BotRecipe(product.ItemId, product.Amount, craft.MoneyCost, materials));
             }
 
-            return Learn(templates, recipes, DoodadManager.Instance.GetLootItemIds(), SoldByMerchants(),
+            return Learn(templates, WithSealedGear(templates, recipes), DoodadManager.Instance.GetLootItemIds(), SoldByMerchants(),
                 id => LocalizationManager.Instance.Get("items", "name", id));
         }
         catch (Exception e)
@@ -353,6 +387,28 @@ public static class BotMarket
             Logger.Error(e, "Bots do not know what goods are worth");
             return new Knowledge([], [], []);
         }
+    }
+
+    /// <summary>
+    /// Crafters of 3.5 make most gear sealed, and opening it gives one of a few pieces. Those are worth what the sealed one costs,
+    /// so opening takes the place of any other recipe for them.
+    /// </summary>
+    private static List<BotRecipe> WithSealedGear(Dictionary<uint, ItemTemplate> templates, List<BotRecipe> recipes)
+    {
+        var opened = new List<BotRecipe>();
+        foreach (var id in recipes.Select(recipe => recipe.Product).Distinct())
+        {
+            if (!templates.TryGetValue(id, out var box) || box.UseSkillId == 0)
+                continue;
+
+            var contents = (SkillManager.Instance.GetSkillTemplate(box.UseSkillId)?.Effects ?? []).Select(effect => effect.Template).OfType<GainLootPackItemEffect>()
+                .SelectMany(effect => LootGameData.Instance.GetPack(effect.LootPackId)?.Loots ?? []).Select(loot => loot.ItemId).Distinct().ToList();
+            if (contents.Count > 0 && contents.All(item => templates.TryGetValue(item, out var template) && BotMarketRules.IsGear(KindOf(template))))
+                opened.AddRange(contents.Select(item => new BotRecipe(item, 1, 0, [(id, 1)])));
+        }
+
+        var unsealed = opened.Select(recipe => recipe.Product).ToHashSet();
+        return [.. recipes.Where(recipe => !unsealed.Contains(recipe.Product)), .. opened];
     }
 
     private static Knowledge Learn(Dictionary<uint, ItemTemplate> templates, List<BotRecipe> recipes, HashSet<uint> gathered, HashSet<uint> atMerchants,
@@ -387,6 +443,20 @@ public static class BotMarket
         }
 
         costs = BotMarketRules.MakingCosts(known, usable, Fair);
+
+        // Some materials of ordinary gear come from nowhere bots know of. What a merchant pays tells their worth, but only gear is made from them.
+        foreach (var id in materials)
+        {
+            if (!costs.ContainsKey(id) && IsFree(id) && templates[id].Refund > 1 && !BotMarketRules.IsGear(KindOf(templates[id])))
+                known.TryAdd(id, Fair(id));
+        }
+
+        foreach (var (id, cost) in BotMarketRules.MakingCosts(known, usable, Fair))
+        {
+            if (BotMarketRules.IsGear(KindOf(templates[id])) && templates[id].BindType == ItemBindType.Normal)
+                costs.TryAdd(id, cost);
+        }
+
         var made = costs.Where(entry => products.Contains(entry.Key)).ToDictionary(entry => entry.Key, entry => (long)Math.Ceiling(entry.Value));
 
         var goods = new List<BotGood>();

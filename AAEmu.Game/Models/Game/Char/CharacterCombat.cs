@@ -507,7 +507,8 @@ public partial class Character
                 }
                 if (InParty)
                 {
-                    TeamManager.Instance.MemberRemoveFromTeam(this, this, RiskyAction.Kick);
+                    // Only a leader can kick, so a new pirate leaves
+                    TeamManager.Instance.MemberRemoveFromTeam(this, this, RiskyAction.Leave);
                 }
             }
         }

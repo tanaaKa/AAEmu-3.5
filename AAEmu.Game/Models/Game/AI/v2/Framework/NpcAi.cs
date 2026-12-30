@@ -53,6 +53,12 @@ public abstract class NpcAi
     public DateTime _nextGreetLook = DateTime.MinValue;
     public DateTime _nextHelpCall = DateTime.MinValue;
 
+    /// <summary>Whether another NPC called this one into its fight</summary>
+    internal bool CameToHelp { get; private set; }
+
+    /// <summary>Where this NPC stood when it first called for help in its fight</summary>
+    internal Vector3? FightPlace { get; set; }
+
     // The last answer of NpcSightRules.SeesEnemy
     internal uint _sightTarget;
     internal DateTime _sightUntil = DateTime.MinValue;
@@ -183,8 +189,32 @@ public abstract class NpcAi
         Logger.Trace($"Npc {Owner.TemplateId}:{Owner.ObjId} leaving behavior {_currentBehavior?.GetType().Name ?? "none"}, Entering behavior {behavior?.GetType().Name ?? "none"}");
         _currentBehavior?.Exit();
         _currentBehavior = behavior;
+        if (behavior is ReturnStateBehavior)
+            ForgetFight();
         StopCastingOnMovementBehavior(behavior);
         _currentBehavior?.Enter();
+    }
+
+    private void ForgetFight()
+    {
+        FightPlace = null;
+        CameToHelp = false;
+    }
+
+    /// <summary>
+    /// Joins the fight of another NPC
+    /// </summary>
+    internal void AnswerHelpCall(Unit abuser)
+    {
+        if (Owner is not { } owner)
+            return;
+
+        // One that was attacked itself calls for its own neighbors
+        var wasAttacked = !owner.AggroTable.IsEmpty;
+        owner.AddUnitAggro(AggroKind.Damage, abuser, 1);
+        if (!wasAttacked)
+            CameToHelp = !owner.AggroTable.IsEmpty;
+        OnAggroTargetChanged();
     }
 
     /// <summary>
@@ -241,14 +271,21 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
                 return;
 
             Awake++;
+            var walker = Owner;
             try
             {
+                walker.PassSeconds = (float)Math.Min(delta.TotalSeconds, 1.0);
                 _currentBehavior?.Tick(delta);
+                walker.StopWhenHeld();
             }
             catch (NullReferenceException) when (!HasOwner)
             {
                 // The owner left the world in the middle of this tick
                 return;
+            }
+            finally
+            {
+                walker.PassSeconds = 0f;
             }
 
             // The owner can leave the world at any time during this tick and is taken away from its AI then
@@ -257,6 +294,7 @@ $"Trying to set Npc {Owner.TemplateId}:{Owner.ObjId} current behavior, but it is
             // If aggro table is populated, check if current aggro targets need to be cleared
             if (owner?.AggroTable.IsEmpty ?? false)
             {
+                ForgetFight();
                 if (owner.IsDead || GetCurrentBehavior() is DeadBehavior)
                     return;
 

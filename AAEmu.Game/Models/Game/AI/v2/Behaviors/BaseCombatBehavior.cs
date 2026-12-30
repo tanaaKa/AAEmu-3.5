@@ -176,9 +176,10 @@ public abstract class BaseCombatBehavior : Behavior
 
         void StopChaseAndFace()
         {
-            Ai.Owner.StopMovement();
+            if (!AppConfiguration.Instance.World.NpcMovePacketFixes)
+                Ai.Owner.StopMovement();
             Ai.CombatApproachMoving = false;
-            Ai.Owner.LookTowards(target.Transform.World.Position);
+            Ai.Owner.FaceTowards(target.Transform.World.Position);
         }
 
         void PlanChaseIfNeeded()

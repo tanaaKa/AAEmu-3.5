@@ -673,6 +673,7 @@ public class BotSocial(Bot bot)
         var command = BotChatCommand.None;
         var isPicked = type == ChatType.Whisper;
         var isAnswering = true;
+        var number = 0;
         if (speaker != null && BotPartyCallRules.MayOrder(speaker.Id == _leader.Id, BotManager.IsBot(speaker)))
         {
             if (isPicked)
@@ -716,6 +717,7 @@ public class BotSocial(Bot bot)
                 }
 
                 isPicked = call.IsAddressed;
+                number = call.NumberOf(character.Name);
             }
         }
 
@@ -733,8 +735,15 @@ public class BotSocial(Bot bot)
                 Say(speaker, text);
         }
 
+        // Orders to go somewhere or to fight end the music
+        if (command is BotChatCommand.Follow or BotChatCommand.Stay or BotChatCommand.Attack or BotChatCommand.Grind or BotChatCommand.Leave)
+            bot.Brain.EndMusic();
+
         switch (command)
         {
+            case BotChatCommand.Play:
+                Answer(bot.Brain.PlayMusic(speaker, argument, number));
+                break;
             case BotChatCommand.Follow:
                 _assist = true;
                 bot.Brain.Grind = false;

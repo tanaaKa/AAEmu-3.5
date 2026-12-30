@@ -347,7 +347,7 @@ public class BotCmd : ICommand
         ("roles", "Roles", () => BotBuilds.Diagnostics),
         ("deaths", "Deaths", () => BotDeaths.Diagnostics),
         ("flee", "Flee", () => BotFlee.Diagnostics),
-        ("consumables", "Consumables", () => $"{BotConsumables.Diagnostics}. {BotProvisions.Diagnostics}"),
+        ("consumables", "Consumables", () => $"{BotConsumables.Diagnostics}. {BotProvisions.Diagnostics}. {BotMusician.Diagnostics}"),
         ("mounts", "Mounts", () => BotRider.Diagnostics),
         ("pets", "Pets", () => BotPet.Diagnostics),
         ("gliders", "Gliders", () => BotGlider.Diagnostics),

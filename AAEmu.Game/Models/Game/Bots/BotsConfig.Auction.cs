@@ -18,7 +18,8 @@
         public int AuctionMaxLotsPerItem { get; set; } = 3;
 
         /// <summary>
-        /// Bots fill up every kind of goods to this many lots, such as ore, lumber or potions. Gear gets twice as many.
+        /// Bots fill up every kind of goods to this many lots, such as ore or lumber.
+        /// Gear gets three times as many, food and potions twice as many and furniture four times as many.
         /// </summary>
         public int AuctionLotsPerKind { get; set; } = 4;
 

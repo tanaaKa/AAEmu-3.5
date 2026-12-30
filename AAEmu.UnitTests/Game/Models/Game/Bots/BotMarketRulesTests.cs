@@ -9,6 +9,7 @@ namespace AAEmu.UnitTests.Game.Models.Game.Bots;
 public class BotMarketRulesTests
 {
     private const int Weapon = 1;
+    private const int Furniture = 28;
     private const int Ore = BotMarketRules.Materials + 36;
 
     [Test]
@@ -29,14 +30,19 @@ public class BotMarketRulesTests
         await Assert.That(BotMarketRules.IsStocked(Weapon)).IsTrue();
         await Assert.That(BotMarketRules.IsStocked(Ore)).IsTrue();
         await Assert.That(BotMarketRules.IsStocked(23)).IsTrue();
+        await Assert.That(BotMarketRules.IsStocked(Furniture)).IsTrue();
+        await Assert.That(BotMarketRules.IsStocked(45)).IsTrue();
+        await Assert.That(BotMarketRules.IsStocked(30)).IsFalse();
         await Assert.That(BotMarketRules.IsStocked(0)).IsFalse();
         await Assert.That(BotMarketRules.IsStocked(BotMarketRules.Others + 5)).IsFalse();
     }
 
     [Test]
-    public async Task TargetLots_Gear_GetsTwiceTheRoom()
+    public async Task TargetLots_KindsWithManyThings_GetMoreRoom()
     {
-        await Assert.That(BotMarketRules.TargetLots(Weapon, 4)).IsEqualTo(8);
+        await Assert.That(BotMarketRules.TargetLots(Weapon, 4)).IsEqualTo(12);
+        await Assert.That(BotMarketRules.TargetLots(16, 4)).IsEqualTo(8);
+        await Assert.That(BotMarketRules.TargetLots(Furniture, 4)).IsEqualTo(16);
         await Assert.That(BotMarketRules.TargetLots(Ore, 4)).IsEqualTo(4);
         await Assert.That(BotMarketRules.TargetLots(Ore, -1)).IsEqualTo(0);
     }
@@ -112,6 +118,15 @@ public class BotMarketRulesTests
         }
 
         await Assert.That(BotMarketRules.PickMostNeeded([], LotsOf, 4, new Random(1))).IsEqualTo(-1);
+    }
+
+    [Test]
+    public async Task PickGood_SeveralLevels_TakesTheLevelWithTheFewestLots()
+    {
+        BotGood[] goods = [new(1, Weapon, 100, 30, 1), new(2, Weapon, 100, 30, 1), new(3, Weapon, 100, 44, 1), new(4, Weapon, 100, 44, 1)];
+        int LotsOf(uint id) => id switch { 1 => 3, 3 => 1, _ => 0 };
+        for (var seed = 0; seed < 20; seed++)
+            await Assert.That(BotMarketRules.PickGood(goods, LotsOf, new Random(seed)).ItemId).IsEqualTo(4u);
     }
 
     [Test]

@@ -186,6 +186,26 @@ public class WorldConfig
     public bool NpcLineOfSight { get; set; } = true;
 
     /// <summary>
+    /// A monster on its way home goes all the way before it fights again, does not stop short of a corner of its route,
+    /// and is put home when nothing moves it for a moment. With false it can stand untouchable for 20 seconds and
+    /// start its way home again whenever it sees a player.
+    /// </summary>
+    public bool NpcReturnFixes { get; set; } = true;
+
+    /// <summary>
+    /// Clients are told the real speed of an NPC, that one that stands does so on solid ground, and nothing while it
+    /// keeps standing the same way. A monster that fights always counts as fighting. With false they are told the same speed for all, and stops and turns ten times a second.
+    /// </summary>
+    public bool NpcMovePacketFixes { get; set; } = true;
+
+    /// <summary>
+    /// A monster that is attacked calls those around the place where its fight began, and those it called do not
+    /// call others. The emulator let every one of them call again from wherever it stood, which brought a whole
+    /// room into the fight. With false they do that again.
+    /// </summary>
+    public bool NpcHelpStaysInGroup { get; set; } = true;
+
+    /// <summary>
     /// An NPC that is not fighting and that no player can see runs on one pass in this many, and makes up the
     /// time it missed on that pass. Only bots are near such an NPC. An NPC near a player or in a fight runs on
     /// every pass. With 1 every NPC runs on every pass as the emulator had it.

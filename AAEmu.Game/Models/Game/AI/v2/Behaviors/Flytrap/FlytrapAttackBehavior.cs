@@ -173,7 +173,7 @@ public class FlytrapAttackBehavior : Behavior
 
         foreach (var abuser in abusers)
         {
-            Ai.Owner.LookTowards(abuser.Transform.World.Position);
+            Ai.Owner.FaceTowards(abuser.Transform.World.Position);
             if (Ai.AlreadyTargeted)
                 return true;
 

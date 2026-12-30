@@ -1,6 +1,5 @@
 ﻿using AAEmu.Commons.Network;
 using AAEmu.Game.Models.Game.Char;
-using AAEmu.Game.Utils;
 
 namespace AAEmu.Game.Models.Game.Team;
 
@@ -25,26 +24,27 @@ public class TeamMember(Character character = null) : PacketMarshaler
     }
 
     /// <summary>
-    /// Writes the 50 bytes about a member that SCTeamRemoteMembersExPacket and
-    /// SCTeamMemberDisconnectedPacket share. The object id is not part of it,
+    /// Writes what SCTeamRemoteMembersExPacket and SCTeamMemberDisconnectedPacket tell about a member.
+    /// The order and the sizes are those of the reader in the 3.5 client. The object id is not part of it,
     /// SCRefreshTeamMemberPacket tells the client that.
     /// </summary>
     public PacketStream WritePerson(PacketStream stream)
     {
-        stream.Write(Character.Id);                                         // uint   (4)
-        stream.Write(Character.Transform.ZoneId);                           // uint   (4) - zi, zone id
-        stream.Write(Character.Transform.InstanceId);                       // uint   (4) - zi, instance id
-        stream.Write(Character.Level);                                      // byte   (1)
-        stream.Write(Character.Hp);                                         // int    (4)
-        stream.Write(Character.MaxHp);                                      // int    (4)
-        stream.Write(Character.Mp);                                         // int    (4)
-        stream.Write(Character.MaxMp);                                      // int    (4)
-        stream.WritePosition(Character.Transform.World.Position);           // bytes  (9)
-        stream.Write((double)Character.Transform.World.Rotation.Z.RadToDeg()); // double (8) - angZ
-        stream.Write((byte)Character.Ability1);                             // byte   (1)
-        stream.Write((byte)Character.Ability2);                             // byte   (1)
-        stream.Write((byte)Character.Ability3);                             // byte   (1)
-        stream.Write(!Character.IsOnline);                                  // bool   (1) - isOffline
-        return stream;                                                      // total: 50 bytes
+        stream.Write(Character.Id);                               // type
+        stream.Write(Character.Transform.ZoneId);                 // zi, first half
+        stream.Write(Character.Transform.InstanceId);             // zi, second half
+        stream.Write(Character.Level);                            // level
+        stream.Write(Character.HeirLevel);                        // heirLevel
+        stream.WritePisc(Character.Hp, Character.MaxHp, Character.Mp, Character.MaxMp);
+        stream.WritePosition(Character.Transform.World.Position); // 9 bytes
+        stream.Write((byte)Character.Ability1);                   // ability
+        stream.Write((byte)Character.Ability2);
+        stream.Write((byte)Character.Ability3);
+        stream.Write((byte)Character.HighAbility1);               // highAbility
+        stream.Write((byte)Character.HighAbility2);
+        stream.Write((byte)Character.HighAbility3);
+        stream.Write(!Character.IsOnline);                        // isOffline
+        stream.Write((byte)DiceBidRule);                          // diceBidRule
+        return stream;
     }
 }

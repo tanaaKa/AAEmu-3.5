@@ -160,6 +160,16 @@ public sealed class House : Unit
     public DateTime PlaceDate { get => _placeDate; set { _placeDate = value; _isDirty = true; } }
     public DateTime ProtectionEndDate { get => _protectionEndDate; set { _protectionEndDate = value; _isDirty = true; } }
     public DateTime TaxDueDate { get => _protectionEndDate.AddDays(-7); }
+
+    /// <summary>
+    /// How long a building that is not finished keeps its place after it was placed and after each building pack
+    /// </summary>
+    internal const int DaysForBuilding = 14;
+
+    /// <summary>
+    /// Whether the next tax can be paid, a building that is not finished yet owes nothing
+    /// </summary>
+    public bool IsTaxDue => CurrentStep == -1 && TaxDueDate <= DateTime.UtcNow;
     public uint SellToPlayerId { get => _sellToPlayerId; set { _sellToPlayerId = value; _isDirty = true; } }
     public uint SellPrice { get => _sellPrice; set { _sellPrice = value; _isDirty = true; } }
     public bool AllowRecover { get => _allowRecover; set { _allowRecover = value; _isDirty = true; } }
@@ -195,6 +205,10 @@ public sealed class House : Unit
 
         lock (_lock)
         {
+            // Two packs at the same time could both get past the first check
+            if (CurrentStep == -1)
+                return;
+
             var nextAction = NumAction + 1;
             if (Template.BuildSteps[CurrentStep].NumActions > nextAction)
                 NumAction = nextAction;
@@ -209,7 +223,18 @@ public sealed class House : Unit
                     CurrentStep = -1;
                 }
             }
+
+            StartProtection();
         }
+    }
+
+    /// <summary>
+    /// Gives an unfinished building time for the next pack and starts the taxes of a finished one
+    /// </summary>
+    internal void StartProtection()
+    {
+        var days = CurrentStep == -1 ? AppConfiguration.Instance.World.DaysForTaxPayment : DaysForBuilding;
+        ProtectionEndDate = DateTime.UtcNow.AddDays(days);
     }
 
     #region Visible

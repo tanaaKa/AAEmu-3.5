@@ -21,10 +21,10 @@ public class ManaRegenManager(ITickManager tickManager) : Singleton<ManaRegenMan
     {
         lock (Lock)
         {
-            // If no entry, create one
-            if (!Registrations.TryGetValue(player.Id, out var entry))
+            // An entry from before a new login belongs to a character that has left
+            if (!Registrations.TryGetValue(player.Id, out var entry) || !ReferenceEquals(entry.Owner, player))
             {
-                Registrations.Add(player.Id, template);
+                Registrations[player.Id] = template;
             }
 
             // If nothing set, delete
@@ -49,17 +49,18 @@ public class ManaRegenManager(ITickManager tickManager) : Singleton<ManaRegenMan
         {
             if (!entry.ApplyBuff(entry.Owner))
             {
-                UnRegister(entry.Owner);
+                UnRegister(entry);
                 entry.Owner.Buffs.RemoveBuff((uint)BuffConstants.Dash);
             }
         } // for each player
     }
 
-    private void UnRegister(Character player)
+    private void UnRegister(ManaRegenTemplate entry)
     {
         lock (Lock)
         {
-            Registrations.Remove(player.Id);
+            if (Registrations.TryGetValue(entry.Owner.Id, out var current) && ReferenceEquals(current, entry))
+                Registrations.Remove(entry.Owner.Id);
         }
     }
 }

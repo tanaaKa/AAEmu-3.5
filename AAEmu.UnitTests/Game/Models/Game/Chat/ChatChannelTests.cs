@@ -1,4 +1,8 @@
-﻿using AAEmu.Game.Models.Game.Char;
+﻿using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Bots;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Chat;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Chat;
@@ -36,5 +40,27 @@ public class ChatChannelTests
 
         await Assert.That(joins).IsEqualTo(characters.Length * 16);
         await Assert.That(leaves).IsEqualTo(joins);
+    }
+
+    /// <summary>
+    /// The zone channel is joined during character selection, the client only listens once it is in the world
+    /// </summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task JoinAndAnnounce_AlwaysTellsTheClient(bool joinedBefore)
+    {
+        var channel = new ChatChannel { ChatType = ChatType.Shout, SubType = 5 };
+        var packets = new List<GamePacket>();
+        var character = new Character(null);
+        character.Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = packets.Add });
+        if (joinedBefore)
+            channel.JoinChannel(character);
+        packets.Clear();
+
+        channel.JoinAndAnnounce(character);
+
+        await Assert.That(packets.OfType<SCJoinedChatChannelPacket>().Count()).IsEqualTo(1);
+        await Assert.That(channel.MemberCount).IsEqualTo(1);
     }
 }

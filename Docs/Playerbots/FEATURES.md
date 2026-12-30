@@ -44,6 +44,8 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
 - Channeled skills from the rotation table (untested).
 - Health and mana potions in a fight that goes badly, food and drink between fights (untested). The game data tells what an item does, so no item list is kept.
 - Buy potions, food and drink from a merchant nearby when the stock runs out, for a share of their money (untested).
+- **Food of 3.5**: bots know bread, sandwiches and soups and take the best one for their level. Only cooks make most of these, so a bot without any pays for `MealsPerPurchase` (5) of them on the spot (`GiveMeals`). In the test bench bots from level 5 to 55 were back to at least 85% health within 8 seconds.
+- **Music for the party** (`PartyMusic`, tried with a player and four bots in the test bench, not yet in game). `play` in party chat or by whisper has the bots play for everybody of the party within 15 meters. A lute restores health and a flute mana. `play health` and `play mana` pick one, plain `play` takes what the party is shortest of and several bots share out both. `Alia play mana` asks one bot, `play stop` ends it. A bot without the right instrument buys a plain one and puts its own back on afterwards. It stops when all are full, after `PartyMusicSeconds` (120), in a fight, on orders such as `follow` or `stay`, or when the player walks off.
 - Stun, trip or silence a second enemy so there is one fight at a time (untested).
 - Break free of a root, stun, sleep or silence with Bondbreaker, Shrug It Off or Liberation (untested).
 - Area attacks first when several enemies are in reach, and none at all while a mob that is not in the fight stands close (untested).
@@ -146,7 +148,7 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 
 ## Economy (untested)
 
-- List items from their bag on the auction house, the kind it is shortest of first, and gather or make goods that are missing there (`AuctionStockGoods`, untested in game).
+- List items from their bag on the auction house, the kind it is shortest of first, and gather or make goods that are missing there (`AuctionStockGoods`, untested in game). That covers armor, weapons, jewelry, instruments, food, drinks, potions, furniture, tools, seed bundles, gems and materials.
 - Open coinpurses and unidentified items that hold money or something to sell (`OpenBoxes`, untested in game).
 - Buy and bid on lots, players' lots first.
 - Empty their mailbox of auction items and money.

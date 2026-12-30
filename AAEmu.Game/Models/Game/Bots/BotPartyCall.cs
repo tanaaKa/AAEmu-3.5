@@ -16,6 +16,9 @@ public sealed record BotPartyCall(string Order, IReadOnlyList<string> Called, bo
     /// <summary>Whether a bot has to follow the order</summary>
     public bool IsFor(string name) => Called.Contains(name, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The place of a bot among those the line is for, so that they can share out what they do</summary>
+    public int NumberOf(string name) => Math.Max(0, Called.ToList().FindIndex(called => called.Equals(name, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>One bot speaks for all when an order goes to several of them</summary>
     public bool IsSpeaker(string name) => Called.Count > 0 && Called[0].Equals(name, StringComparison.OrdinalIgnoreCase);
 }
@@ -90,7 +93,8 @@ public static class BotPartyCallRules
     {
         return command is BotChatCommand.Follow or BotChatCommand.Stay or BotChatCommand.Grind or BotChatCommand.Leave or BotChatCommand.Role
             or BotChatCommand.Passive or BotChatCommand.Defensive or BotChatCommand.Aggressive or BotChatCommand.Loot or BotChatCommand.NoLoot
-            or BotChatCommand.Tight or BotChatCommand.Loose or BotChatCommand.Strategy or BotChatCommand.Bags or BotChatCommand.Sell;
+            or BotChatCommand.Tight or BotChatCommand.Loose or BotChatCommand.Strategy or BotChatCommand.Bags or BotChatCommand.Sell
+            or BotChatCommand.Play;
     }
 
     private static bool IsCommand(string word) => BotChatCommands.Parse(word) != BotChatCommand.None;

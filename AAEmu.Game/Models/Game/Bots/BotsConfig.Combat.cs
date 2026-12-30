@@ -43,6 +43,26 @@
         public int ConsumableMoneyPercent { get; set; } = 20;
 
         /// <summary>
+        /// A bot without food or drink pays for some on the spot when it needs a meal. Only cooks make them in 3.5, no merchant sells any.
+        /// </summary>
+        public bool GiveMeals { get; set; } = true;
+
+        /// <summary>
+        /// How many dishes a bot gets at once with <see cref="GiveMeals"/>
+        /// </summary>
+        public int MealsPerPurchase { get; set; } = 5;
+
+        /// <summary>
+        /// A player in the party can ask a bot to play. A lute restores health to the party, a flute mana, see <see cref="BotMusician"/>.
+        /// </summary>
+        public bool PartyMusic { get; set; } = true;
+
+        /// <summary>
+        /// The longest a bot plays for one order, in seconds. It stops sooner when everybody has all health and mana.
+        /// </summary>
+        public int PartyMusicSeconds { get; set; } = 120;
+
+        /// <summary>
         /// Before a dungeon, a world boss, a rift or a battle a bot takes food, a potion and a scroll that make it stronger,
         /// see <see cref="BotProvisions"/>
         /// </summary>

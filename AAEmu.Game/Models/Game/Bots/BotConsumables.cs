@@ -4,6 +4,7 @@ using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
@@ -49,6 +50,7 @@ public class BotConsumables(Bot bot)
     private static int s_potions;
     private static int s_meals;
     private static int s_bought;
+    private static int s_cooked;
     private static int s_refused;
 
     private DateTime _nextCheck;
@@ -56,11 +58,12 @@ public class BotConsumables(Bot bot)
     private DateTime _shopDeadline;
     private bool _shopping;
     private bool _busy;
+    private bool _isEating;
     private readonly DateTime[] _retryAt = new DateTime[5];
 
     /// <summary>For /bot info</summary>
     public static string Diagnostics =>
-        $"{s_potions} potions used, {s_meals} times eaten or drunk, {s_bought} bought, {s_refused} uses refused, {s_kinds.Count} kinds of item looked at";
+        $"{s_potions} potions used, {s_meals} times eaten or drunk, {s_bought} bought, {s_cooked} meals bought on the way, {s_refused} uses refused, {s_kinds.Count} kinds of item looked at";
 
     #region Rules
 
@@ -86,6 +89,35 @@ public class BotConsumables(Bot bot)
         return (int)Math.Min(wanted - have, affordable);
     }
 
+    /// <summary>
+    /// The level of character an item is made for. Food of 3.5 asks for no level, the level of the item tells how much it restores.
+    /// </summary>
+    public static int StrengthOf(int itemLevel, int levelRequirement) => Math.Max(itemLevel, levelRequirement);
+
+    /// <summary>
+    /// Picks the strongest item a character is far enough for, the weakest when all are above it
+    /// </summary>
+    /// <returns>Its index, -1 without items</returns>
+    public static int PickStrength(IReadOnlyList<int> strengths, int level)
+    {
+        var best = -1;
+        for (var i = 0; i < strengths.Count; i++)
+        {
+            if (best < 0)
+            {
+                best = i;
+                continue;
+            }
+
+            var fits = strengths[i] <= level;
+            var bestFits = strengths[best] <= level;
+            if (fits != bestFits ? fits : fits ? strengths[i] > strengths[best] : strengths[i] < strengths[best])
+                best = i;
+        }
+
+        return best;
+    }
+
     /// <summary>What a skill does for its user, going by its effects</summary>
     public static BotConsumableKind KindOf(bool healsNow, bool manaNow, bool healsOverTime, bool manaOverTime)
     {
@@ -106,7 +138,8 @@ public class BotConsumables(Bot bot)
     /// <summary>What an item is good for, and the buff it leaves when it works over time</summary>
     public static (BotConsumableKind Kind, uint BuffId) Classify(ItemTemplate template)
     {
-        if (template == null || template.UseSkillId == 0)
+        // Some weapons and shields restore health as well, but nobody eats them
+        if (template == null || template.UseSkillId == 0 || template is EquipItemTemplate)
             return (BotConsumableKind.None, 0);
 
         return s_kinds.GetOrAdd(template.Id, _ =>
@@ -121,6 +154,10 @@ public class BotConsumables(Bot bot)
                 var buffId = 0u;
                 foreach (var effect in skill.Effects)
                 {
+                    // Dishes of all levels share one skill that has an effect for each of them
+                    if (skill.HasEffectsByItemLevel && effect != null && (template.Level < effect.StartLevel || template.Level > effect.EndLevel))
+                        continue;
+
                     switch (effect?.Template)
                     {
                         case HealEffect:
@@ -132,11 +169,11 @@ public class BotConsumables(Bot bot)
                         case BuffEffect { Buff: { Kind: BuffKind.Good } buff }:
                             foreach (var tick in buff.TickEffects)
                             {
-                                var ticked = SkillManager.Instance.GetEffectTemplate(tick.EffectId);
-                                if (ticked is HealEffect)
-                                    healsOverTime = true;
-                                else if (ticked is RestoreManaEffect)
-                                    manaOverTime = true;
+                                foreach (var ticked in TickedEffects(SkillManager.Instance.GetEffectTemplate(tick.EffectId)))
+                                {
+                                    healsOverTime |= ticked is HealEffect;
+                                    manaOverTime |= ticked is RestoreManaEffect;
+                                }
                             }
 
                             if (healsOverTime || manaOverTime)
@@ -153,6 +190,18 @@ public class BotConsumables(Bot bot)
             }
         });
     }
+
+    /// <summary>What happens on a tick, which can be a skill of its own as with the food of 3.5</summary>
+    private static IEnumerable<EffectTemplate> TickedEffects(EffectTemplate ticked)
+    {
+        if (ticked is SpecialEffect { SpecialEffectTypeId: SpecialType.SkillUse, Value1: > 0 } use
+            && SkillManager.Instance.GetSkillTemplate((uint)use.Value1) is { } skill)
+            return skill.Effects.Select(effect => effect?.Template);
+
+        return [ticked];
+    }
+
+    private static int StrengthOf(ItemTemplate template) => StrengthOf(template.Level, template.LevelRequirement);
 
     /// <summary>True for an item a bot keeps to use, so it is not sold or thrown out</summary>
     public static bool IsConsumable(ItemTemplate template)
@@ -188,9 +237,14 @@ public class BotConsumables(Bot bot)
             if (fighting || character.IsInBattle)
                 return false;
 
-            if (WantsMeal(true, false, health, Config.FoodBelowPercent, false) && Use(character, now, BotConsumableKind.Food))
+            // A new bite would break off the one before
+            if (character.SkillTask != null)
+                return _busy = _isEating;
+            _isEating = false;
+
+            if (WantsMeal(true, false, health, Config.FoodBelowPercent, false) && Eat(character, now, BotConsumableKind.Food))
                 return true;
-            if (WantsMeal(true, false, mana, Config.FoodBelowPercent, false) && Use(character, now, BotConsumableKind.Drink))
+            if (WantsMeal(true, false, mana, Config.FoodBelowPercent, false) && Eat(character, now, BotConsumableKind.Drink))
                 return true;
 
             _busy = Config.BuyConsumables && Shop(character, now);
@@ -203,33 +257,62 @@ public class BotConsumables(Bot bot)
         }
     }
 
+    /// <summary>
+    /// Eats or drinks, and gets something first when there is nothing left
+    /// </summary>
+    private bool Eat(Character character, DateTime now, BotConsumableKind kind)
+    {
+        if (now < _retryAt[(int)kind])
+            return false;
+        if (Use(character, now, kind))
+            return true;
+        if (!Config.GiveMeals || Stock(character, kind) > 0)
+            return false;
+        if (BuyMeal(character, kind))
+            return Use(character, now, kind);
+
+        _retryAt[(int)kind] = now + s_backoff;
+        return false;
+    }
+
+    /// <summary>
+    /// Pays for a few dishes on the spot. In 3.5 cooks make them and no merchant sells any.
+    /// </summary>
+    private static bool BuyMeal(Character character, BotConsumableKind kind)
+    {
+        var bag = character.Inventory.Bag;
+        if (bag.FreeSlotCount < 2)
+            return false;
+
+        var dishes = BotMarket.Goods.Where(good => ItemManager.Instance.GetTemplate(good.ItemId) is { } template
+                                                   && template.LevelRequirement <= character.Level && Classify(template).Kind == kind).ToList();
+        var index = PickStrength(dishes.ConvertAll(good => StrengthOf(ItemManager.Instance.GetTemplate(good.ItemId))), character.Level);
+        if (index < 0)
+            return false;
+
+        var price = (int)dishes[index].Worth;
+        var count = BuyCount(0, Math.Min(Config.MealsPerPurchase, dishes[index].MaxStack), character.Money, price, Config.ConsumableMoneyPercent);
+        if (count <= 0 || !bag.AcquireDefaultItem(ItemTaskType.StoreBuy, dishes[index].ItemId, count))
+            return false;
+
+        character.SubtractMoney(SlotType.Inventory, price * count, ItemTaskType.StoreBuy);
+        Interlocked.Add(ref s_cooked, count);
+        return true;
+    }
+
     private bool Use(Character character, DateTime now, BotConsumableKind kind)
     {
         if (now < _retryAt[(int)kind])
             return false;
 
-        Item best = null;
-        var bestBuff = 0u;
-        foreach (var item in character.Inventory.Bag.Items.ToList())
-        {
-            var template = item.Template;
-            if (template == null || template.LevelRequirement > character.Level)
-                continue;
-
-            var (itemKind, buffId) = Classify(template);
-            if (itemKind != kind)
-                continue;
-
-            // The best the bot may use, going by the level the item asks for
-            if (best == null || template.LevelRequirement > best.Template.LevelRequirement)
-            {
-                best = item;
-                bestBuff = buffId;
-            }
-        }
-
-        if (best == null)
+        var usable = character.Inventory.Bag.Items
+            .Where(item => item?.Template != null && item.Template.LevelRequirement <= character.Level && Classify(item.Template).Kind == kind).ToList();
+        var index = PickStrength(usable.ConvertAll(item => StrengthOf(item.Template)), character.Level);
+        if (index < 0)
             return false;
+
+        var best = usable[index];
+        var bestBuff = Classify(best.Template).BuffId;
         if (bestBuff != 0 && character.Buffs.CheckBuff(bestBuff))
             return false;
 
@@ -253,6 +336,7 @@ public class BotConsumables(Bot bot)
             // A meal is eaten standing still
             bot.Mover.PauseUntil(now + TimeSpan.FromSeconds(Math.Max(1, Config.MealSeconds)));
             Interlocked.Increment(ref s_meals);
+            _isEating = true;
         }
         else
         {
@@ -297,19 +381,13 @@ public class BotConsumables(Bot bot)
             foreach (var kind in new[] { BotConsumableKind.Food, BotConsumableKind.HealthPotion, BotConsumableKind.Drink })
             {
                 var have = Stock(character, kind);
-                ItemTemplate pick = null;
-                foreach (var entry in goods.Items)
-                {
-                    var template = ItemManager.Instance.GetTemplate(entry.ItemId);
-                    if (template == null || template.Price <= 0 || template.LevelRequirement > character.Level || Classify(template).Kind != kind)
-                        continue;
-                    if (pick == null || template.LevelRequirement > pick.LevelRequirement)
-                        pick = template;
-                }
-
-                if (pick == null)
+                var fitting = goods.Items.Select(entry => ItemManager.Instance.GetTemplate(entry.ItemId))
+                    .Where(template => template is { Price: > 0 } && template.LevelRequirement <= character.Level && Classify(template).Kind == kind).ToList();
+                var index = PickStrength(fitting.ConvertAll(StrengthOf), character.Level);
+                if (index < 0)
                     continue;
 
+                var pick = fitting[index];
                 var count = BuyCount(have, Config.ConsumableStock, character.Money, pick.Price, Config.ConsumableMoneyPercent);
                 if (count <= 0)
                     continue;
@@ -372,6 +450,7 @@ public class BotConsumables(Bot bot)
         _nextShop = default;
         _shopping = false;
         _busy = false;
+        _isEating = false;
         Array.Clear(_retryAt);
     }
 }

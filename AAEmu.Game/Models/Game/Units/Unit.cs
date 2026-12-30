@@ -1156,16 +1156,7 @@ public class Unit : BaseUnit, IUnit
         switch (unit.ModelPostureType)
         {
             case ModelPostureType.HouseState: // build
-                for (var i = 0; i < 2; i++)
-                {
-                    stream.Write(true); // door
-                }
-
-                for (var i = 0; i < 6; i++)
-                {
-                    stream.Write(true); // window
-                }
-
+                stream.Write(byte.MaxValue); // flags, one bit for each of the 2 doors and 6 windows
                 break;
             case ModelPostureType.ActorModelState: // npc
                 // Logger.Debug($"Using AnimActionId={animActionId} for NPC TemplateId: {npc?.TemplateId}, ObjId:{npc?.ObjId}");

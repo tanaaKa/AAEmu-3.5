@@ -239,6 +239,11 @@ public class HousingManager(
                         if (house.PlaceDate == house.ProtectionEndDate)
                             house.ProtectionEndDate = house.PlaceDate.AddDays(14);
 
+                        // Buildings from before the taxes waited for the last building pack get the same time
+                        var buildingEndDate = house.PlaceDate.AddDays(House.DaysForBuilding);
+                        if (house.OwnerId > 0 && house.CurrentStep != -1 && house.ProtectionEndDate < buildingEndDate)
+                            house.ProtectionEndDate = buildingEndDate;
+
                         UpdateTaxInfo(house);
                         house.IsDirty = false;
                     }
@@ -513,7 +518,7 @@ public class HousingManager(
         // Note: I'm sure this can be done better, but it works and displays correctly
         var requiresPayment = false;
         byte weeksWithoutPay = 0;
-        if (house.TaxDueDate <= DateTime.UtcNow)
+        if (house.IsTaxDue)
         {
             requiresPayment = true;
             weeksWithoutPay = 0;
@@ -642,7 +647,7 @@ public class HousingManager(
         house.Permission = HousingPermission.Private;
         house.AllowRecover = true;
         house.PlaceDate = DateTime.UtcNow;
-        house.ProtectionEndDate = DateTime.UtcNow.AddDays(AppConfiguration.Instance.World.DaysForTaxPayment);
+        house.StartProtection();
         _houses.TryAdd(house.Id, house);
         // A building without steps was finished before it had an owner
         if (house.CurrentStep == -1)
@@ -905,7 +910,6 @@ public class HousingManager(
     public void UpdateTaxInfo(House house)
     {
         var isDemolished = house.ProtectionEndDate <= DateTime.UtcNow;
-        var isTaxDue = house.TaxDueDate <= DateTime.UtcNow;
 
         // Update Buffs (if needed)
         SetUntouchable(house, !isDemolished);
@@ -914,13 +918,13 @@ public class HousingManager(
         if (house.OwnerId <= 0)
             return;
 
-        // If expired, start demolition debuffs
-        if (isDemolished)
+        // A bill from the time of building is not owed any more
+        if (isDemolished || house.CurrentStep != -1)
         {
             mailManager.DeleteHouseMails(house.Id);
         }
         else
-        if (isTaxDue)
+        if (house.IsTaxDue)
         {
             // TODO: update corresponding mails if needed (like update weeks unpaid etc)
             var allMails = mailManager.GetMyHouseMails(house.Id);
@@ -1306,7 +1310,7 @@ public class HousingManager(
             character.SendErrorMessage(ErrorMessageType.InvalidHouseInfo);
         else if (house.SellPrice > 0)
             character.SendErrorMessage(ErrorMessageType.HouseCannotSellAsAlreadyForSale);
-        else if (taxesPaid && house.TaxDueDate <= DateTime.UtcNow)
+        else if (taxesPaid && house.IsTaxDue)
             character.SendErrorMessage(ErrorMessageType.HouseCannotDemolishUnpaidTax);
         else if (character.GetDistanceTo(house) > MaxHouseActionDistance)
             character.SendErrorMessage(ErrorMessageType.TooFarAway);
@@ -1406,7 +1410,7 @@ public class HousingManager(
             house.Name = target.Name;
         if (target.AlwaysPublic)
             house.Permission = HousingPermission.Public;
-        house.ProtectionEndDate = DateTime.UtcNow.AddDays(AppConfiguration.Instance.World.DaysForTaxPayment);
+        house.StartProtection();
         house.IsDirty = true;
         UpdateTaxInfo(house);
 

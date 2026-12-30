@@ -1391,7 +1391,7 @@ public partial class Npc : Unit
         var newY = next.Y;
 
         var angle = MathUtil.CalculateAngleFrom(Transform.Local.Position, other);
-        var animSpeed = MovementAnimSpeedQuant(horizontalStep, blockedByWall);
+        var animSpeed = ToldSpeed(horizontalStep, blockedByWall);
         var (velX, velY) = MathUtil.AddDistanceToFront(animSpeed, 0, 0, (float)angle.DegToRad());
         Transform.Local.SetRotationDegree(0f, 0f, (float)angle - 90);
         var (rx, ry, rz) = Transform.Local.ToRollPitchYawSBytesMovement();
@@ -1419,6 +1419,8 @@ public partial class Npc : Unit
         CheckMovedPosition(oldPosition);
         //SetPosition(Position);
         _stopRepeatDue = DateTime.MinValue;
+        // Only the passes of the AI follow each other closely enough to tell that a step is missing
+        _toldStepAt = PassSeconds > 0f ? DateTime.UtcNow : null;
         BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
         return false;
     }
@@ -1525,8 +1527,9 @@ public partial class Npc : Unit
         var now = DateTime.UtcNow;
         var moveType = StoppedMove(now);
         var stop = (Transform.Local.Position, moveType.RotationZ, moveType.Flags, moveType.Stance, CurrentAlertness);
-        if (!repeat && now < _stopRepeatDue && stop == _toldStop && AppConfiguration.Instance.World.NpcChaseRouteFixes)
+        if (!repeat && now < _stopRepeatDue && IsSameStop(stop, _toldStop) && AppConfiguration.Instance.World.NpcChaseRouteFixes)
             return;
+        _toldStepAt = null;
         _toldStop = stop;
         _stopRepeatDue = now + s_repeatInterval;
         BroadcastPacket(new SCOneUnitMovementPacket(ObjId, moveType), false);
@@ -1545,6 +1548,7 @@ public partial class Npc : Unit
         moveType.RotationY = 0;
         moveType.RotationZ = Transform.Local.ToRollPitchYawSBytesMovement().Item3;
         moveType.Flags = MoveTypeFlags.Stopping | (IsInBattle ? MoveTypeFlags.InCombat : 0); // 4;
+        moveType.ActorFlags = (ushort)StandingFlags(MovementStance());
         moveType.DeltaMovement = new sbyte[3];
         moveType.DeltaMovement[0] = 0;
         moveType.DeltaMovement[1] = 0;

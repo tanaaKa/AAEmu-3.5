@@ -22,7 +22,7 @@ public class AlertBehavior : BaseCombatBehavior
         if (Ai.Owner.CurrentTarget != null)
         {
             _oldRotation = Ai.Owner.Transform.Local.Rotation;
-            Ai.Owner.LookTowards(Ai.Owner.CurrentTarget.Transform.World.Position);
+            Ai.Owner.FaceTowards(Ai.Owner.CurrentTarget.Transform.World.Position);
         }
 
         Ai.Owner.CurrentGameStance = GameStanceType.Combat;
@@ -46,7 +46,7 @@ public class AlertBehavior : BaseCombatBehavior
         // UpdateTarget();
         if (Ai.Owner.CurrentTarget != null)
         {
-            Ai.Owner.LookTowards(Ai.Owner.CurrentTarget.Transform.World.Position);
+            Ai.Owner.FaceTowards(Ai.Owner.CurrentTarget.Transform.World.Position);
         }
         if (DateTime.UtcNow > Ai._alertEndTime && Ai.Owner.SkillTask == null)
         {

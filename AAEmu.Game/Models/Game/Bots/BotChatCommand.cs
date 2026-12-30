@@ -33,13 +33,14 @@ public enum BotChatCommand
     NoLoot,
     Tight,
     Loose,
-    Strategy
+    Strategy,
+    Play
 }
 
 public static class BotChatCommands
 {
     public const string HelpText = "I understand: follow, stay, attack, grind, leave, role, tank, heal, dps, close, line, wedge, circle, spread, " +
-                                   "passive, defensive, aggressive, loot, noloot, tight, loose, strategy, bags, give, sell, equip, use";
+                                   "passive, defensive, aggressive, loot, noloot, tight, loose, strategy, bags, give, sell, equip, use, play (music that restores health or mana, like play mana)";
 
     public const string AddressHelpText = "In party chat start with whom you mean, like Alia stay, alia and bren attack, healers follow, all but Alia stay or all sell";
 
@@ -122,6 +123,7 @@ public static class BotChatCommands
             "noloot" => BotChatCommand.NoLoot,
             "tight" or "near" => BotChatCommand.Tight,
             "loose" or "free" => BotChatCommand.Loose,
+            "play" or "perform" when BotMusicRules.TryRead(argument, out _, out _) => BotChatCommand.Play,
             "strategy" or "strat" or "stance" => BotChatCommand.Strategy,
             _ => BotChatCommand.None
         };

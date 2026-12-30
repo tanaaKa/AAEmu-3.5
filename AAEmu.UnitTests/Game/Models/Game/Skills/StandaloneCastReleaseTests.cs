@@ -11,12 +11,14 @@ using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets;
 using AAEmu.Game.Core.Packets.C2G;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.Models;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Buffs;
 using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.Effects.Enums;
 using AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
@@ -48,6 +50,7 @@ public sealed class StandaloneCastReleaseTests
         SetField(skills, "_skillProducts", new Dictionary<uint, SkillProduct>());
         Install(skills);
         Install(new TaskManager(null));
+        Install(new QuestManager(null, null));
         var models = new ModelManager();
         SetField(models, "_modelTypes", new Dictionary<uint, ModelType>());
         Install(models);
@@ -176,6 +179,46 @@ public sealed class StandaloneCastReleaseTests
         var prefix = new PacketStream().Write((ushort)0).Write(casterObject).Write(targetObject).Write(skillObject).GetBytes();
         await Assert.That((int)BitConverter.ToUInt16(serialized, prefix.Length)).IsEqualTo(expectedWireDelay);
         await Assert.That(effect.Applications).IsEqualTo(expectedWireDelay == 0 ? 1 : 0);
+    }
+
+    [Test]
+    [Arguments(0, false, false)]
+    [Arguments(0, true, false)]
+    [Arguments(5000, false, true)]
+    public async Task UsingALastingToggleAgainEndsItsBuff(int duration, bool endedBySkills, bool stays)
+    {
+        const uint BuffId = 9002675;
+        var skills = SkillManager.Instance;
+        SetField(skills, "_buffs", new Dictionary<uint, BuffTemplate>
+        {
+            [BuffId] = new() { Id = BuffId, Duration = duration, RemoveOnStartSkill = endedBySkills, StackRule = BuffStackRule.Refresh }
+        });
+        SetField(skills, "_buffTags", new Dictionary<uint, List<uint>>());
+        SetField(skills, "_taggedBuffs", new Dictionary<uint, List<uint>>());
+        SetField(skills, "_buffTriggers", new Dictionary<uint, List<BuffTriggerTemplate>>());
+        SetField(skills, "_skillModifiers", new Dictionary<uint, List<SkillModifier>>());
+        SetField(skills, "_combatBuffs", new Dictionary<uint, List<CombatBuffTemplate>>());
+        var modifiers = new BuffGameData();
+        SetField(modifiers, "_buffModifiers", new Dictionary<uint, List<BuffModifier>>());
+        Install(modifiers);
+        Install(new EffectTaskManager(TaskManager.Instance));
+
+        await Assert.That(Press()).IsTrue();
+        await Assert.That(Press()).IsEqualTo(stays);
+        await Assert.That(Press()).IsTrue();
+
+        bool Press()
+        {
+            var template = CreateTemplate(0);
+            template.ToggleBuffId = BuffId;
+            template.CancelOngoingBuffs = true;
+            _caster.SkillLastUsed = DateTime.MinValue;
+            _caster.GlobalCooldown = DateTime.MinValue;
+            var result = new Skill(template).Use(_caster, new SkillCasterUnit(_caster.ObjId), new SkillCastUnitTarget(_caster.ObjId), null, false, out _);
+            if (result != SkillResult.Success)
+                throw new InvalidOperationException(result.ToString());
+            return _caster.Buffs.CheckBuff(BuffId);
+        }
     }
 
     [Test]

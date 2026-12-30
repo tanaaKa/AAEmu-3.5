@@ -8,6 +8,7 @@ using AAEmu.Game.Models.Game.AI.Utils;
 using AAEmu.Game.Models.Game.Models;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.SkillControllers;
 using AAEmu.Game.Models.Game.Units.Movements;
 using AAEmu.Game.Models.Game.Units.Static;
 using AAEmu.Game.Utils;
@@ -21,6 +22,10 @@ public class ReturnStateBehavior : BaseCombatBehavior
     private int _returnPlanAttempts;
     /// <summary>Straight run home ended short; wait for <see cref="ReturnMovementRules.ReturnTimeoutMs"/> (Zones <c>EndShortOfHome</c>).</summary>
     private bool _returnStoppedShort;
+    private Vector3 _progressFrom;
+    private DateTime _progressAt;
+
+    private static bool Fixes => AppConfiguration.Instance.World.NpcReturnFixes;
 
     public override void Enter()
     {
@@ -96,6 +101,8 @@ public class ReturnStateBehavior : BaseCombatBehavior
             _returnStoppedShort = true;
 
         _timeoutTime = DateTime.UtcNow.AddMilliseconds(ReturnMovementRules.ReturnTimeoutMs);
+        _progressFrom = Ai.Owner.Transform.World.Position;
+        _progressAt = DateTime.UtcNow;
         _enter = true;
     }
 
@@ -104,8 +111,15 @@ public class ReturnStateBehavior : BaseCombatBehavior
         if (!_enter)
             return; // not initialized yet Enter()
 
-        if (ReturnMovementRules.ReturnKeepsNewHostiles && CheckAggression())
+        // It cannot hate anybody on the way, a fight would end in the same pass and the way home start again
+        if (!Fixes && ReturnMovementRules.ReturnKeepsNewHostiles && CheckAggression())
             return;
+
+        if (Fixes && IsHeldUp())
+        {
+            OnCompletedReturn();
+            return;
+        }
 
         if (Ai.Owner.IsWalkerStuck())
         {
@@ -147,14 +161,19 @@ public class ReturnStateBehavior : BaseCombatBehavior
         var distanceToHome = MathUtil.CalculateDistance(home, Ai.Owner.Transform.World.Position, true);
         if (distanceToHome <= stopRadius)
         {
-            OnCompletedReturnNoTeleport();
+            // The straight way can end at a slope far from home
+            if (Fixes && MathUtil.CalculateDistance(Ai.HomePosition, Ai.Owner.Transform.World.Position) > stopRadius)
+                OnCompletedReturn();
+            else
+                OnCompletedReturnNoTeleport();
             return;
         }
 
         if (Ai.Owner.ReturningOnPlannedRoute && Ai.PathNode is { FoundPath.Count: > 0 })
         {
             var next = AiUtils.SnapPathPoint(Ai, Ai.PathNode.FoundPath.Peek());
-            var distToNext = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, next, true);
+            // The height of a corner can be some metres off on a slope, so it counts as reached without it
+            var distToNext = MathUtil.CalculateDistance(Ai.Owner.Transform.World.Position, next, !Fixes);
             if (distToNext < ReturnMovementRules.ReturnWaypointArrivalMetres)
             {
                 Ai.PathNode.FoundPath.Dequeue();
@@ -164,13 +183,38 @@ public class ReturnStateBehavior : BaseCombatBehavior
                     next = home;
             }
 
-            Ai.Owner.MoveTowards(next, (float)moveSpeed, moveFlags);
+            if (Fixes && !Ai.Owner.CanFly && ReturnMovementRules.IsOnOtherLevel(Ai.Owner.Transform.World.Position, next))
+            {
+                OnCompletedReturn();
+                return;
+            }
+
+            // The usual tolerance is wider than the distance at which a corner counts as reached
+            Ai.Owner.MoveTowards(next, (float)moveSpeed, moveFlags, Fixes ? CombatChaseRules.CornerToleranceMetres : 1f);
         }
         else
             Ai.Owner.MoveTowards(home, (float)moveSpeed, moveFlags);
 
         if (DateTime.UtcNow > _timeoutTime)
             OnCompletedReturn();
+    }
+
+    /// <summary>
+    /// Whether it has stood in one place for too long. A knock-back or a lift moves it by itself and does not count.
+    /// </summary>
+    private bool IsHeldUp()
+    {
+        var now = DateTime.UtcNow;
+        var position = Ai.Owner.Transform.World.Position;
+        if (Ai.Owner.ActiveSkillController is { State: SkillController.SCState.Running } ||
+            Vector3.Distance(position, _progressFrom) >= ReturnMovementRules.HeldUpMetres)
+        {
+            _progressFrom = position;
+            _progressAt = now;
+            return false;
+        }
+
+        return (now - _progressAt).TotalMilliseconds >= ReturnMovementRules.HeldUpMs;
     }
 
     private bool TryPlanReturnRoute()
@@ -218,8 +262,16 @@ public class ReturnStateBehavior : BaseCombatBehavior
         var distanceHome = MathUtil.CalculateDistance(destination, Ai.Owner.Transform.World.Position, true);
         if (distanceHome > ReturnMovementRules.HomeRadiusMetres)
         {
-            Ai.Owner.MoveTowards(destination, 1000000.0f);
-            Ai.Owner.StopMovement();
+            if (Fixes)
+            {
+                // A step of any length ends at the first wall
+                Ai.Owner.PutAt(destination);
+            }
+            else
+            {
+                Ai.Owner.MoveTowards(destination, 1000000.0f);
+                Ai.Owner.StopMovement();
+            }
         }
         else if (ReturnMovementRules.TeleportEndsWalkEnabled)
             Ai.Owner.StopMovement();

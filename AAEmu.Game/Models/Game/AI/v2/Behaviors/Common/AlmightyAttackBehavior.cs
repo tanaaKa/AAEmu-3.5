@@ -30,6 +30,9 @@ public class AlmightyAttackBehavior : BaseCombatBehavior
         {
             npc.Events.OnCombatStarted(this, new OnCombatStartedArgs { Owner = npc, Target = npc });
         }
+        // The event only does this for monsters with a skill for the start of a fight, and the others walked at their target
+        if (AppConfiguration.Instance.World.NpcMovePacketFixes)
+            Ai.Owner.IsInBattle = true;
         Ai.Param = Ai.Owner.Template.AiParams;
         _enter = true;
     }
@@ -95,7 +98,8 @@ public class AlmightyAttackBehavior : BaseCombatBehavior
     {
         // Experimental handling of guards returning to their home position after chasing somebody
         // TODO: Fix walking animation
-        if (Ai.Owner.AggroTable.IsEmpty && Ai.PathHandler.AiPathPointsRemaining.Count == 0)
+        // The return state brings it home, and a second way there would begin in the middle of the change to that state
+        if (!AppConfiguration.Instance.World.NpcReturnFixes && Ai.Owner.AggroTable.IsEmpty && Ai.PathHandler.AiPathPointsRemaining.Count == 0)
         {
             Ai.PathHandler.TargetPosition = Vector3.Zero;
             Ai.Owner.CurrentAlertness = MoveTypeAlertness.Idle;

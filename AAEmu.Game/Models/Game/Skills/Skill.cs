@@ -70,6 +70,9 @@ public class Skill
     /// <summary>Counter for auto-attack animation cycling (incremented each attack)</summary>
     public int AutoAttackIndex { get; set; }
 
+    /// <summary>Whether this use ends the toggle buff of the skill</summary>
+    private bool _switchesOff;
+
     public Skill()
     {
         HitTypes = [];
@@ -216,6 +219,10 @@ public class Skill
                 unit.SkillLastUsed = DateTime.UtcNow;
             }
         }
+
+        // Using a lasting toggle again ends it. This has to be known before the buffs below are cancelled.
+        _switchesOff = Template.ToggleBuffId != 0 && caster is not Npc && IsLasting(Template.ToggleBuffId) &&
+                       caster.Buffs.CheckBuff(Template.ToggleBuffId);
 
         // Cancel buffs if Template asks for it
         if (!bypassGcd && Template.CancelOngoingBuffs)
@@ -990,10 +997,16 @@ public class Skill
         caster.Events.OnChannelingCancel(this, new OnChannelingCancelArgs());
     }
 
+    private static bool IsLasting(uint buffId) => SkillManager.Instance.GetBuffTemplate(buffId) is { Duration: 0, LevelDuration: 0 };
+
     public void ScheduleEffects(BaseUnit caster, SkillCaster casterCaster, BaseUnit target, SkillCastTarget targetCaster, SkillObject skillObject)
     {
         if (caster is not Unit unit) { return; }
-        if (Template.ToggleBuffId != 0)
+        if (_switchesOff)
+        {
+            caster.Buffs.RemoveBuff(Template.ToggleBuffId);
+        }
+        else if (Template.ToggleBuffId != 0)
         {
             var buff = SkillManager.Instance.GetBuffTemplate(Template.ToggleBuffId);
             buff.Apply(caster, casterCaster, target, targetCaster, new CastSkill(Template.Id, TlId), new EffectSource(this), skillObject, DateTime.UtcNow);

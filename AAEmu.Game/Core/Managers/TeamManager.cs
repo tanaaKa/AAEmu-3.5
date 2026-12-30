@@ -433,14 +433,18 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
         if (activeTeam == null) return;
         var isAutoDisband = false;
 
-        // Check if action is allowed; Kick only by raid leader ; Leave only by self
-        if (riskyAction == RiskyAction.Kick && activeTeam.OwnerId != unit.Id ||
+        // Only the leader may kick members or disband the team, and everybody may only leave for themselves
+        if (riskyAction is RiskyAction.Kick or RiskyAction.Dismiss && activeTeam.OwnerId != unit.Id ||
             riskyAction == RiskyAction.Leave && unit.Id != targetId) return;
 
-        // Remove from ChatManager channels
-        if (!activeTeam.IsParty)
-            chatManager.GetRaidChat(activeTeam).LeaveChannel(unit);
-        chatManager.GetPartyChat(activeTeam, unit).LeaveChannel(unit);
+        // Whoever leaves or is kicked no longer hears the team. This has to happen before the member is removed, the party channel is found by the place in the raid.
+        if (riskyAction is RiskyAction.Leave or RiskyAction.Kick
+            && activeTeam.Members.FirstOrDefault(member => member?.Character?.Id == targetId)?.Character is { } leaver)
+        {
+            if (!activeTeam.IsParty)
+                chatManager.GetRaidChat(activeTeam).LeaveChannel(leaver);
+            chatManager.GetPartyChat(activeTeam, leaver).LeaveChannel(leaver);
+        }
 
         if ((riskyAction == RiskyAction.Leave || riskyAction == RiskyAction.Kick) && activeTeam.RemoveMember(targetId))
         {
@@ -713,9 +717,7 @@ public class TeamManager(IWorldManager worldManager, IChatManager chatManager, I
             // Can only remove member from the same team
             return;
         }
-        if (!activeTeam.IsParty)
-            chatManager.GetRaidChat(activeTeam).LeaveChannel(unit);
-        chatManager.GetPartyChat(activeTeam, unit).LeaveChannel(unit);
+
         AskRiskyTeam(source, activeTeam.Id, unit.Id, leaveType);
     }
 

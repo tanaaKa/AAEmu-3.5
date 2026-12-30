@@ -181,6 +181,7 @@ public class BotBrain(Bot bot)
     private long _kills;
     private readonly BotConsumables _consumables = new(bot);
     private readonly BotProvisions _provisions = new(bot);
+    private readonly BotMusician _musician = new(bot);
     private readonly BotSavings _savings = new(bot);
 
     /// <summary>What the bot saves its money for</summary>
@@ -300,6 +301,33 @@ public class BotBrain(Bot bot)
         }
     }
 
+    /// <summary>
+    /// Plays for the party as a player in it asked, see <see cref="BotMusician"/>
+    /// </summary>
+    /// <param name="argument">What came after "play"</param>
+    /// <param name="number">The place of the bot among those who were asked</param>
+    /// <returns>What the bot answers</returns>
+    public string PlayMusic(Character listener, string argument, int number)
+    {
+        lock (_lock)
+        {
+            if (bot.Character is not { IsDead: false } character || !BotMusicRules.TryRead(argument, out var tune, out var isEnd))
+                return "I cannot play now";
+            if (!isEnd)
+                return _musician.Begin(character, listener, tune, number);
+
+            _musician.End(character);
+            return "The music is over";
+        }
+    }
+
+    /// <summary>Ends the music at once</summary>
+    public void EndMusic()
+    {
+        lock (_lock)
+            _musician.End(bot.Character);
+    }
+
     /// <summary>Quests this bot handed in since the server started</summary>
     public int QuestsCompleted => _quester.OwnCompleted;
 
@@ -317,6 +345,8 @@ public class BotBrain(Bot bot)
                 return _justice.Status;
             if (_target != null)
                 return "fighting";
+            if (_musician.IsBusy)
+                return "playing music for the party";
             if (_flee.IsFleeing)
                 return _flee.IsFallingBack ? "going to the healer" : "fleeing";
             if (_outing.IsBusy && Grind)
@@ -409,6 +439,7 @@ public class BotBrain(Bot bot)
         _deaths.Reset();
         _consumables.Reset();
         _provisions.Reset();
+        _musician.Reset();
         _savings.Reset();
         bot.Arena.Reset();
         _outing.Reset();
@@ -790,8 +821,8 @@ public class BotBrain(Bot bot)
                 LearnSkills(character);
                 UpdateResting(character);
                 Step("gear and bags");
-                // A fishing bot keeps its rod in hand, the outfitter would swap it for a weapon
-                if (!_fisher.IsBusy && !Angler.IsAtWater)
+                // A fishing bot keeps its rod in hand and a musician its instrument, the outfitter would swap them
+                if (!_fisher.IsBusy && !Angler.IsAtWater && !_musician.IsBusy)
                     _outfitter.Update(character, now);
                 Step("title, trees and upgrades");
                 if (_growth.Update(character, now))
@@ -831,6 +862,7 @@ public class BotBrain(Bot bot)
                 _fisher.Stop(character, now);
                 Angler.Stop(character, now);
                 _errands.EndIdle(character);
+                _musician.End(character);
                 Step("fight");
                 _cart.GetOff(character);
                 _consumables.Update(character, now, true);
@@ -849,11 +881,13 @@ public class BotBrain(Bot bot)
 
                 // A bot that is eating or walking up to a merchant does nothing else meanwhile
                 Step("consumables");
-                if (!_consumables.Update(character, now, false) && !_provisions.Update(character, now, isInside || _outing.IsUnderway)
+                if (_musician.IsBusy && character.IsRiding)
+                    _rider.Dismount(character);
+                if (!_musician.Update(character, now) && !_consumables.Update(character, now, false) && !_provisions.Update(character, now, isInside || _outing.IsUnderway)
                     && (isInside || !_gearShopper.Update(character, now)))
                     Act(character, now);
                 Step("mount and sprint");
-                var mayRide = !isInside && !_resting && !_gatherer.IsBusy && !character.IsInDuel && !character.IsInBattle && !_glider.IsAirborne
+                var mayRide = !isInside && !_resting && !_musician.IsBusy && !_gatherer.IsBusy && !character.IsInDuel && !character.IsInBattle && !_glider.IsAirborne
                     && !bot.Mover.IsSwimming && !_fisher.IsBusy && !Angler.IsAtWater && !_passenger.IsBusy
                     && ((!_packRunner.IsCarrying && !_land.IsCarrying && !Angler.IsCarrying) || Config.PackRideWhileCarrying);
                 _rider.Update(character, now, bot.Mover.RemainingDistance(character), mayRide && !_cart.IsCalling && _cart.Driven == null);

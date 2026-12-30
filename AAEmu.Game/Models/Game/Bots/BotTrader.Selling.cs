@@ -125,12 +125,11 @@ public partial class BotTrader
         if (index < 0)
             return false;
 
-        // Something that nobody offers yet comes first
-        var pick = missing[index].OrderBy(good => offers.OfItem(good.ItemId)).ThenBy(_ => random.Next()).First();
+        var pick = BotMarketRules.PickGood(missing[index], offers.OfItem, random);
         var affordable = budget * 100 / Math.Max(1, Config.AuctionStockCostPercent);
         var count = BotMarketRules.IsGear(pick.Kind) ? 1 : BotMarketRules.LotSize(Math.Min(pick.MaxStack, 100), pick.Worth, Math.Min(BotMarketRules.MaxLotWorth, affordable), random);
         var cost = CostOf(pick.Worth, count);
-        if (cost > budget || !character.Inventory.Bag.AcquireDefaultItem(ItemTaskType.StoreBuy, pick.ItemId, count))
+        if (cost > budget || pick.Worth * count < BotMarketRules.MinLotWorth || !character.Inventory.Bag.AcquireDefaultItem(ItemTaskType.StoreBuy, pick.ItemId, count))
             return false;
 
         character.SubtractMoney(SlotType.Inventory, (int)cost, ItemTaskType.StoreBuy);

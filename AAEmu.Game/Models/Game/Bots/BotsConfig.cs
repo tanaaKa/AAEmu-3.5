@@ -442,7 +442,7 @@ namespace AAEmu.Game.Models.Game.Bots
         /// <summary>
         /// All bots together have at most this many lots up for sale, so players' lots do not drown in theirs
         /// </summary>
-        public int AuctionMaxBotLots { get; set; } = 400;
+        public int AuctionMaxBotLots { get; set; } = 600;
 
         /// <summary>
         /// Bots also buy what other bots put up. When false they only buy from players.

@@ -105,6 +105,118 @@ public class TeamManagerTests
         await Assert.That(team.MembersCount()).IsEqualTo(1);
     }
 
+    [Test]
+    [Arguments(false, RiskyAction.Kick, 1u, 3u, "Member1 Member2")]
+    [Arguments(false, RiskyAction.Leave, 3u, 3u, "Member1 Member2")]
+    [Arguments(false, RiskyAction.Leave, 1u, 1u, "Member2 Member3")]
+    [Arguments(false, RiskyAction.Kick, 2u, 3u, "Member1 Member2 Member3")]
+    [Arguments(false, RiskyAction.Kick, 1u, 9u, "Member1 Member2 Member3")]
+    [Arguments(true, RiskyAction.Kick, 1u, 3u, "Member1 Member2")]
+    public async Task AskRiskyTeam_MemberIsKickedOrLeaves_OnlyThatOneLosesTheChat(bool isRaid, RiskyAction action, uint by, uint target, string left)
+    {
+        var party = new ChatChannel { ChatType = ChatType.Party };
+        var raid = new ChatChannel { ChatType = ChatType.Raid };
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(party);
+        mockChat.GetRaidChat(Arg.Any<Team>()).Returns(raid);
+        var mockTeamId = Mock.Of<ITeamIdManager>();
+        mockTeamId.GetNextId().Returns(150u);
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, mockTeamId.Object);
+        var members = new[] { NewMember(1), NewMember(2), NewMember(3) };
+        foreach (var member in members)
+            SetOnline(member, true);
+        manager.CreateSoloTeam(members[0], true);
+        var team = manager.GetActiveTeamByUnit(1);
+        foreach (var member in members[1..])
+        {
+            team.AddMember(member);
+            party.JoinChannel(member);
+        }
+
+        if (isRaid)
+            manager.ConvertToRaid(members[0], team.Id);
+
+        manager.AskRiskyTeam(members[by - 1], team.Id, target, action);
+
+        await Assert.That(string.Join(" ", party.Members.Select(member => member.Name))).IsEqualTo(left);
+        await Assert.That(string.Join(" ", raid.Members.Select(member => member.Name))).IsEqualTo(isRaid ? left : "");
+    }
+
+    [Test]
+    public async Task AskRiskyTeam_KickFromAPartyOfTwo_LeavesNobodyInTheChat()
+    {
+        var party = new ChatChannel { ChatType = ChatType.Party };
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(party);
+        var mockTeamId = Mock.Of<ITeamIdManager>();
+        mockTeamId.GetNextId().Returns(150u);
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, mockTeamId.Object);
+        var (leader, member) = (NewMember(1), NewMember(2));
+        manager.CreateSoloTeam(leader, true);
+        var team = manager.GetActiveTeamByUnit(1);
+        team.AddMember(member);
+        party.JoinChannel(member);
+
+        manager.AskRiskyTeam(leader, team.Id, 2, RiskyAction.Kick);
+
+        await Assert.That(party.MemberCount).IsEqualTo(0);
+        await Assert.That(manager.GetActiveTeamByUnit(2)).IsNull();
+    }
+
+    [Test]
+    [Arguments(2u, false)]
+    [Arguments(9u, false)]
+    [Arguments(1u, true)]
+    public async Task AskRiskyTeam_Dismiss_WorksForTheLeaderOnly(uint by, bool isDisbanded)
+    {
+        var (manager, team, party) = MakePartyOfThree();
+
+        manager.AskRiskyTeam(NewMember(by), team.Id, 0, RiskyAction.Dismiss);
+
+        await Assert.That(manager.GetActiveTeam(team.Id) == null).IsEqualTo(isDisbanded);
+        await Assert.That(party.MemberCount).IsEqualTo(isDisbanded ? 0 : 3);
+    }
+
+    /// <summary>This is how a member who becomes a pirate gets out of the party</summary>
+    [Test]
+    [Arguments(1u)]
+    [Arguments(3u)]
+    public async Task MemberRemoveFromTeam_MemberLeavesByItself_IsOutOfTeamAndChat(uint id)
+    {
+        var (manager, team, party) = MakePartyOfThree();
+        var member = team.Members.First(entry => entry?.Character?.Id == id).Character;
+
+        manager.MemberRemoveFromTeam(member, member, RiskyAction.Leave);
+
+        await Assert.That(manager.GetActiveTeamByUnit(id)).IsNull();
+        await Assert.That(team.MembersCount()).IsEqualTo(2);
+        await Assert.That(team.OwnerId).IsNotEqualTo(id);
+        await Assert.That(party.Members.Contains(member)).IsFalse();
+        await Assert.That(party.MemberCount).IsEqualTo(2);
+    }
+
+    private static (TeamManager Manager, Team Team, ChatChannel Party) MakePartyOfThree()
+    {
+        var party = new ChatChannel { ChatType = ChatType.Party };
+        var mockChat = Mock.Of<IChatManager>();
+        mockChat.GetPartyChat(Arg.Any<Team>(), Arg.Any<Character>()).Returns(party);
+        var mockTeamId = Mock.Of<ITeamIdManager>();
+        mockTeamId.GetNextId().Returns(150u);
+        var manager = new TeamManager(Mock.Of<IWorldManager>().Object, mockChat.Object, mockTeamId.Object);
+        var members = new[] { NewMember(1), NewMember(2), NewMember(3) };
+        foreach (var member in members)
+            SetOnline(member, true);
+        manager.CreateSoloTeam(members[0], true);
+        var team = manager.GetActiveTeamByUnit(1);
+        foreach (var member in members[1..])
+        {
+            team.AddMember(member);
+            party.JoinChannel(member);
+        }
+
+        return (manager, team, party);
+    }
+
     private static Character NewMember(uint id)
     {
         return new Character(new UnitCustomModelParams()) { Id = id, Name = $"Member{id}" };
@@ -181,9 +293,10 @@ public class TeamManagerTests
 
         var bytes = new TeamMember(character).WritePerson(new PacketStream()).GetBytes();
 
-        await Assert.That(bytes.Length).IsEqualTo(50);
-        await Assert.That(Convert.ToHexString(bytes[^4..]))
-            .IsEqualTo(Convert.ToHexString([(byte)AbilityType.Fight, (byte)AbilityType.Wild, (byte)AbilityType.None, offlineMark]));
+        // Classes, ancestral classes, offline mark and loot rule
+        const byte none = (byte)AbilityType.None;
+        await Assert.That(Convert.ToHexString(bytes[^8..]))
+            .IsEqualTo(Convert.ToHexString([(byte)AbilityType.Fight, (byte)AbilityType.Wild, none, none, none, none, offlineMark, (byte)DiceBidRuleKind.Default]));
     }
 
     /// <summary>
