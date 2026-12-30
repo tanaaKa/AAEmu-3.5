@@ -48,46 +48,58 @@ public class CharacterMails
         }
     }
 
-    public void OpenMailbox()
+    /// <summary>
+    /// Sends the list the client asked for, or all of them when it is not known which one it wants
+    /// </summary>
+    public void OpenMailbox(MailBoxListKind kind = MailBoxListKind.None)
     {
-        var total = 0;
         var before = (UnreadMailCount.TotalReceived, UnreadMailCount.TotalMiaReceived, UnreadMailCount.TotalCommercialReceived);
-        var mails = MailManager.Instance.GetCurrentMailList(Self.Id);
-        foreach (var mail in mails.Values.Where(mail => mail.Header.ReceiverId == Self.Id))
+        var mails = MailManager.Instance.GetCurrentMailList(Self.Id).Values.ToList();
+        foreach (var mail in mails.Where(mail => mail.Header.ReceiverId == Self.Id))
             mail.IsDelivered = true;
-        CountReceived(mails.Values);
+        CountReceived(mails);
         // The mailbox keeps loading while the client expects more mails than there are.
         // A total that did not change is not sent, the client could answer with another request.
         if (before != (UnreadMailCount.TotalReceived, UnreadMailCount.TotalMiaReceived, UnreadMailCount.TotalCommercialReceived))
             SendUnreadMailCount();
 
-        foreach (var m in mails)
+        var kinds = kind != MailBoxListKind.None && Enum.IsDefined(kind)
+            ? [kind]
+            : new[] { MailBoxListKind.Inbox, MailBoxListKind.Outbox, MailBoxListKind.Commercial, MailBoxListKind.Mia };
+        foreach (var listKind in kinds)
+            SendMailList(listKind, mails.Where(mail => IsInList(mail, listKind)).ToList());
+
+        Logger.Info($"[MAIL] {Self.Name} ({Self.Id}) asked for the list {kind}, inbox {UnreadMailCount.TotalReceived} ({UnreadMailCount.UnreadReceived} new), " +
+                    $"marketplace {UnreadMailCount.TotalCommercialReceived} ({UnreadMailCount.UnreadCommercialReceived} new)");
+    }
+
+    private void SendMailList(MailBoxListKind kind, List<BaseMail> mails)
+    {
+        foreach (var mail in mails)
         {
-            if (m.Value.Header.SenderId == Self.Id && m.Value.Header.ReceiverId == Self.Id)
+            Self.SendPacket(new SCMailListPacket(kind == MailBoxListKind.Outbox, mails.Count, mail.Header, kind));
+            // The mailbox of the marketplace shows nothing at all until it has the text of every mail in it
+            if (kind == MailBoxListKind.Commercial)
             {
-                Self.SendPacket(new SCMailListPacket(false, [m.Value.Header]));
-                total++;
-            }
-            else if (m.Value.Header.SenderId == Self.Id)
-            {
-                Self.SendPacket(new SCMailListPacket(true, [m.Value.Header]));
-                total++;
-            }
-            else if (m.Value.Header.ReceiverId == Self.Id)
-            {
-                Self.SendPacket(new SCMailListPacket(false, [m.Value.Header]));
-                total++;
-                // The mailbox of the marketplace shows nothing at all until it has the text of every mail in it
-                if (CountUnreadMail.IsCommercial(m.Value.MailType))
-                {
-                    m.Value.RenumberSlots();
-                    Self.SendPacket(new SCMailBodyPacket(true, false, m.Value.Body, false, UnreadMailCount));
-                }
+                mail.RenumberSlots();
+                Self.SendPacket(new SCMailBodyPacket(true, false, mail.Body, false, UnreadMailCount));
             }
         }
-        Self.SendPacket(new SCMailListEndPacket(total, 0));
-        Logger.Info($"[MAIL] {Self.Name} ({Self.Id}) got a list of {total} mails, inbox {UnreadMailCount.TotalReceived} ({UnreadMailCount.UnreadReceived} new), " +
-                    $"marketplace {UnreadMailCount.TotalCommercialReceived} ({UnreadMailCount.UnreadCommercialReceived} new)");
+        Self.SendPacket(new SCMailListEndPacket(kind, UnreadMailCount));
+    }
+
+    private bool IsInList(BaseMail mail, MailBoxListKind kind)
+    {
+        if (kind == MailBoxListKind.Outbox)
+            return mail.Header.SenderId == Self.Id;
+
+        if (mail.Header.ReceiverId != Self.Id)
+            return false;
+
+        if (CountUnreadMail.IsCommercial(mail.MailType))
+            return kind == MailBoxListKind.Commercial;
+
+        return kind == (mail.MailType == MailType.MiaRecv ? MailBoxListKind.Mia : MailBoxListKind.Inbox);
     }
 
     public void ReadMail(bool isSent, long id)

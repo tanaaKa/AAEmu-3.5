@@ -80,6 +80,15 @@ public static class BotJusticeRules
     }
 
     /// <summary>
+    /// The name of a stolen thing in the middle of a sentence, without what the game data adds in brackets
+    /// </summary>
+    public static string PlainName(string name)
+    {
+        var bracket = name?.IndexOf('(') ?? -1;
+        return (bracket > 0 ? name[..bracket] : name)?.Trim().ToLowerInvariant();
+    }
+
+    /// <summary>
     /// Whether one more bot may take a seat on a jury
     /// </summary>
     public static bool MayJoinJury(int botsOnJury, int maxBots, int freeSeats)
@@ -101,6 +110,8 @@ public class BotJustice(Bot bot)
     private const float ReportReach = 3f;
 
     private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_hearingInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan s_longestHearing = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan s_idleInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan s_reportTime = TimeSpan.FromSeconds(40);
     private static int s_arrests;
@@ -111,6 +122,8 @@ public class BotJustice(Bot bot)
     private static int s_reports;
     private static int s_jailed;
     private static int s_chatLines;
+    private static int s_courtLines;
+    private static readonly ConcurrentDictionary<uint, BotHearing> s_hearings = new();
     private static readonly ConcurrentDictionary<(uint Trial, TrialStep Step), int> s_chimes = new();
 
     private DateTime _nextCheck;
@@ -124,6 +137,7 @@ public class BotJustice(Bot bot)
     private uint _trialId;
     private TrialStep _actedAtStep = TrialStep.Invalid;
     private bool _replied;
+    private bool _saidLastWords;
     private readonly HashSet<uint> _seenEvidence = [];
     private readonly HashSet<(uint Trial, TrialStep Step)> _heardOf = [];
     private DateTime _nextJailLine;
@@ -135,7 +149,7 @@ public class BotJustice(Bot bot)
     /// <summary>For /bot info</summary>
     public static string Diagnostics =>
         $"{s_arrests} bots arrested ({s_trialsAsked} asked for a trial, {s_pleas} pleaded guilty), {s_jailed} jailed, "
-        + $"{s_juryDuties} jury seats taken, {s_verdicts} verdicts given, {s_reports} crimes reported, {s_chatLines} lines about trials in faction chat";
+        + $"{s_juryDuties} jury seats taken, {s_verdicts} verdicts given, {s_reports} crimes reported, {s_chatLines} lines about trials in faction chat, {s_courtLines} lines in trial chat";
 
     public BotJusticeRole Role { get; private set; }
 
@@ -279,6 +293,7 @@ public class BotJustice(Bot bot)
             _trialId = trial.Id;
             _replied = false;
             _actedAtStep = TrialStep.Invalid;
+            _saidLastWords = false;
             _actAt = now + TimeSpan.FromSeconds(Random.Shared.Next(6, 25));
             Interlocked.Increment(ref s_arrests);
             Logger.Info($"Bot {bot.Name} was arrested with {character.CrimePoint} crime points");
@@ -308,15 +323,113 @@ public class BotJustice(Bot bot)
 
         Role = BotJusticeRole.OnTrial;
         StandAt(character, trial.CourtRoom?.Defendant?.X, trial.CourtRoom?.Defendant?.Y, trial.CourtRoom?.Defendant?.Z);
+        if (trial.Step == TrialStep.ConfirmCriminalRecord)
+        {
+            TakePart(character, HearingOf(trial, now), now);
+            return true;
+        }
+
         if (trial.Step == TrialStep.ClosingStatement && _actedAtStep != trial.Step)
         {
-            // A bot has nothing to say for itself
+            if (!_saidLastWords && s_hearings.TryGetValue(trial.Id, out var hearing))
+            {
+                var lastWords = hearing.LastWords();
+                _saidLastWords = true;
+                _actAt = now + BotHearing.ReadingTime(lastWords) + TimeSpan.FromSeconds(Random.Shared.Next(4, 9));
+                SayInCourt(lastWords, now + TimeSpan.FromSeconds(2));
+                return true;
+            }
+
+            if (_saidLastWords && now < _actAt)
+                return true;
+
             _actedAtStep = trial.Step;
             var trialId = trial.Id;
             bot.Send<CSSkipFinalStatementPacket>(stream => stream.Write(trialId));
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The questioning of a trial, the first bot that asks for it sets it up
+    /// </summary>
+    /// <returns>Null when nobody would read it</returns>
+    private static BotHearing HearingOf(TrialData trial, DateTime now)
+    {
+        if (!Config.Chatter || !Config.CourtChat || trial.Defendant == null)
+            return null;
+        if (s_hearings.TryGetValue(trial.Id, out var running))
+            return running;
+        if (!BotChatter.HasReaders(now))
+            return null;
+
+        foreach (var over in s_hearings.Keys.Except(TrialManager.Instance.GetTrials().Select(other => other.Id)).ToList())
+            s_hearings.TryRemove(over, out _);
+
+        // A trial that ends in the middle of a question looks odd, so there is some time left for those who still read
+        var end = trial.CurrentStepEndTime - TimeSpan.FromSeconds(45);
+        if (end > now + s_longestHearing)
+            end = now + s_longestHearing;
+        var jurors = trial.Jury.Values.Where(box => box.JuryMember != null && !box.ConfirmTestimony && BotManager.IsBot(box.JuryMember))
+            .Select(box => box.JuryMember.Id).ToList();
+        var plea = Random.Shared.Next(100) < Config.CourtAdmitPercent ? BotPlea.Guilty : BotPlea.Innocent;
+        var hearing = new BotHearing(trial.DefendantId, trial.DefendantName, BotManager.IsBot(trial.Defendant), plea, jurors, FactsOf(trial),
+            Math.Max(0, Config.CourtQuestions), now, end, Random.Shared);
+        return s_hearings.GetOrAdd(trial.Id, hearing);
+    }
+
+    /// <summary>
+    /// What the record says, with the names a person would use
+    /// </summary>
+    private static List<BotCrimeFact> FactsOf(TrialData trial)
+    {
+        return trial.EvidenceList.ToList().Select(crime =>
+        {
+            var what = crime.DoodadTemplate == 0 ? null : LocalizationManager.Instance.Get("doodad_almighties", "name", crime.DoodadTemplate);
+            var victim = crime.Victim == 0 ? null : NameManager.Instance.GetCharacterName(crime.Victim);
+            var zone = ZoneManager.Instance.GetZoneById(crime.ZoneKey);
+            return new BotCrimeFact(crime.CrimeKind, BotJusticeRules.PlainName(what), victim, zone == null ? null : BotChatter.ZoneName(zone.GroupId));
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Says the bot's next line in court
+    /// </summary>
+    /// <returns>True while the questioning goes on</returns>
+    private bool TakePart(Character character, BotHearing hearing, DateTime now)
+    {
+        if (hearing == null || hearing.IsOver(now))
+            return false;
+
+        _nextCheck = now + s_hearingInterval;
+        SayInCourt(hearing.Say(character.Id, now), now);
+        return true;
+    }
+
+    private void SayInCourt(string text, DateTime at)
+    {
+        if (text == null)
+            return;
+
+        bot.Social.Chatter.SayInCourt(text, at);
+        Interlocked.Increment(ref s_courtLines);
+    }
+
+    /// <summary>
+    /// Somebody wrote in trial chat and the bot is in the same courtroom
+    /// </summary>
+    public void HeardInCourt(Character character, uint senderId, string message)
+    {
+        if (Role is not (BotJusticeRole.OnTrial or BotJusticeRole.Juror) || !s_hearings.TryGetValue(_trialId, out var hearing))
+            return;
+        if (WorldManager.Instance.GetCharacterById(senderId) is not { } sender || BotManager.IsBot(sender))
+            return;
+
+        var now = DateTime.UtcNow;
+        hearing.Heard(senderId, now);
+        if (Role == BotJusticeRole.OnTrial)
+            SayInCourt(hearing.Reply(message, now), now + TimeSpan.FromSeconds(Random.Shared.Next(3, 7)));
     }
 
     private bool UpdateJail(Character character)
@@ -357,6 +470,10 @@ public class BotJustice(Bot bot)
         StandAt(character, seat?.X, seat?.Y, seat?.Z);
 
         if (trial.Step is not (TrialStep.ConfirmCriminalRecord or TrialStep.JuryVerdict) || _actedAtStep == trial.Step)
+            return true;
+
+        // The record is confirmed when all questions are asked
+        if (trial.Step == TrialStep.ConfirmCriminalRecord && TakePart(character, HearingOf(trial, now), now))
             return true;
 
         if (_actAt == default)

@@ -123,6 +123,21 @@
         public int TrialChatOwnPercent { get; set; } = 70;
 
         /// <summary>
+        /// Whether bots talk in trial chat. The one in the dock says whether it is guilty and answers, those on the jury ask questions.
+        /// </summary>
+        public bool CourtChat { get; set; } = true;
+
+        /// <summary>
+        /// How many of every hundred bots in the dock admit what they did, the others claim to be innocent
+        /// </summary>
+        public int CourtAdmitPercent { get; set; } = 35;
+
+        /// <summary>
+        /// How many questions each bot on a jury asks the defendant, 0 for a silent jury
+        /// </summary>
+        public int CourtQuestions { get; set; } = 2;
+
+        /// <summary>
         /// Minutes between two complaints of a bot that sits in jail, 0 for a quiet prisoner
         /// </summary>
         public int JailChatMinutes { get; set; } = 4;

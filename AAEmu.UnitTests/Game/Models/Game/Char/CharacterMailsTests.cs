@@ -214,7 +214,7 @@ public sealed class CharacterMailsTests
         SendMail(MailType.SysExpress, 0);
         _packets.Clear();
 
-        _player.Mails.OpenMailbox();
+        _player.Mails.OpenMailbox(MailBoxListKind.Commercial);
 
         var body = _packets.OfType<SCMailBodyPacket>().Single();
         var sent = body.Write(new PacketStream());
@@ -242,6 +242,70 @@ public sealed class CharacterMailsTests
         await Assert.That(_packets.OfType<SCMailListPacket>().Count()).IsEqualTo(2);
     }
 
+    /// <summary>
+    /// A player bought three times in the auction house and had taken the first item, the mailbox showed 2 of 3 letters and kept loading
+    /// </summary>
+    [Test]
+    public async Task ListMail_InboxWithAReadLetter_ListsEveryLetterForTheInbox()
+    {
+        var read = SendMail(MailType.AucBidWin, 0, 1);
+        var second = SendMail(MailType.AucBidWin, 0, 1);
+        var third = SendMail(MailType.AucBidWin, 0, 1);
+        SendMail(MailType.Promotion, 0, 1);
+        ClickReceiveAll(read.Id);
+        _packets.Clear();
+
+        RequestList(1, 3, 1);
+
+        var listed = _packets.OfType<SCMailListPacket>().Select(ReadListed).ToList();
+        await Assert.That(listed.Select(mail => mail.Id)).IsEquivalentTo([read.Id, second.Id, third.Id]);
+        await Assert.That(listed.All(mail => mail is { IsSent: false, Total: 3, Kind: 1, Left: 0 })).IsTrue();
+        await Assert.That(listed.Single(mail => mail.Id == read.Id).Status).IsEqualTo((byte)MailStatus.Read);
+
+        var end = _packets.OfType<SCMailListEndPacket>().Single().Write(new PacketStream());
+        await Assert.That(end.Count).IsEqualTo(33);
+        await Assert.That(end.ReadByte()).IsEqualTo((byte)1);
+        end.ReadInt32();
+        await Assert.That(end.ReadInt32()).IsEqualTo(3);
+    }
+
+    [Test]
+    [Arguments((byte)2, MailType.SysExpress, true)]
+    [Arguments((byte)3, MailType.Promotion, false)]
+    [Arguments((byte)4, MailType.MiaRecv, false)]
+    public async Task ListMail_OtherLists_HoldOnlyTheirOwnLetters(byte kind, MailType type, bool isSent)
+    {
+        SendMail(MailType.SysExpress, 0);
+        var wanted = SendMail(type, 0);
+        if (isSent)
+        {
+            wanted.Header.SenderId = PlayerId;
+            wanted.Header.ReceiverId = PlayerId + 1;
+        }
+        _packets.Clear();
+
+        RequestList(kind, 1, 10);
+
+        var listed = ReadListed(_packets.OfType<SCMailListPacket>().Single());
+        await Assert.That((listed.Id, listed.IsSent, listed.Total, listed.Kind)).IsEqualTo((wanted.Id, isSent, 1, kind));
+        await Assert.That(_packets.OfType<SCMailListEndPacket>().Single().Write(new PacketStream()).ReadByte()).IsEqualTo(kind);
+    }
+
+    [Test]
+    [Arguments((byte)0)]
+    [Arguments((byte)77)]
+    public async Task ListMail_UnknownList_SendsAllOfThem(byte kind)
+    {
+        SendMail(MailType.SysExpress, 0);
+        SendMail(MailType.Promotion, 0);
+        _packets.Clear();
+
+        RequestList(kind, 1, 10);
+
+        await Assert.That(string.Join(",", _packets.OfType<SCMailListPacket>().Select(packet => ReadListed(packet).Kind))).IsEqualTo("1,3");
+        await Assert.That(_packets.OfType<SCMailListEndPacket>().Count()).IsEqualTo(4);
+    }
+
     [Test]
     public async Task DeletedMail_ItsNumberIsNotGivenToTheNextOne()
     {
@@ -266,6 +330,30 @@ public sealed class CharacterMailsTests
         if (!mail.Send())
             throw new InvalidOperationException("test mail was not sent");
         return mail;
+    }
+
+    private void RequestList(byte kind, int start, int count)
+    {
+        var packet = new CSListMailPacket { Connection = _player.Connection };
+        packet.Read(new PacketStream().Write(kind).Write(start).Write(count).Write(false).Write(false));
+    }
+
+    private static (bool IsSent, int Total, long Id, byte Status, byte Kind, int Left) ReadListed(SCMailListPacket packet)
+    {
+        var data = packet.Write(new PacketStream());
+        var isSent = data.ReadBoolean();
+        var total = data.ReadInt32();
+        var id = data.ReadInt64();
+        data.ReadByte();
+        var status = data.ReadByte();
+        data.ReadString();
+        data.ReadString();
+        data.ReadByte();
+        data.ReadString();
+        data.ReadDateTime();
+        data.ReadBoolean();
+        data.ReadInt64();
+        return (isSent, total, id, status, data.ReadByte(), data.LeftBytes);
     }
 
     private Item MakeItem(int count) => new(0, _nextItemId++, _shard, count);

@@ -32,7 +32,7 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
     private ConcurrentDictionary<long, ChatChannel> RaidChannels { get; }= new();
     private ConcurrentDictionary<FactionsEnum, ChatChannel> GuildChannels { get; }= new();
     private ConcurrentDictionary<long, ChatChannel> FamilyChannels { get; } = new();
-    private ConcurrentDictionary<CourtRoomRegion, ChatChannel> CourtRoomChannels { get; } = new();
+    private ConcurrentDictionary<uint, ChatChannel> CourtRoomChannels { get; } = new();
 
     /// <summary>
     /// Creates default channels
@@ -51,11 +51,7 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
         _ = AddNationChannel(Race.Nuian, FactionsEnum.NuiaAlliance, "Nuian-Elf-Dwarf");
         _ = AddNationChannel(Race.Hariharan, FactionsEnum.HaranyaAlliance, "Harani-Firran-Warborn");
 
-        // Create the channels of the two courts
-        _ = AddTrialChatChannel(CourtRoomRegion.Nuian, FactionsEnum.NuiaAlliance, "Nuian Court");
-        _ = AddTrialChatChannel(CourtRoomRegion.Haranyan, FactionsEnum.HaranyaAlliance, "Haranyan Court");
-
-        // Zone, Party/Raid, Guild, Family channels are created on the fly
+        // Zone, Party/Raid, Guild, Family and courtroom channels are created on the fly
     }
 
     /// <summary>
@@ -155,20 +151,12 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
     }
 
     /// <summary>
-    /// Creates the chat channel of a court
+    /// Gets the chat channel of a courtroom. Each has its own, two trials of a side can run at the same time.
     /// </summary>
-    private bool AddTrialChatChannel(CourtRoomRegion region, FactionsEnum factionId, string name)
+    public ChatChannel GetTrialChat(TrialCourtRoom courtRoom)
     {
-        var channel = new ChatChannel { ChatType = ChatType.Judge, Faction = factionId, InternalId = (uint)factionId, InternalName = name };
-        return CourtRoomChannels.TryAdd(region, channel);
-    }
-
-    /// <summary>
-    /// Gets the chat channel of a court
-    /// </summary>
-    public ChatChannel GetTrialChat(CourtRoomRegion courtRegion)
-    {
-        return CourtRoomChannels.GetValueOrDefault(courtRegion, NullChannel);
+        return CourtRoomChannels.GetOrAdd(courtRoom.Id,
+            id => new ChatChannel { ChatType = ChatType.Judge, Faction = courtRoom.Faction, InternalId = id, InternalName = courtRoom.Name });
     }
 
     /// <summary>
@@ -178,7 +166,7 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
     public ChatChannel GetTrialChat(Character character)
     {
         var trial = TrialManager.Instance.GetParticipatingTrial(character);
-        return trial == null ? null : GetTrialChat(trial.CourtRegion);
+        return trial?.CourtRoom == null ? null : GetTrialChat(trial.CourtRoom);
     }
 
     /// <summary>

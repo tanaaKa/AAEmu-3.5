@@ -150,6 +150,21 @@ public partial class BotChatter(Bot bot)
         Interlocked.Increment(ref s_saidWorld);
     }
 
+    /// <summary>Whether a player is online who could read what bots say</summary>
+    internal static bool HasReaders(DateTime now) => PlayersOnline(now) > 0;
+
+    /// <summary>
+    /// Has the bot write in trial chat, which only works while it takes part in a trial
+    /// </summary>
+    public void SayInCourt(string text, DateTime at)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        Schedule(at, ChatType.Judge, null, text);
+        Interlocked.Increment(ref s_saidWorld);
+    }
+
     /// <summary>
     /// Has the bot say a line at a later moment, the way a person needs a few seconds to type
     /// </summary>
@@ -414,6 +429,12 @@ public partial class BotChatter(Bot bot)
     {
         if (!Config.Chatter)
             return;
+        if (type == ChatType.Judge)
+        {
+            bot.Brain.Justice.HeardInCourt(character, senderId, message);
+            return;
+        }
+
         if (type is not (ChatType.White or ChatType.Shout or ChatType.Ally or ChatType.Region or ChatType.Whisper or ChatType.Trade or ChatType.GroupFind)
             && !IsGroupChat(type))
             return;

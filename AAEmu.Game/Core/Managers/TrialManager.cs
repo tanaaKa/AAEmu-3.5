@@ -87,7 +87,7 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
             };
             // Seats and judge will be added after spawns
             CourtRooms.Add(courtRoom.Id, courtRoom);
-            courtRoom.TrialChatChannel = ChatManager.Instance.GetTrialChat(courtRoom.Region);
+            courtRoom.TrialChatChannel = ChatManager.Instance.GetTrialChat(courtRoom);
         }
 
         TaskManager.Instance.Schedule(new TrialUpdateTask(), null, TimeSpan.FromSeconds(5));
