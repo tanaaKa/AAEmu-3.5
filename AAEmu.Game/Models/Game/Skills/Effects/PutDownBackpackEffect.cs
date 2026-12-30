@@ -6,6 +6,7 @@ using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
 
@@ -13,6 +14,16 @@ namespace AAEmu.Game.Models.Game.Skills.Effects;
 
 public class PutDownBackpackEffect : EffectTemplate
 {
+    /// <summary>
+    /// The "Drop Trade Pack" skill every player has
+    /// </summary>
+    public const uint DropTradePackSkillId = 14902;
+
+    /// <summary>
+    /// A plain backpack on the ground that gives its item back for ten minutes
+    /// </summary>
+    private const uint PublicPackDoodadId = 3182;
+
     public uint BackpackDoodadId { get; set; }
 
     public override bool OnActionTime => false;
@@ -32,6 +43,32 @@ public class PutDownBackpackEffect : EffectTemplate
         var item = character.Inventory.Equipment.GetItemByItemId(packItem.ItemId);
         if (item == null) return;
 
+        PutDown(character, item, BackpackDoodadId);
+    }
+
+    /// <summary>
+    /// Some trade packs have no skill to put them down, most of them come from quests like the elk calf of 3840
+    /// </summary>
+    public static bool LacksDropSkill(Item item)
+    {
+        return item?.Template is BackpackTemplate { BackpackType: BackpackType.TradePack, UseSkillId: 0 };
+    }
+
+    /// <summary>
+    /// Puts down the worn trade pack if it has no skill of its own for that
+    /// </summary>
+    public static void PutDownWithoutOwnSkill(Character character)
+    {
+        var item = character.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
+        if (!LacksDropSkill(item))
+            return;
+
+        Logger.Info($"[PACK] {character.Name} puts down {item.TemplateId}");
+        PutDown(character, item, PublicPackDoodadId);
+    }
+
+    private static void PutDown(Character character, Item item, uint doodadId)
+    {
         if (PublicFarmManager.Instance.InPublicFarm(character.ParentWorld.Template, character.Transform.World.Position))
         {
             character.SendErrorMessage(ErrorMessageType.CommonFarmNotAllowedType);
@@ -64,10 +101,10 @@ public class PutDownBackpackEffect : EffectTemplate
             // Spawn doodad
             Logger.Debug("PutDownPackEffect");
 
-            var doodad = DoodadManager.Instance.Create(caster.ParentWorld, 0, BackpackDoodadId, character, true);
+            var doodad = DoodadManager.Instance.Create(character.ParentWorld, 0, doodadId, character, true);
             if (doodad == null)
             {
-                Logger.Warn("Doodad {0}, from BackpackDoodadId could not be created", BackpackDoodadId);
+                Logger.Warn("Doodad {0}, from BackpackDoodadId could not be created", doodadId);
                 return;
             }
             doodad.IsPersistent = true;

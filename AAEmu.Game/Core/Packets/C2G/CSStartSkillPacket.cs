@@ -149,6 +149,10 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
             return;
         }
 
+        // This skill has no effect of its own, the client uses the skill of the pack instead when there is one
+        if (skillId == PutDownBackpackEffect.DropTradePackSkillId)
+            PutDownBackpackEffect.PutDownWithoutOwnSkill(player);
+
         if (skillId == SkillsEnum.SlaveDismount && skill.InitialTarget is Slave targetSlave)
             player.ParentWorld.SlaveManager.UnbindSlave(player, targetSlave.TlId, AttachUnitReason.SlaveBinding);
 
