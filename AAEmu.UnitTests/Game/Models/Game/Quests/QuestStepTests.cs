@@ -184,6 +184,92 @@ public class QuestStepTests
         await Assert.That(sent[2]).IsEqualTo((0u, QuestStatus.Ready));
     }
 
+    [Test]
+    // Under Dahuta's Veil (3900) still lists the orb of an older version, and only the cutscene counts
+    [Arguments(true, QuestComponentKind.Progress)]
+    // A Fair Trade (5408) has no other step to start with
+    [Arguments(false, QuestComponentKind.None)]
+    public async Task GoToNextStep_ReplacedGoalsInTheNoneStep_AreLeftOut(bool hasStart, QuestComponentKind expected)
+    {
+        var quest = CreateCinemaQuest(hasStart, new CharacterMock { Id = 1, Name = "Ash" });
+
+        quest.Step = hasStart ? QuestComponentKind.Start : QuestComponentKind.None;
+        if (hasStart)
+            quest.GoToNextStep();
+
+        await Assert.That(quest.Step).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task LeaveReplacedStep_StoredQuestThatWasStuck_WaitsForTheCutscene()
+    {
+        var sent = new List<uint>();
+        var owner = new CharacterMock { Id = 1, Name = "Ash" };
+        owner.Connection = new GameConnection(new BotSession
+        {
+            SkipEncoding = true,
+            PacketObserver = packet =>
+            {
+                if (packet is SCQuestContextUpdatedPacket)
+                    sent.Add((uint)s_componentId.GetValue(packet)!);
+            }
+        });
+        var quest = CreateCinemaQuest(true, owner);
+        quest.Step = QuestComponentKind.None;
+        quest.Objectives[0] = 1;
+
+        quest.LeaveReplacedStep();
+        quest.ReplayCinema();
+
+        await Assert.That(quest.Step).IsEqualTo(QuestComponentKind.Progress);
+        await Assert.That(quest.Objectives[0]).IsEqualTo(0);
+        await Assert.That(quest.AwaitsCinema()).IsTrue();
+        await Assert.That(sent).IsEquivalentTo([18602u]);
+
+        quest.Objectives[0] = 1;
+        await Assert.That(quest.AwaitsCinema()).IsFalse();
+    }
+
+    [Test]
+    [Arguments(0, false, 41768u)]
+    [Arguments(2, false, 41769u)]
+    // The player was asked and chose nothing
+    [Arguments(0, true, 0u)]
+    public async Task RunAct_RewardsToChooseFrom_AQuestThatCompletesItselfGivesTheFirst(int chosen, bool hasReport, uint expected)
+    {
+        var template = new QuestTemplate { Id = 3900 };
+        if (hasReport)
+            AddComponent(template, 1, QuestComponentKind.Ready);
+        var reward = AddComponent(template, 2, QuestComponentKind.Reward);
+        for (var i = 1; i <= 2; i++)
+            reward.ActTemplates.Add(new QuestActSupplySelectiveItem(reward) { ActId = (uint)i, ItemId = 41767u + (uint)i, Count = 1, ThisSelectiveIndex = i });
+        var quest = CreateQuest(template, new CharacterMock { Id = 1, Name = "Ash" });
+        quest.SelectedRewardIndex = chosen;
+
+        foreach (var questAct in quest.QuestSteps[QuestComponentKind.Reward].Components[2].Acts)
+            questAct.RunAct();
+
+        await Assert.That(quest.QuestRewardItemsPool.Select(item => item.TemplateId).SingleOrDefault()).IsEqualTo(expected);
+    }
+
+    private Quest CreateCinemaQuest(bool hasStart, CharacterMock owner)
+    {
+        var template = new QuestTemplate { Id = 3900 };
+        var old = AddComponent(template, 18603, QuestComponentKind.None);
+        old.ActTemplates.Add(new QuestActObjInteraction(old) { ActId = 1, Count = 1, ThisComponentObjectiveIndex = 0 });
+        if (hasStart)
+            AddComponent(template, 18602, QuestComponentKind.Start);
+        var progress = AddComponent(template, 32016, QuestComponentKind.Progress);
+        progress.ActTemplates.Add(new QuestActObjCinema(progress) { ActId = 2, CinemaId = 167, Count = 1, ThisComponentObjectiveIndex = 0 });
+        return CreateQuest(template, owner);
+    }
+
+    private static Quest CreateQuest(QuestTemplate template, CharacterMock owner)
+    {
+        return new Quest(template, owner, Mock.Of<IQuestManager>().Object, Mock.Of<ITaskManager>().Object,
+            Mock.Of<ISkillManager>().Object, Mock.Of<IExpressTextManager>().Object, Mock.Of<IWorldManager>().Object);
+    }
+
     private QuestComponentTemplate AddComponent(QuestTemplate template, uint id, QuestComponentKind kind)
     {
         var component = new QuestComponentTemplate(template) { Id = id, KindId = kind };

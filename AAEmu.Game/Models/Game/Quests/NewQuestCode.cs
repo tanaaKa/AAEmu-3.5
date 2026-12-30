@@ -1,5 +1,6 @@
 ﻿using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.StaticValues;
@@ -18,9 +19,14 @@ public partial class Quest
     public void CreateQuestSteps()
     {
         QuestSteps.Clear(); // Clear it just to be sure
+        // With a Start step next to it the None step only holds what the game's makers replaced, and the client does not show it
+        var hasStart = Template.Components.Values.Any(component => component.KindId == QuestComponentKind.Start);
         // Add Components to Steps (and create them)
         foreach (var (componentId, componentTemplate) in Template.Components)
         {
+            if (hasStart && componentTemplate.KindId == QuestComponentKind.None)
+                continue;
+
             if (!QuestSteps.TryGetValue(componentTemplate.KindId, out var step))
             {
                 step = new QuestStep(componentTemplate.KindId, this);
@@ -205,6 +211,40 @@ public partial class Quest
             if (QuestSteps.ContainsKey(Step))
                 break;
         }
+    }
+
+    /// <summary>
+    /// Moves a stored quest on that still waits in a None step the server no longer uses
+    /// </summary>
+    public void LeaveReplacedStep()
+    {
+        if (Step != QuestComponentKind.None || QuestSteps.ContainsKey(QuestComponentKind.None))
+            return;
+
+        GoToNextStep();
+        Array.Clear(Objectives);
+    }
+
+    /// <summary>
+    /// Whether the quest waits for a cutscene the player has not seen to the end
+    /// </summary>
+    public bool AwaitsCinema()
+    {
+        return Step == QuestComponentKind.Progress &&
+               QuestSteps.TryGetValue(Step, out var progress) &&
+               progress.Components.Values.SelectMany(component => component.Acts)
+                   .Any(questAct => questAct.Template is QuestActObjCinema && questAct.GetObjective(this) < 1);
+    }
+
+    /// <summary>
+    /// Tells the client once more that the step before the cutscene is finished, which makes it play
+    /// </summary>
+    public void ReplayCinema()
+    {
+        var finished = QuestSteps.Values.Where(step => step.ThisStep < Step).MaxBy(step => step.ThisStep);
+        var componentId = finished?.Components.Values.FirstOrDefault()?.Template.Id ?? 0;
+        if (componentId != 0)
+            Owner?.SendPacket(new SCQuestContextUpdatedPacket(this, componentId));
     }
 
     #endregion Framework

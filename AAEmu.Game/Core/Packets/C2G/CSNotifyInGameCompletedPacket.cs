@@ -9,6 +9,7 @@ public class CSNotifyInGameCompletedPacket() : GamePacket(CSOffsets.CSNotifyInGa
     public override void Read(PacketStream stream)
     {
         WorldManager.Instance.OnPlayerJoin(Connection.ActiveChar);
+        Connection.ActiveChar.Quests?.PlayMissedCinema();
         Logger.Info($"NotifyInGameCompleted SubZoneId {Connection.ActiveChar.SubZoneId}, {Connection.ActiveChar?.Name} ({Connection.ActiveChar?.Id})");
     }
 }

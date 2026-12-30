@@ -591,6 +591,22 @@ public class CharacterQuests(Character owner)
     }
 
     /// <summary>
+    /// A stored quest that still waits for its cutscene
+    /// </summary>
+    private Quest _missedCinema;
+
+    /// <summary>
+    /// Plays the cutscene of a stored quest after login. Without it a player who left too early could never finish the quest.
+    /// </summary>
+    public void PlayMissedCinema()
+    {
+        var quest = _missedCinema;
+        _missedCinema = null;
+        if (quest != null && ActiveQuests.GetValueOrDefault(quest.TemplateId) == quest && quest.AwaitsCinema())
+            quest.ReplayCinema();
+    }
+
+    /// <summary>
     /// Sends list of quest completed blocks (200 / packet)
     /// </summary>
     public void SendCompleted()
@@ -717,6 +733,9 @@ public class CharacterQuests(Character owner)
                     quest.ReadData((byte[])reader.GetValue("data"));
                     // Older versions stored quests without a valid status and the client does not track those
                     quest.Status = oldStatus == QuestStatus.Invalid ? QuestStatus.Progress : oldStatus;
+                    quest.LeaveReplacedStep();
+                    if (quest.AwaitsCinema())
+                        _missedCinema = quest;
                     ActiveQuests[quest.TemplateId] = quest;
                     quest.QuestInitialized();
                     quest.RequestEvaluation();

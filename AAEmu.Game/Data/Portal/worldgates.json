@@ -688,5 +688,105 @@
         "Z": 166.6,
         "Yaw": 0,
         "SubZoneId": 100838
+    },
+    {
+        "Id": 732,
+        "Name": "Ehnoir after the quest Under Dahuta's Veil",
+        "ZoneId": 133,
+        "X": 11548.1,
+        "Y": 11830.4,
+        "Z": 110.2,
+        "Yaw": 0,
+        "SubZoneId": 100732
+    },
+    {
+        "Id": 68,
+        "Name": "Snowfall Station",
+        "ZoneId": 193,
+        "X": 6627.6,
+        "Y": 13141.2,
+        "Z": 1003.2,
+        "Yaw": 0,
+        "SubZoneId": 100068
+    },
+    {
+        "Id": 831,
+        "Name": "Biern's House in Marianople",
+        "ZoneId": 183,
+        "X": 10942.4,
+        "Y": 12002.6,
+        "Z": 131.6,
+        "Yaw": 0,
+        "SubZoneId": 100831
+    },
+    {
+        "Id": 750,
+        "Name": "Karkasse Ridgelands, near Eldris",
+        "ZoneId": 145,
+        "X": 9725.7,
+        "Y": 17200.6,
+        "Z": 128.8,
+        "Yaw": 0,
+        "SubZoneId": 100750
+    },
+    {
+        "Id": 804,
+        "Name": "Sunbite Wilds, start of the Warborn",
+        "ZoneId": 157,
+        "X": 19218.05,
+        "Y": 6787.05,
+        "Z": 285.72,
+        "Yaw": -124,
+        "SubZoneId": 100804
+    },
+    {
+        "Id": 871,
+        "Name": "Sebath's Hideout, inside",
+        "ZoneId": 288,
+        "X": 19089.0,
+        "Y": 29491.2,
+        "Z": 288.3,
+        "Yaw": 0,
+        "SubZoneId": 100871
+    },
+    {
+        "Id": 872,
+        "Name": "Sebath's Hideout, entrance",
+        "ZoneId": 288,
+        "X": 19103.2,
+        "Y": 29455.0,
+        "Z": 294.4,
+        "Yaw": 0,
+        "SubZoneId": 100872
+    },
+    {
+        "Id": 868,
+        "Name": "Abandoned Warehouse in Whalesong Harbor, inside",
+        "ZoneId": 310,
+        "X": 16484.8,
+        "Y": 28101.9,
+        "Z": 105.4,
+        "Yaw": 0,
+        "SubZoneId": 100868
+    },
+    {
+        "Id": 869,
+        "Name": "Abandoned Warehouse in Whalesong Harbor, outside",
+        "ZoneId": 310,
+        "X": 16499.0,
+        "Y": 28109.8,
+        "Z": 105.1,
+        "Yaw": 0,
+        "SubZoneId": 100869
+    },
+    {
+        "Id": 870,
+        "Name": "Abandoned Warehouse in Whalesong Harbor, outside after the talk with Jakar",
+        "ZoneId": 310,
+        "X": 16499.0,
+        "Y": 28109.8,
+        "Z": 105.1,
+        "Yaw": 0,
+        "SubZoneId": 100870
     }
 ]
