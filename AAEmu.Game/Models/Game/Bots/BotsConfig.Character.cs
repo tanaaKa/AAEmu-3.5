@@ -88,7 +88,7 @@
         public int TitleGivePercent { get; set; } = 15;
 
         /// <summary>
-        /// Bots sometimes swap one of their three skill trees for another. With <see cref="RoleBuilds"/> only for one that suits the others.
+        /// Bots sometimes swap one of their three skill trees for another. It is free for them. With <see cref="RoleBuilds"/> only for one that suits the others.
         /// </summary>
         public bool TreeSwaps { get; set; } = true;
 
@@ -101,11 +101,6 @@
         /// The lowest level a bot swaps a tree at
         /// </summary>
         public int TreeSwapMinLevel { get; set; } = 15;
-
-        /// <summary>
-        /// What a swap costs the bot, in copper
-        /// </summary>
-        public int TreeSwapPrice { get; set; } = 50000;
 
         /// <summary>
         /// A bot only swaps a tree with a skill manager NPC this close, 0 to swap anywhere

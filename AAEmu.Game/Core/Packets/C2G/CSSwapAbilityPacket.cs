@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Models.Game.Skills;
 
@@ -13,6 +14,7 @@ public class CSSwapAbilityPacket() : GamePacket(CSOffsets.CSSwapAbilityPacket, 5
         var abilityId = stream.ReadByte();
         var auap = stream.ReadBoolean();
 
-        Connection.ActiveChar.Abilities.Swap((AbilityType)oldAbilityId, (AbilityType)abilityId);
+        var character = Connection.ActiveChar;
+        character?.Abilities.TrySwap((AbilityType)oldAbilityId, (AbilityType)abilityId, BotManager.IsBot(character));
     }
 }

@@ -1,5 +1,6 @@
 ﻿using AAEmu.Commons.Network;
 using AAEmu.Commons.Utils;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Game;
 
@@ -26,5 +27,6 @@ public class CSSpawnCharacter2Packet() : GamePacket(CSOffsets.CSSpawnCharacter2P
 
         Logger.Debug("TeleportEnded, X: {0}, Y: {1}, Z: {2}", x, y, z);
         WorldManager.ResendVisibleObjectsToCharacter(character);
+        TrialManager.Instance.SeatJuror(character);
     }
 }

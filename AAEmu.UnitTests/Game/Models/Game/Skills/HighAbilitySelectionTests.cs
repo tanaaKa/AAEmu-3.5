@@ -93,6 +93,55 @@ public class HighAbilitySelectionTests
     }
 
     [Test]
+    // Level 12 costs 72 silver, as the client shows it
+    [Arguments(AbilityType.Fight, AbilityType.Love, 12, 7200, false, true, 0)]
+    [Arguments(AbilityType.Fight, AbilityType.Love, 12, 7199, false, false, 7199)]
+    [Arguments(AbilityType.Fight, AbilityType.Love, 12, 0, true, true, 0)]
+    [Arguments(AbilityType.Fight, AbilityType.Love, 12, 9000, true, true, 9000)]
+    // The third place is empty and is filled for free
+    [Arguments(AbilityType.None, AbilityType.Love, 12, 50, false, true, 50)]
+    // Nothing is charged for a change that is not possible
+    [Arguments(AbilityType.Magic, AbilityType.Love, 12, 9000, false, false, 9000)]
+    [Arguments(AbilityType.Fight, AbilityType.Wild, 12, 9000, false, false, 9000)]
+    [Arguments(AbilityType.Fight, AbilityType.Fight, 12, 9000, false, false, 9000)]
+    [Arguments(AbilityType.Fight, AbilityType.None, 12, 9000, false, false, 9000)]
+    [Arguments(AbilityType.Fight, AbilityType.General, 12, 9000, false, false, 9000)]
+    [Arguments(AbilityType.Fight, AbilityType.Trooper, 12, 9000, false, false, 9000)]
+    [Arguments(AbilityType.Fight, (AbilityType)99, 12, 9000, false, false, 9000)]
+    public async Task ChangingASkillsetCostsWhatTheClientShows(AbilityType from, AbilityType to, int level, int money, bool isFree,
+        bool isChanged, int left)
+    {
+        var formulaManager = new FormulaManager();
+        typeof(FormulaManager).GetProperty(nameof(FormulaManager.CalculationEngine))!.SetValue(formulaManager,
+            new Jace.CalculationEngine(new Jace.JaceOptions { CultureInfo = CultureInfo.InvariantCulture }));
+        var formulaField = typeof(Singleton<FormulaManager>).GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previousFormula = formulaField.GetValue(null);
+        formulaField.SetValue(null, formulaManager);
+        typeof(FormulaManager).GetField("_formulas", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(formulaManager,
+            new Dictionary<uint, Formula> { [(uint)FormulaKind.SwapAbilityCost] = new("pc_level * config_swap_ability_cost") });
+        try
+        {
+            var character = new Character(null)
+            {
+                Id = 1, ObjId = 100, Level = (byte)level, Money = money,
+                Ability1 = AbilityType.Fight, Ability2 = AbilityType.Wild, Ability3 = AbilityType.None
+            };
+            character.Abilities = new CharacterAbilities(character);
+            character.Skills = new CharacterSkills(character);
+
+            await Assert.That(character.Abilities.TrySwap(from, to, isFree)).IsEqualTo(isChanged);
+            await Assert.That(character.Money).IsEqualTo(left);
+            await Assert.That(character.Ability1).IsEqualTo(isChanged && from == AbilityType.Fight ? to : AbilityType.Fight);
+            await Assert.That(character.Ability2).IsEqualTo(AbilityType.Wild);
+            await Assert.That(character.Ability3).IsEqualTo(isChanged && from == AbilityType.None ? to : AbilityType.None);
+        }
+        finally
+        {
+            formulaField.SetValue(null, previousFormula);
+        }
+    }
+
+    [Test]
     public async Task ActivationPacketUsesTheNativePairOrdering()
     {
         var packet = new SCHighAbilityActivedPacket(123, 0, AbilityType.None, 1, AbilityType.Wild, false);

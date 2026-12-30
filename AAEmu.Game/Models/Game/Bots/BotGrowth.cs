@@ -212,7 +212,7 @@ public class BotGrowth(Bot bot)
 
     private bool SwapTree(Character character, int checkMinutes)
     {
-        if (!Config.TreeSwaps || character.Level < Config.TreeSwapMinLevel || character.Money < Config.TreeSwapPrice)
+        if (!Config.TreeSwaps || character.Level < Config.TreeSwapMinLevel)
             return false;
         if (bot.Social.Leader != null)
             return false;
@@ -247,8 +247,6 @@ public class BotGrowth(Bot bot)
         if (character.Ability2 != coming && character.Ability3 != coming)
             return false;
 
-        if (Config.TreeSwapPrice > 0)
-            character.SubtractMoney(SlotType.Inventory, Config.TreeSwapPrice);
         Interlocked.Increment(ref s_swaps);
         BotLeveler.Outfit(character, Random.Shared);
         Logger.Info($"Bot {bot.Name} swapped {leaving} for {coming} and is now a {BotBuilds.ClassName(character)}");

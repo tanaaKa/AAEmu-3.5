@@ -113,18 +113,7 @@ public class CharacterAbilities
             {
                 if (oldAbility == newAbility)
                     return false;
-                var formula = FormulaManager.Instance.GetFormula((uint)FormulaKind.SwapAbilityCost);
-                if (formula == null)
-                    return false;
-                var amount = formula.Evaluate(new Dictionary<string, double>
-                {
-                    ["pc_level"] = Owner.Level,
-                    ["config_swap_ability_cost"] = 600
-                });
-                if (!double.IsFinite(amount) || amount < 0 || amount > int.MaxValue)
-                    return false;
-                var cost = (int)Math.Round(amount);
-                if (cost > 0 && !Owner.ChangeMoney(SlotType.Inventory, SlotType.None, cost, ItemTaskType.AbilityChange))
+                if (!TryPaySwap())
                     return false;
             }
             abilities[slot] = newKind == 1 ? newAbility : AbilityType.None;
@@ -138,6 +127,26 @@ public class CharacterAbilities
                 isSwapAbilitySet), true);
             return true;
         }
+    }
+
+    /// <summary>
+    /// Takes the price of a change from the character, the same amount the client shows
+    /// </summary>
+    /// <returns>False when the character cannot pay it</returns>
+    private bool TryPaySwap()
+    {
+        var formula = FormulaManager.Instance.GetFormula((uint)FormulaKind.SwapAbilityCost);
+        if (formula == null)
+            return false;
+        var amount = formula.Evaluate(new Dictionary<string, double>
+        {
+            ["pc_level"] = Owner.Level,
+            ["config_swap_ability_cost"] = 600
+        });
+        if (!double.IsFinite(amount) || amount < 0 || amount > int.MaxValue)
+            return false;
+        var cost = (int)Math.Round(amount);
+        return cost == 0 || Owner.ChangeMoney(SlotType.Inventory, SlotType.None, cost, ItemTaskType.AbilityChange);
     }
 
     public List<AbilityType> GetActiveAbilities()
@@ -229,6 +238,28 @@ public class CharacterAbilities
         NoteLevels();
     }
 
+    /// <summary>
+    /// Changes a skillset at the request of the client. Filling an empty place is free, any other change has its price.
+    /// </summary>
+    /// <param name="isFree">Whether nothing is charged, as for bots</param>
+    /// <returns>False when the change is not possible or the character cannot pay</returns>
+    internal bool TrySwap(AbilityType oldAbilityId, AbilityType abilityId, bool isFree)
+    {
+        AbilityType[] current = [Owner.Ability1, Owner.Ability2, Owner.Ability3];
+        if (abilityId is AbilityType.General or AbilityType.None || IsSpecialAbility(abilityId) || !Abilities.ContainsKey(abilityId)
+            || !current.Contains(oldAbilityId) || current.Contains(abilityId))
+            return false;
+
+        if (!isFree && oldAbilityId is not (AbilityType.None or AbilityType.General) && !TryPaySwap())
+            return false;
+
+        Swap(oldAbilityId, abilityId);
+        return true;
+    }
+
+    /// <summary>
+    /// Changes a skillset without any check or price
+    /// </summary>
     public void Swap(AbilityType oldAbilityId, AbilityType abilityId)
     {
         if (IsSpecialAbility(abilityId))

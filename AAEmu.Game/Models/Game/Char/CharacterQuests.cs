@@ -8,10 +8,12 @@ using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Expeditions;
 using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Quests.Templates;
+using AAEmu.Game.Models.Game.Skills.Effects;
 using MySql.Data.MySqlClient;
 
 using NLog;
@@ -72,6 +74,34 @@ public class CharacterQuests(Character owner)
         var questBlockId = questId / 64;
         var questBlockIndex = (int)(questId % 64);
         return CompletedQuests.TryGetValue(questBlockId, out var questBlock) && questBlock.Body.Get(questBlockIndex);
+    }
+
+    /// <summary>
+    /// Takes away a quest pack whose quest is already handed in. A server that stopped before its last save could bring one back.
+    /// </summary>
+    public void RemoveLeftoverPack()
+    {
+        var pack = Owner.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
+        if (!PutDownBackpackEffect.LacksDropSkill(pack) || !IsLeftover(pack.TemplateId, QuestManager.Instance.GetTemplates()))
+            return;
+
+        Logger.Info($"[PACK] {Owner.Name} still carried {pack.TemplateId} of a finished quest, removed it");
+        Owner.Inventory.Equipment.RemoveItem(ItemTaskType.Invalid, pack, true);
+    }
+
+    /// <returns>True if a finished quest should have taken the item back and no active quest needs it</returns>
+    internal bool IsLeftover(uint itemId, IEnumerable<QuestTemplate> templates)
+    {
+        static IEnumerable<QuestActTemplate> Acts(IQuestTemplate template) => template.Components.Values.SelectMany(component => component.ActTemplates);
+
+        if (ActiveQuests.Values.SelectMany(quest => Acts(quest.Template)).Any(act =>
+                act is QuestActSupplyItem supply && supply.ItemId == itemId
+                || act is QuestActObjItemGather gather && gather.ItemId == itemId
+                || act is QuestActObjItemUse use && use.ItemId == itemId))
+            return false;
+
+        return templates.Any(template => HasQuestCompleted(template.Id) && Acts(template).Any(act =>
+            act is QuestActSupplyItem { Cleanup: true } supply && supply.ItemId == itemId && supply.ParentComponent.KindId != QuestComponentKind.Reward));
     }
 
     /// <summary>

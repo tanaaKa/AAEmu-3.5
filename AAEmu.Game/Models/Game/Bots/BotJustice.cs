@@ -123,6 +123,7 @@ public class BotJustice(Bot bot)
     private static int s_jailed;
     private static int s_chatLines;
     private static int s_courtLines;
+    private static readonly Lock s_juryLock = new();
     private static readonly ConcurrentDictionary<uint, BotHearing> s_hearings = new();
     private static readonly ConcurrentDictionary<(uint Trial, TrialStep Step), int> s_chimes = new();
 
@@ -267,12 +268,17 @@ public class BotJustice(Bot bot)
 
             ChimeIn(character, trials);
 
-            if (now >= _nextIdleCheck && !character.IsInBattle && !character.IsDead)
+            if (!character.IsInBattle && !character.IsDead)
             {
-                _nextIdleCheck = now + s_idleInterval;
-                KeepJuryPoints(character);
-                if (!TakeJurySeat(character, trials))
-                    LookForEvidence(character, now);
+                // A free seat holds up the whole court, the rest can wait
+                var hasSeat = TakeJurySeat(character, trials);
+                if (now >= _nextIdleCheck)
+                {
+                    _nextIdleCheck = now + s_idleInterval;
+                    KeepJuryPoints(character);
+                    if (!hasSeat)
+                        LookForEvidence(character, now);
+                }
             }
 
             return IsBusy;
@@ -468,6 +474,7 @@ public class BotJustice(Bot bot)
 
         var seat = box.Seat?.Transform.World.Position;
         StandAt(character, seat?.X, seat?.Y, seat?.Z);
+        SitDown(character, box.Seat);
 
         if (trial.Step is not (TrialStep.ConfirmCriminalRecord or TrialStep.JuryVerdict) || _actedAtStep == trial.Step)
             return true;
@@ -521,6 +528,12 @@ public class BotJustice(Bot bot)
         return true;
     }
 
+    private static void SitDown(Character character, Doodad chair)
+    {
+        if (chair != null && character.Bonding == null && !character.IsRiding && chair.Seat.HasFreeSeat(chair.ObjId) && BotChair.SeatOf(chair) is { } seat)
+            BotGatherer.UseDoodad(character, chair, seat.SkillId);
+    }
+
     /// <summary>
     /// The trial or the sentence is over: back to where the bot was
     /// </summary>
@@ -534,6 +547,7 @@ public class BotJustice(Bot bot)
 
         var back = _before;
         _before = null;
+        character.LeaveSeat();
         character.MainWorldPosition = null;
         character.DisabledSetPosition = false;
         if (back.HasValue)
@@ -579,6 +593,7 @@ public class BotJustice(Bot bot)
     private bool TakeJurySeat(Character character, List<TrialData> trials)
     {
         if (character.JuryPoint <= 0 || bot.Social.Leader != null || character.IsInDuel
+            || character.Transform.InstanceId != WorldManager.DefaultInstanceId
             || character.CrimePoint >= CrimeManager.WantedCrimePointThreshold
             || !BotJusticeRules.IsJuror(true, bot.Name, Config.JurorPercent, character.Level, Config.JurorMinLevel))
             return false;
@@ -589,18 +604,22 @@ public class BotJustice(Bot bot)
             if (trial.Step != TrialStep.AwaitingJurySummons || trial.CourtRoom?.Faction != motherFaction || trial.DefendantId == character.Id)
                 continue;
 
-            var free = trial.Jury.Values.Count(box => box.JuryMember == null);
-            var bots = trial.Jury.Values.Count(box => box.JuryMember != null && BotManager.IsBot(box.JuryMember));
-            if (!BotJusticeRules.MayJoinJury(bots, Config.JuryMaxBots, free))
-                continue;
-
-            var trialId = trial.Id;
-            // Field order of CSReplyInviteJuryPacket
-            bot.Send<CSReplyInviteJuryPacket>(stream =>
+            // One bot after the other, or they would take the seats kept for players
+            lock (s_juryLock)
             {
-                stream.Write(true);
-                stream.Write(trialId);
-            });
+                var free = trial.Jury.Values.Count(box => box.JuryMember == null);
+                var bots = trial.Jury.Values.Count(box => box.JuryMember != null && BotManager.IsBot(box.JuryMember));
+                if (!BotJusticeRules.MayJoinJury(bots, Config.JuryMaxBots, free))
+                    continue;
+
+                var trialId = trial.Id;
+                // Field order of CSReplyInviteJuryPacket
+                bot.Send<CSReplyInviteJuryPacket>(stream =>
+                {
+                    stream.Write(true);
+                    stream.Write(trialId);
+                });
+            }
 
             if (trial.Jury.Values.All(box => box.JuryMember != character))
                 return false;

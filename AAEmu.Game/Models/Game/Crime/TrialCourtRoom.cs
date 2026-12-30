@@ -69,6 +69,16 @@ public class TrialCourtRoom
     // 4956 - Seat 5
     // 5140 - Pew x 9 (Audience bench)
 
+    /// <summary>Whether the client looks for the seats of this court among those of the western continent</summary>
+    public bool IsWest => Region == CourtRoomRegion.Nuian;
+
+    /// <summary>The number the client knows the court by, counted from 0 on each side</summary>
+    public int ClientId => ClientIdOf(Id);
+
+    internal static int ClientIdOf(uint courtRoomId) => (int)((courtRoomId - 1) % CourtsPerSide);
+
+    private const uint CourtsPerSide = 2;
+
     /// <summary>
     /// Frees the room when a trial was held in it. A trial that never got a room leaves the one in session alone.
     /// </summary>

@@ -57,14 +57,16 @@ public class PutDownBackpackEffect : EffectTemplate
     /// <summary>
     /// Puts down the worn trade pack if it has no skill of its own for that
     /// </summary>
-    public static void PutDownWithoutOwnSkill(Character character)
+    /// <returns>True if the pack left the back</returns>
+    public static bool PutDownWithoutOwnSkill(Character character)
     {
         var item = character.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
         if (!LacksDropSkill(item))
-            return;
+            return false;
 
         Logger.Info($"[PACK] {character.Name} puts down {item.TemplateId}");
         PutDown(character, item, PublicPackDoodadId);
+        return character.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack) != item;
     }
 
     private static void PutDown(Character character, Item item, uint doodadId)

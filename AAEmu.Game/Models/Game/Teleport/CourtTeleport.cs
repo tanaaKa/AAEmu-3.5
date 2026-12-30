@@ -14,6 +14,8 @@ internal static class CourtTeleport
 {
     internal static void Apply(Character character, TeleportReason reason, Vector3 position, float yaw)
     {
+        // Somebody who sits on a chair would keep it, and the client moves them in relation to it
+        character.LeaveSeat();
         character.ForceDismount();
         character.DisabledSetPosition = true;
 

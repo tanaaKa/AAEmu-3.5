@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 using AAEmu.Commons.Utils;
 using AAEmu.Commons.Utils.DB;
@@ -29,9 +30,12 @@ public class SaveManager(
 
     private double Delay = 1;
     private bool _enabled = false;
-    private bool _isSaving = false;
+    private volatile bool _isSaving = false;
     internal Lock SaveLock { get; } = new();
     private SaveTickStartTask saveTask;
+    private int _saveSoon;
+    private PosixSignalRegistration _windowClosing;
+    private static readonly TimeSpan s_saveSoonDelay = TimeSpan.FromSeconds(10);
     public ShutdownTask ShutdownTask { get; set; } = null;
 
     public void Initialize()
@@ -40,6 +44,8 @@ public class SaveManager(
         _enabled = true;
         Delay = AppConfiguration.Instance.World.AutoSaveInterval;
         SaveTickStart();
+        // Closing the console window ends the server without its normal shutdown, Windows allows a few seconds
+        _windowClosing ??= PosixSignalRegistration.Create(PosixSignal.SIGHUP, _ => SaveTick());
     }
 
     public async System.Threading.Tasks.Task StopAsync()
@@ -54,7 +60,8 @@ public class SaveManager(
         {
             saveTask = null;
         }
-        // Do one final save here
+        // Do one final save here, after one that is still running
+        SpinWait.SpinUntil(() => !_isSaving, TimeSpan.FromSeconds(20));
         DoSave();
     }
 
@@ -63,6 +70,17 @@ public class SaveManager(
         // Logger.Warn("SaveTickStart: Started");
         saveTask = new SaveTickStartTask();
         taskManager.Schedule(saveTask, TimeSpan.FromMinutes(Delay), TimeSpan.FromMinutes(Delay));
+    }
+
+    /// <summary>
+    /// Saves everything shortly after a player left. The character is stored at once with its quests,
+    /// and a server that stops before the next regular save would bring back the items those quests took.
+    /// </summary>
+    public void SaveSoon()
+    {
+        if (!_enabled || Interlocked.Exchange(ref _saveSoon, 1) == 1)
+            return;
+        taskManager.Schedule(new SaveTickStartTask(), s_saveSoonDelay);
     }
 
     public bool DoSave()
@@ -232,6 +250,8 @@ public class SaveManager(
             {
                 Logger.Error(e, "DoSave Exception\n");
             }
+            if (!saved)
+                itemManager.UndoSave();
             stopWatch.Stop();
             Logger.Info(Describe(stopWatch.Elapsed, written, parts));
         }
@@ -300,6 +320,7 @@ public class SaveManager(
 
     public void SaveTick()
     {
+        Interlocked.Exchange(ref _saveSoon, 0);
         if (!_enabled)
         {
             Logger.Warn("Auto-Saving disabled, skipping ...");

@@ -69,6 +69,7 @@ public class CSSelectCharacterPacket() : GamePacket(CSOffsets.CSSelectCharacterP
             //else
             //    character.Attendances.Send();
 
+            character.Quests.RemoveLeftoverPack();
             Connection.SendPacket(new CharacterStatePacket(character));
             character.SkillActiveTypes.SendOnLogin();
             //Connection.SendPacket(new SCAbilitySetUsableSlotCountUpdatedPacket(character.UsableAbilitySetSlotCount));

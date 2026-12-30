@@ -8,4 +8,5 @@ public interface ISaveManager : IInitializable
     System.Threading.Tasks.Task StopAsync();
     void SaveTickStart();
     bool DoSave();
+    void SaveSoon();
 }

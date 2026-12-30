@@ -122,6 +122,36 @@ public class CharacterQuestsTests
         await Assert.That(owner.Quests.ActiveQuests.Count).IsEqualTo(1);
     }
 
+    [Test]
+    [Arguments(true, false, true, true)] // The elk calf of quest 3840 after a restart
+    [Arguments(false, false, true, false)]
+    [Arguments(true, true, true, false)]
+    [Arguments(true, false, false, false)]
+    public async Task IsLeftover_OnlyForPacksThatAFinishedQuestShouldHaveTaken(bool finished, bool active, bool cleanup, bool expected)
+    {
+        using var managers = new SingletonScope();
+        var owner = OwnerOfQuestTen(managers, _ => { });
+        var template = new QuestTemplate { Id = 11 };
+        var supply = new QuestComponentTemplate(template) { Id = 30, KindId = QuestComponentKind.Supply };
+        supply.ActTemplates.Add(new QuestActSupplyItem(supply) { ItemId = TradePack, Cleanup = cleanup });
+        template.Components[30] = supply;
+        if (finished)
+        {
+            var completed = new CompletedQuest(0);
+            completed.Body.Set(11, true);
+            SingletonScope.SetField(owner.Quests, "<CompletedQuests>k__BackingField", new Dictionary<uint, CompletedQuest> { [0] = completed });
+        }
+        if (active)
+        {
+            var quest = (Quest)RuntimeHelpers.GetUninitializedObject(typeof(Quest));
+            quest.Template = template;
+            owner.Quests.ActiveQuests[11] = quest;
+        }
+
+        await Assert.That(owner.Quests.IsLeftover(TradePack, [template])).IsEqualTo(expected);
+        await Assert.That(owner.Quests.IsLeftover(Letter, [template])).IsFalse();
+    }
+
     private static CharacterMock OwnerOfQuestTen(SingletonScope managers, Action<GamePacket> observer)
     {
         var template = new QuestTemplate { Id = 10 };

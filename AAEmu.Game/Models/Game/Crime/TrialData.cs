@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Numerics;
 
 using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Teleport;
@@ -157,7 +159,7 @@ public class TrialData
                 // Failed to find seat doodad
                 continue;
             }
-            Jury.Add(i, new TrialJuryBox { CourtRoom = CourtRoom, Seat = seat, SeatId = i, ConfirmTestimony = false, SelectedSentence = -1});
+            Jury.Add(i - 1, new TrialJuryBox { CourtRoom = CourtRoom, Seat = seat, SeatId = i - 1, ConfirmTestimony = false, SelectedSentence = -1});
         }
         DefendantId = defendant.Id;
         DefendantName = defendant.Name;
@@ -207,12 +209,31 @@ public class TrialData
     /// </summary>
     private void SendJuryInvites()
     {
+        JuryCalledAt = DateTime.UtcNow;
+        _undecided.Clear();
         var juryOptionsList = TrialManager.Instance.GenerateJuryList(this);
         foreach (var player in juryOptionsList)
         {
+            if (!BotManager.IsBot(player))
+                _undecided.TryAdd(player.Id, player);
             player.SendPacket(new SCInviteJuryPacket(DefendantName, Id));
         }
     }
+
+    /// <summary>When the calls for the jury went out</summary>
+    public DateTime JuryCalledAt { get; private set; }
+
+    private readonly ConcurrentDictionary<uint, Character> _undecided = new();
+
+    /// <summary>
+    /// The player accepted or declined the call for the jury
+    /// </summary>
+    public void HasAnswered(Character player) => _undecided.TryRemove(player.Id, out _);
+
+    /// <summary>
+    /// Players who were called for the jury and did not answer yet
+    /// </summary>
+    public int CountUndecidedPlayers() => _undecided.Values.Count(player => player.IsOnline);
 
     // Sends all trial and records info to target player
     private void SendAllTrialRecords(Character player)
@@ -247,27 +268,40 @@ public class TrialData
         }
     }
 
+    /// <summary>
+    /// Several bots and players may answer at the same moment, only one of them gets the seat
+    /// </summary>
+    private bool TakeSeat(TrialJuryBox box, Character player)
+    {
+        lock (_undecided)
+        {
+            if (box.JuryMember != null)
+                return false;
+
+            box.JuryMember = player;
+            return true;
+        }
+    }
+
     public bool SummonJuryMember(Character player)
     {
         // TODO: Verify the packet order with a real capture
         // Find an empty seat
-        foreach (var (jurySeatId, juryEntry) in Jury)
+        foreach (var juryEntry in Jury.Values)
         {
-            if (juryEntry.JuryMember == null)
+            if (TakeSeat(juryEntry, player))
             {
-                juryEntry.JuryMember = player;
+                juryEntry.SeatCalls = 0;
+                juryEntry.WasSeated = false;
                 TrialManager.Instance.RemovePlayerFromQueue(juryEntry.JuryMember);
 
                 // Save current position to return to after the trial (or if you disconnected)
                 player.MainWorldPosition = player.Transform.CloneDetached(player);
-                player.SendPacket(new SCSummonJuryPacket(Id, CourtRoom.Id, jurySeatId));
+                player.SendPacket(new SCSummonJuryPacket(Id, (uint)CourtRoom.ClientId, juryEntry.SeatId));
 
                 // Teleport the jury
                 var pos = juryEntry.Seat.Transform.World.Position;
                 CourtTeleport.Apply(player, TeleportReason.Jury, pos, juryEntry.Seat.Transform.World.Rotation.Z);
-
-                // Seat them down
-                player.SendPacket(new SCJuryBeSeatedPacket(CourtRegion == CourtRoomRegion.Haranyan, Id, (int)CourtRoom.Id, juryEntry.SeatId));
 
                 CourtRoom.TrialChatChannel.JoinChannel(player);
                 // TODO: Remove the hardcoded attachment and bound Ids by grabbing them from the chair's DoodadFuncAttachment
@@ -315,16 +349,40 @@ public class TrialData
                 var currentJuryCount = GetActiveJuryCount();
                 SendPackets(new SCJuryWaitStatusPacket(currentJuryCount, Jury.Values.Count, JailTime * 60_000));
 
-                // End this trial step if all seats taken by making it trigger the end-time sooner
-                if (currentJuryCount >= Jury.Values.Count && Step == TrialStep.AwaitingJurySummons && CurrentStepEndTime > DateTime.UtcNow)
-                    CurrentStepEndTime = DateTime.UtcNow;
-
                 return true;
             }
         }
         // Could not find a seat for the jury member?
         return false;
     }
+
+    /// <summary>
+    /// Has a juror sit down who has arrived in the courtroom. The client does that itself when it is asked to, but only
+    /// if it sees the seat already. A client that does not get it done is seated by the server.
+    /// </summary>
+    public void SeatJuror(TrialJuryBox box)
+    {
+        if (Step >= TrialStep.EndTrial || box.WasSeated || box.JuryMember is not { IsOnline: true, DisabledSetPosition: false } juror || BotManager.IsBot(juror))
+            return;
+
+        if (juror.Bonding != null)
+        {
+            box.WasSeated = true;
+            return;
+        }
+
+        if (box.SeatCalls++ < SeatCallsToClient)
+        {
+            juror.SendPacket(new SCJuryBeSeatedPacket(CourtRoom.IsWest, Id, CourtRoom.ClientId, box.SeatId));
+            return;
+        }
+
+        box.WasSeated = true;
+        if (BotChair.SeatOf(box.Seat) is { } seat && box.Seat.Seat.HasFreeSeat(box.Seat.ObjId))
+            BotGatherer.UseDoodad(juror, box.Seat, seat.SkillId);
+    }
+
+    private const int SeatCallsToClient = 2;
 
     /// <summary>
     /// Sends a packet to the defendant and all jury members

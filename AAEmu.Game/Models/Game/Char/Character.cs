@@ -209,6 +209,22 @@ public partial class Character : Unit, ICharacter
     // public Item[] BuyBack { get; set; }
     public ItemContainer BuyBackItems { get; set; }
     public BondDoodad Bonding { get; set; }
+
+    /// <summary>
+    /// Gets up from a chair, a bench or a bed and frees the place for others
+    /// </summary>
+    public void LeaveSeat()
+    {
+        if (Bonding is not { } bond)
+            return;
+
+        var seat = bond.GetOwner();
+        seat.Seat.UnLoadPassenger(this, seat.ObjId);
+        bond.SetOwner(null);
+        Bonding = null;
+        Transform.Parent = null;
+        BroadcastPacket(new SCUnbondDoodadPacket(ObjId, Id, seat.ObjId), true);
+    }
     public CharacterQuests Quests { get; set; }
     public CharacterMails Mails { get; set; }
     public CharacterAppellations Appellations { get; set; }

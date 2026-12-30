@@ -213,11 +213,14 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
 
         // If awaiting jury summons and there is nobody left in the queue, then immediately skip waiting for the others
         // This prevents the 2 minutes wait on very low population servers
-        if (trialData.Step == TrialStep.AwaitingJurySummons && !QueueAvailable(trialData))
+        if (trialData.Step == TrialStep.AwaitingJurySummons && trialData.GetActiveJuryCount() <= 0 && !QueueAvailable(trialData))
         {
             Logger.Debug($"TrialStep.AwaitingJurySummons skipping jury wait, nobody in queue - {trialData.Id}");
             trialData.CurrentStepEndTime = DateTime.UtcNow;
         }
+
+        if (trialData.Step == TrialStep.AwaitingJurySummons && IsJuryComplete(trialData))
+            trialData.CurrentStepEndTime = DateTime.UtcNow;
 
         // Wait for jury end
         if (trialData.Step == TrialStep.AwaitingJurySummons && trialData.CurrentStepEndTime <= DateTime.UtcNow)
@@ -292,7 +295,10 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
             {
                 if (juryEntry.JuryMember != null)
                 {
-                    // Teleport the jury back to their original place
+                    // A seat stays taken as long as nobody gets up from it, even when the juror has left the game
+                    juryEntry.JuryMember.LeaveSeat();
+
+                    // Take the jury back to their original place
                     if (AppConfiguration.Instance.Justice.AllowJuryEscape && !juryEntry.JuryMember.Buffs.CheckBuff((uint)BuffConstants.CourtHouse))
                     {
                         // Jury is allowed to escape, only cancel the MainWorldPosition setting
@@ -300,23 +306,9 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
                     }
                     else
                     {
-                        var pos = juryEntry.JuryMember.MainWorldPosition?.World.Position ??
-                                  juryEntry.JuryMember.Transform.World.Position;
-                        
-                        Logger.Debug($"Returning {juryEntry.JuryMember.Name} to {pos} <- {juryEntry.JuryMember.Transform.World.Position}");
-
-                        juryEntry.JuryMember.ForceDismount(); // forces them off their seat
-                        juryEntry.JuryMember.DisabledSetPosition = true;
-                        Logger.Debug($"Returning jury member {juryEntry.JuryMember.Name} to their old position {pos}");
-                        
-                        juryEntry.JuryMember.SendPacket(new SCTeleportUnitPacket(TeleportReason.Jury, 0, pos.X,
-                            pos.Y, pos.Z, juryEntry.Seat.Transform.World.Rotation.Z));
-                        // juryEntry.JuryMember.Transform.World.SetPosition(pos);
-                        
-                        juryEntry.JuryMember.MainWorldPosition = null;
                         juryEntry.JuryMember.Buffs.RemoveBuff((uint)BuffConstants.CourtHouse);
                         juryEntry.JuryMember.Buffs.RemoveBuff((uint)BuffConstants.Jury);
-                        Logger.Debug($"{juryEntry.JuryMember.Name} back at {juryEntry.JuryMember.Transform.World.Position}");
+                        ReturnJuror(juryEntry.JuryMember);
 
                         // Update trials attended count
                         juryEntry.JuryMember.JuryPoint++;
@@ -359,6 +351,76 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
     }
 
     /// <summary>
+    /// Takes a juror back to where the call for the jury came. Bots go back on their own.
+    /// </summary>
+    private static void ReturnJuror(Character juror)
+    {
+        var place = juror.MainWorldPosition;
+        juror.MainWorldPosition = null;
+        if (place == null || !juror.IsOnline || BotManager.IsBot(juror))
+            return;
+
+        // The client loads the ground and the buildings first when it is far away, otherwise the juror falls through them
+        var landing = ReturnPoint(place.World.Position);
+        Logger.Debug($"Returning jury member {juror.Name} to their old position {landing}");
+        GmTeleport.ToPosition(juror, place, landing.X, landing.Y, landing.Z, place.ZoneId);
+    }
+
+    /// <summary>
+    /// A bit above the old place. Feet that are the slightest bit inside the ground end up below it.
+    /// </summary>
+    internal static Vector3 ReturnPoint(Vector3 place) => place with { Z = place.Z + ReturnLift };
+
+    private const float ReturnLift = 0.5f;
+
+    /// <summary>
+    /// Has a player sit down on the jury seat that was given to them
+    /// </summary>
+    public void SeatJuror(Character juror)
+    {
+        foreach (var trial in Trials.Values)
+        {
+            foreach (var box in trial.Jury.Values)
+            {
+                if (box.JuryMember == juror)
+                    trial.SeatJuror(box);
+            }
+        }
+    }
+
+    private bool IsJuryComplete(TrialData trial)
+    {
+        // Whoever still looks at a loading screen would miss the start
+        if (IsLoading(trial.Defendant) || trial.Jury.Values.Any(box => IsLoading(box.JuryMember)))
+            return false;
+
+        var bots = AppConfiguration.Instance.Bots;
+        var waited = DateTime.UtcNow - trial.JuryCalledAt;
+        return !IsWorthWaiting(waited, trial.GetActiveJuryCount(), trial.Jury.Count, trial.CountUndecidedPlayers(),
+            TimeSpan.FromSeconds(AppConfiguration.Instance.Justice.JuryAnswerSeconds),
+            trial.Jury.Values.Count(box => box.JuryMember != null && BotManager.IsBot(box.JuryMember)),
+            bots.Justice && QueueAvailable(trial) ? bots.JuryMaxBots : 0);
+    }
+
+    private static bool IsLoading(Character character) =>
+        character is { IsOnline: true, DisabledSetPosition: true } && !BotManager.IsBot(character);
+
+    /// <summary>
+    /// Whether more jurors may still come. Seats that nobody can take any more hold up nothing.
+    /// </summary>
+    internal static bool IsWorthWaiting(TimeSpan waited, int seated, int seats, int undecidedPlayers, TimeSpan playerTime, int seatedBots, int maxBots)
+    {
+        if (seated >= seats)
+            return false;
+        if (seated <= 0)
+            return true;
+
+        return (undecidedPlayers > 0 && waited < playerTime) || (seatedBots < maxBots && waited < s_botAnswerTime);
+    }
+
+    private static readonly TimeSpan s_botAnswerTime = TimeSpan.FromSeconds(20);
+
+    /// <summary>
     /// Checks if there are still people in the queue pool for this trial's faction
     /// </summary>
     /// <param name="trial"></param>
@@ -392,9 +454,12 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
     /// <param name="player"></param>
     public void RemovePlayerFromQueue(Character player)
     {
-        foreach (var juryQueuesValue in JuryQueues.Values)
+        lock (_queueLock)
         {
-            juryQueuesValue.Remove(player.Id);
+            foreach (var juryQueuesValue in JuryQueues.Values)
+            {
+                juryQueuesValue.Remove(player.Id);
+            }
         }
     }
 
@@ -409,9 +474,15 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
         var res = new List<Character>();
         if (!JuryQueues.TryGetValue(trial.CourtRoom.Faction, out var juryFactionQueue))
             return res;
-        foreach (var playerId in juryFactionQueue)
+        List<uint> waiting;
+        lock (_queueLock)
         {
-            var player = WorldManager.Instance.GetCharacterById(playerId);
+            waiting = juryFactionQueue.ToList();
+        }
+
+        // Bots look for a free seat on their own, so the calls go to players first
+        foreach (var player in waiting.Select(id => WorldManager.Instance.GetCharacterById(id)).OrderBy(BotManager.IsBot))
+        {
             if (player == null || !player.IsOnline)
                 continue;
             if (player.Id == trial.DefendantId) // don't invite self
@@ -445,6 +516,7 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
             return false;
         }
 
+        trial.HasAnswered(player);
         if (!JuryQueues.TryGetValue(player.Faction.MotherId, out var queue))
         {
             player.SendErrorMessage(ErrorMessageType.TrialsJuryFull);
@@ -509,6 +581,8 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
             try
             {
                 UpdateTrialState(trial);
+                foreach (var box in trial.Jury.Values)
+                    trial.SeatJuror(box);
             }
             catch (Exception e)
             {

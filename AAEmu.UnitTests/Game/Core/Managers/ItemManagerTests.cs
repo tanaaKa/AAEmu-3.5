@@ -10,6 +10,7 @@ using AAEmu.Game.Models.Game.Items.Procs;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.UnitTests.Utils;
 using Microsoft.Data.Sqlite;
 
 namespace AAEmu.UnitTests.Game.Core.Managers;
@@ -927,6 +928,46 @@ public class ItemManagerTests
 
         // Assert
         await Assert.That(removedItems).DoesNotContain(0ul);
+    }
+
+    [Test]
+    [NotInParallel]
+    public async Task TakeChanges_ReusedNumber_StillDeletesTheRowOfTheFormerItem()
+    {
+        var mockItemId = Mock.Of<IItemIdManager>();
+        mockItemId.GetNextId().Returns(3000u);
+        using var managers = new SingletonScope();
+        var manager = managers.Install(CreateItemManager(mockItemId: mockItemId));
+        var pack = CreateTestItem(3000, 23606, 1);
+        SetPrivateField(manager, "_allItems", new Dictionary<ulong, Item> { { 3000, pack } });
+        SetPrivateField(manager, "_removedItems", new List<ulong>());
+        SetPrivateField(manager, "_templates", new Dictionary<uint, ItemTemplate> { { 100, new ItemTemplate { Id = 100, MaxCount = 100 } } });
+
+        manager.ReleaseId(3000);
+        var successor = manager.Create(100, 1, 0);
+        var (removed, items) = manager.TakeChanges();
+
+        await Assert.That(successor.Id).IsEqualTo(3000ul);
+        await Assert.That(removed).Contains(3000ul);
+        await Assert.That(items.Single()).IsSameReferenceAs(successor);
+        await Assert.That(manager.TakeChanges().Removed).IsEmpty();
+    }
+
+    [Test]
+    public async Task UndoSave_TheDatabaseRefused_EverythingWaitsForTheNextSave()
+    {
+        var manager = CreateItemManager();
+        var item = CreateTestItem(3001, 100, 1);
+        item.IsDirty = false;
+        SetPrivateField(manager, "_allItems", new Dictionary<ulong, Item> { { 3001, item } });
+        SetPrivateField(manager, "_removedItems", new List<ulong>());
+        SetPrivateField(manager, "_savedRemovals", new ulong[] { 3000 });
+        SetPrivateField(manager, "_savedItems", new List<Item> { item });
+
+        manager.UndoSave();
+
+        await Assert.That(item.IsDirty).IsTrue();
+        await Assert.That(manager.TakeChanges().Removed).Contains(3000ul);
     }
 
     #endregion

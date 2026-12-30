@@ -84,6 +84,10 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
 
     private Dictionary<ulong, Item> _allItems;
     private List<ulong> _removedItems;
+    // What the last save took along, needed again when the database did not keep it
+    private ulong[] _savedRemovals = [];
+    private readonly List<Item> _savedItems = [];
+    private readonly List<ItemContainer> _savedContainers = [];
     private Dictionary<ulong, ItemContainer> _allPersistentContainers;
     private bool _loadedUserItems;
     // private Dictionary<ulong, Item> _timerSubscriptionsItems;
@@ -1632,31 +1636,22 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         var updateCount = 0;
         var containerUpdateCount = 0;
         // Logger.Info("Saving items data ...");
+        _savedItems.Clear();
+        _savedContainers.Clear();
+        var (removedItemIds, itemsToSave) = TakeChanges();
+        _savedRemovals = removedItemIds;
 
         // Remove deleted items from DB
-        using (var command = connection.CreateCommand())
+        if (removedItemIds.Length > 0)
         {
-            command.Connection = connection;
-            command.Transaction = transaction;
-            lock (_removedItems)
-            {
-                if (_removedItems.Count > 0)
-                {
-                    using (var deleteCommand = connection.CreateCommand())
-                    {
-                        var removedItemIds = _removedItems.Distinct().ToList();
-                        var removedItemList = string.Join(",", removedItemIds);
-                        deleteCommand.CommandText = $"DELETE FROM items WHERE `id` IN({removedItemList})";
-                        deleteCommand.Prepare();
-                        deleteCount += deleteCommand.ExecuteNonQuery();
+            using var deleteCommand = connection.CreateCommand();
+            deleteCommand.Transaction = transaction;
+            deleteCommand.CommandText = $"DELETE FROM items WHERE `id` IN({string.Join(",", removedItemIds)})";
+            deleteCommand.Prepare();
+            deleteCount += deleteCommand.ExecuteNonQuery();
 
-                        if (deleteCount != removedItemIds.Count)
-                            Logger.Debug($"Some items were already absent, only {deleteCount}/{removedItemIds.Count} rows removed");
-                    }
-                    _removedItems.Clear();
-                }
-            }
-            // Update items
+            if (deleteCount != removedItemIds.Length)
+                Logger.Debug($"Some items were already absent, only {deleteCount}/{removedItemIds.Length} rows removed");
         }
 
         // Update Container Info
@@ -1682,6 +1677,7 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
 
                 // Before the values are read, so that a change from now on counts for the next save
                 c.IsDirty = false;
+                _savedContainers.Add(c);
                 containerRows.Add((c, [c.ContainerId, c.ContainerTypeName(), (int)c.ContainerType, c.ContainerSize, c.OwnerId, c.MateId]));
             }
 
@@ -1695,14 +1691,8 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         }
 
         {
-            // A copy: items are made and removed all the time, and the registry must not stay locked for the whole save
-            Item[] itemsToSave;
-            lock (_allItems)
             {
-                itemsToSave = _allItems.Values.ToArray();
-            }
-
-            {
+                var deletedRows = removedItemIds.ToHashSet();
                 var itemRows = new List<(Item Item, object[] Row)>();
                 foreach (var item in itemsToSave)
                 {
@@ -1738,11 +1728,13 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                         continue;
                     }
 
-                    if (!item.IsDirty)
+                    // The row of an item that lives on under a removed number was just deleted
+                    if (!item.IsDirty && !deletedRows.Contains(itemId))
                         continue;
 
                     // Before the values are read, so that a change from now on counts for the next save
                     item.IsDirty = false;
+                    _savedItems.Add(item);
                     itemRows.Add((item,
                     [
                         item.Id, item.GetType().ToString(), item.TemplateId, item.HoldingContainer?.ContainerId ?? 0, (int)item.SlotType, item.Slot,
@@ -1766,6 +1758,38 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
         }
 
         return (updateCount, deleteCount, containerUpdateCount);
+    }
+
+    /// <summary>
+    /// Takes the removed numbers and the living items in one step.
+    /// A copy, because items are made and removed all the time and the registry must not stay locked for the whole save
+    /// </summary>
+    internal (ulong[] Removed, Item[] Items) TakeChanges()
+    {
+        lock (_allItems)
+        lock (_removedItems)
+        {
+            var removed = _removedItems.Distinct().ToArray();
+            _removedItems.Clear();
+            return (removed, _allItems.Values.ToArray());
+        }
+    }
+
+    /// <summary>
+    /// Puts everything back on the list for the next save, for when the database did not keep the last one
+    /// </summary>
+    public void UndoSave()
+    {
+        foreach (var itemId in _savedRemovals)
+            MarkItemForDbDeletion(itemId);
+        foreach (var item in _savedItems)
+            item.IsDirty = true;
+        foreach (var container in _savedContainers)
+            container.IsDirty = true;
+
+        _savedRemovals = [];
+        _savedItems.Clear();
+        _savedContainers.Clear();
     }
 
     /// <summary>
@@ -2147,18 +2171,13 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
     }
 
     /// <summary>
-    /// Gets a new itemID for use on new items, will also remove it from the deleted itemIDs list. Use this instead of directly calling itemIdManager.GetNextId();
+    /// Gets a new itemID for use on new items. Use this instead of directly calling itemIdManager.GetNextId();
+    /// A reused number stays on the list of removed items, or the row of its former item would survive until the new one is saved.
     /// </summary>
     /// <returns>A new itemID</returns>
     private ulong GetNewId()
     {
-        var itemId = itemIdManager.GetNextId();
-        lock (_removedItems)
-        {
-            if (itemId != 0 && _removedItems.Contains(itemId))
-                _removedItems.Remove(itemId);
-        }
-        return itemId;
+        return itemIdManager.GetNextId();
     }
 
     /// <summary>

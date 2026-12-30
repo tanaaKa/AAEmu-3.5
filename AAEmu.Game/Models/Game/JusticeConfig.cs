@@ -13,6 +13,9 @@ public class JusticeConfig
 
     /// <summary>The longest sentence in minutes, 0 for no limit</summary>
     public int MaxJailMinutes { get; set; } = 180;
+
+    /// <summary>How many seconds the players called for the jury have to answer before a trial starts without them</summary>
+    public int JuryAnswerSeconds { get; set; } = 30;
     public List<CourtRoomConfig> CourtRooms { get; init; } = [];
     public List<JailConfig> Jails { get; init; } = [];
     public int BotReportPrimeSuspectCount { get; set; } = 5;

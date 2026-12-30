@@ -482,5 +482,7 @@ public class GameConnection
         // Do a manual save here as it's no longer in _characters at this point
         // TODO: might need a better option like saving this transaction for later to be used by the SaveManager
         activeChar.SaveDirectlyToDatabase();
+        if (activeChar.Connection?._session is not BotSession)
+            SaveManager.Instance.SaveSoon();
     }
 }
