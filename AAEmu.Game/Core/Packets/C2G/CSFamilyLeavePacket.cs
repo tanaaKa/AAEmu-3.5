@@ -8,8 +8,7 @@ public class CSFamilyLeavePacket() : GamePacket(CSOffsets.CSFamilyLeavePacket, 5
 {
     public override void Read(PacketStream stream)
     {
-        if (Connection.ActiveChar.Family > 0)
-            FamilyManager.Instance.LeaveFamily(Connection.ActiveChar);
+        FamilyManager.Instance.LeaveByChoice(Connection.ActiveChar);
         Logger.Debug("FamilyLeave");
     }
 }

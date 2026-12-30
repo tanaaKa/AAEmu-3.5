@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Models.Game.Expeditions;
 
@@ -14,6 +15,7 @@ public class SCExpeditionDescReceivedPacket(Expedition expedition)
     public override PacketStream Write(PacketStream stream)
     {
         var progress = expedition.Progress;
+        var record = ExpeditionWars.Instance.GetRecord(expedition.Id);
 
         stream.Write(expedition);
         stream.Write(progress.Level);
@@ -23,12 +25,12 @@ public class SCExpeditionDescReceivedPacket(Expedition expedition)
         stream.Write(progress.DailyExpOn(DateTime.UtcNow));
         stream.Write(progress.UpdatedAt);     // lastExpUpdateTime
         stream.Write(false);                  // isLevelUpdate
-        stream.Write((short)0);               // interest
-        stream.Write("");                     // motdTitle
-        stream.Write("");                     // motdContent
-        stream.Write(0u);                     // win
-        stream.Write(0u);                     // lose
-        stream.Write(0u);                     // draw
+        stream.Write(expedition.Interest);
+        stream.Write(expedition.MessageTitle);
+        stream.Write(expedition.MessageContent);
+        stream.Write((uint)record.Won);
+        stream.Write((uint)record.Lost);
+        stream.Write((uint)record.Drawn);
         stream.Write(0u);                     // type
         stream.Write(0u);                     // type
         return stream;

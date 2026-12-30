@@ -14,7 +14,7 @@ using NLog;
 namespace AAEmu.Game.Models.Game.Char;
 
 /// <summary>
-/// Merit quests of a character for one day. The day begins at the same moment as that of the other daily quests.
+/// Merit quests and missions of the guild and family of a character for one day. The day begins at the same moment as that of the other daily quests.
 /// </summary>
 public class CharacterTodayAssignments(Character owner)
 {
@@ -34,13 +34,72 @@ public class CharacterTodayAssignments(Character owner)
 
     private Character Owner { get; } = owner;
 
+    /// <summary>
+    /// How many merit quests are done, without the missions of the guild and family
+    /// </summary>
     public int CompletedCount
     {
         get
         {
             lock (_lock)
-                return _entries.Values.Count(entry => entry.State == TodayAssignmentState.Done);
+                return _entries.Values.Count(entry => entry.State == TodayAssignmentState.Done && KindOf(entry.StepId) == TodayQuestKind.Merit);
         }
+    }
+
+    private static TodayQuestKind KindOf(uint stepId) => TodayQuestGameData.Instance.GetStep(stepId)?.Kind ?? TodayQuestKind.Merit;
+
+    /// <summary>
+    /// The guild or family that a mission belongs to, with its level. Null when the character has none or the missions are switched off.
+    /// </summary>
+    private (uint Id, uint Level)? GetGroup(TodayQuestKind kind)
+    {
+        var features = AppConfiguration.Instance.ExtraFeatures;
+        switch (kind)
+        {
+            case TodayQuestKind.Guild when features.GuildMissions && Owner.Expedition is { isDisbanded: false } guild:
+                return ((uint)guild.Id, guild.Progress.Level);
+            case TodayQuestKind.Family when features.FamilyMissions && Owner.Family != 0 && FamilyManager.TryGetInstance(out var families) && families.GetFamilyOf(Owner) is { } family:
+                return (family.Id, family.Level);
+            default:
+                return null;
+        }
+    }
+
+    private bool CanUnlock(TodayQuestStep step)
+    {
+        if (step.Kind != TodayQuestKind.Merit && (GetGroup(step.Kind) is not { } group || group.Level < step.MinGroupLevel || group.Level > step.MaxGroupLevel))
+            return false;
+        return UnitRequirementsGameData.Instance.CanUnlockTodayQuest(step, Owner);
+    }
+
+    /// <summary>
+    /// Takes away the missions of a guild or family that the character does not belong to anymore and unlocks new ones.
+    /// Finished missions stay, so nobody gets them twice by changing the guild.
+    /// </summary>
+    public void RefreshGroupMissions(bool sendPackets = true)
+    {
+        // Before the quests are loaded there is nothing to compare
+        if (Owner.Quests?.ActiveQuests == null || TodayQuestGameData.Instance.Steps.Count == 0)
+            return;
+
+        List<Entry> lost;
+        lock (_lock)
+        {
+            lost = _entries.Values.Where(entry => entry.State != TodayAssignmentState.Done && TodayQuestGameData.Instance.GetStep(entry.StepId) is { } step &&
+                                                  step.Kind != TodayQuestKind.Merit && !CanUnlock(step)).ToList();
+            lost.ForEach(entry => _entries.Remove(entry.StepId));
+        }
+
+        foreach (var entry in lost)
+        {
+            if (entry.State == TodayAssignmentState.Progress)
+                Owner.Quests.DropQuest(entry.QuestId, sendPackets);
+            entry.State = TodayAssignmentState.Locked;
+            if (sendPackets)
+                SendState(entry, false);
+        }
+
+        UnlockFree(sendPackets);
     }
 
     public TodayAssignmentState GetState(uint stepId)
@@ -68,7 +127,7 @@ public class CharacterTodayAssignments(Character owner)
         var step = TodayQuestGameData.Instance.GetByRealStep(realStep);
         if (step == null)
         {
-            Logger.Debug($"{Owner.Name} ({Owner.Id}) asked for step {realStep}, which is not one of the merit quests");
+            Logger.Debug($"{Owner.Name} ({Owner.Id}) asked for the unknown step {realStep}");
             return;
         }
 
@@ -88,7 +147,7 @@ public class CharacterTodayAssignments(Character owner)
 
     private void Unlock(TodayQuestStep step)
     {
-        if (!UnitRequirementsGameData.Instance.CanUnlockTodayQuest(step, Owner))
+        if (!CanUnlock(step))
             return;
 
         if (step.CostsItem && !Owner.Inventory.CheckItems(SlotType.Inventory, step.ItemId, step.ItemCount))
@@ -103,7 +162,7 @@ public class CharacterTodayAssignments(Character owner)
             if (entry == null)
             {
                 Logger.Warn($"No merit quest of step {step.Id} fits {Owner.Name} ({Owner.Id}), level {Owner.Level}");
-                Owner.SendMessage("There is no Merit Quest of this kind for you today.");
+                Owner.SendMessage(step.Kind == TodayQuestKind.Merit ? "There is no Merit Quest of this kind for you today." : "There is no mission of this kind for you today.");
             }
 
             return;
@@ -136,9 +195,14 @@ public class CharacterTodayAssignments(Character owner)
                 return false;
 
             // The same quest can belong to several steps
+            bool IsFree(uint questId) => CanStart(questId) && _entries.Values.All(other => other.QuestId != questId);
+
+            // All members of a guild or family get the same mission on a day
+            var shared = GetGroup(step.Kind);
             var picked = TodayAssignmentRules.Pick(step, group => UnitRequirementsGameData.Instance.CanGetTodayQuest(group, Owner),
-                questId => CanStart(questId) && _entries.Values.All(other => other.QuestId != questId), Random.Shared.Next);
-            if (picked is not { } quest)
+                questId => shared == null ? IsFree(questId) : HasTask(questId),
+                below => shared is { } own ? TodayAssignmentRules.GetSharedNumber(own.Id, step.Id, _day, below) : Random.Shared.Next(below));
+            if (picked is not { } quest || !IsFree(quest.Quest))
                 return false;
 
             entry = new Entry { StepId = step.Id, GroupId = quest.Group, QuestId = quest.Quest, State = state };
@@ -158,7 +222,7 @@ public class CharacterTodayAssignments(Character owner)
 
         foreach (var step in TodayQuestGameData.Instance.Steps.Where(step => !step.CostsItem))
         {
-            if (UnitRequirementsGameData.Instance.CanUnlockTodayQuest(step, Owner) && TryAddEntry(step, TodayAssignmentState.Ready, out var entry) && sendPackets)
+            if (CanUnlock(step) && TryAddEntry(step, TodayAssignmentState.Ready, out var entry) && sendPackets)
                 SendState(entry, false);
         }
     }
@@ -183,11 +247,13 @@ public class CharacterTodayAssignments(Character owner)
         SendState(entry, false);
     }
 
+    // A few quests have no task at all and would be finished at once
+    private static bool HasTask(uint questId) =>
+        QuestManager.Instance.GetTemplate(questId) is { } template && template.GetComponents(QuestComponentKind.Progress).Length > 0;
+
     private bool CanStart(uint questId)
     {
-        // A few quests have no task at all and would be finished at once
-        return QuestManager.Instance.GetTemplate(questId) is { } template && template.GetComponents(QuestComponentKind.Progress).Length > 0 &&
-               !Owner.Quests.HasQuest(questId) && !Owner.Quests.HasQuestCompleted(questId);
+        return HasTask(questId) && !Owner.Quests.HasQuest(questId) && !Owner.Quests.HasQuestCompleted(questId);
     }
 
     public void OnQuestCompleted(uint questId)
@@ -206,6 +272,9 @@ public class CharacterTodayAssignments(Character owner)
         }
 
         SendState(entry, false);
+        if (KindOf(entry.StepId) != TodayQuestKind.Merit)
+            return;
+
         foreach (var reward in TodayQuestGameData.Instance.GetRewards(Owner.Level, completed))
             SendReward(completed, reward);
     }
@@ -294,7 +363,7 @@ public class CharacterTodayAssignments(Character owner)
             Owner.Quests.DropQuest(questId, false);
         }
 
-        UnlockFree(sendPackets: false);
+        RefreshGroupMissions(sendPackets: false);
     }
 
     public void SendOnLogin()

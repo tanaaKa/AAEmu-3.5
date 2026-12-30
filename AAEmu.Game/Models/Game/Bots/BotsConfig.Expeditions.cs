@@ -60,6 +60,12 @@
         public int ExpeditionAcceptPercent { get; set; } = 80;
 
         /// <summary>
+        /// Bot expeditions look for members on the recruitment board and take in players who apply.
+        /// Bots without an expedition apply to those of players.
+        /// </summary>
+        public bool ExpeditionBoard { get; set; } = true;
+
+        /// <summary>
         /// Bots that may invite ask nearby players without an expedition to join theirs
         /// </summary>
         public bool ExpeditionRecruitPlayers { get; set; }

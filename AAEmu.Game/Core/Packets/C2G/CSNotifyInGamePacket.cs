@@ -31,6 +31,7 @@ public class CSNotifyInGamePacket() : GamePacket(CSOffsets.CSNotifyInGamePacket,
         // TODO: Maybe move to spawn character?
         TeamManager.Instance.UpdateAtLogin(Connection.ActiveChar);
         Connection.ActiveChar.Expedition?.OnCharacterLogin(Connection.ActiveChar);
+        ExpeditionWars.Instance.OnEnterWorld(Connection.ActiveChar);
         GroupLevelBuffs.Refresh(Connection.ActiveChar);
 
         Connection.ActiveChar.UpdateGearBonuses(null, null);

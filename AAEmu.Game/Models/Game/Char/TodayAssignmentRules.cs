@@ -21,6 +21,18 @@ public enum TodayAssignmentRequest : byte
 public static class TodayAssignmentRules
 {
     /// <summary>
+    /// A number for picking the mission of a guild or family. It is the same for all members and changes every day.
+    /// </summary>
+    public static int GetSharedNumber(uint groupId, uint stepId, DateTime day, int below)
+    {
+        var number = groupId * 2654435761u ^ stepId * 40503u ^ (uint)(day.Date - DateTime.UnixEpoch).Days * 2246822519u;
+        number ^= number >> 15;
+        number *= 2246822507u;
+        number ^= number >> 13;
+        return (int)(number % (uint)below);
+    }
+
+    /// <summary>
     /// Sender of the reward letter. The client has the texts of this letter itself.
     /// </summary>
     public const string RewardMailSender = ".todayAssignment";

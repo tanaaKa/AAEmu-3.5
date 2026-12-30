@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using AAEmu.Commons.Utils;
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.GameData.Framework;
 using AAEmu.Game.Models.Game.AI.v2.Params;
 using AAEmu.Game.Models.Game.Char;
@@ -118,6 +119,19 @@ public class UnitRequirementsGameData : Singleton<UnitRequirementsGameData>, IGa
     {
         // The general check lets everybody pass as a member of a player nation
         if (GetRequirementsCopy("TodayQuestGroup", group.Id).Exists(r => r.KindType == UnitReqsKindType.NationMember) && !(owner.Faction?.OwnerId > 0))
+            return false;
+
+        // It lets everybody pass these two as well
+        foreach (var requirement in GetRequirementsCopy("TodayQuestGroup", group.Id))
+        {
+            if (requirement.KindType == UnitReqsKindType.OwnItemNot && owner.Inventory.GetItemsCount(SlotType.Inventory, requirement.Value1) > 0)
+                return false;
+            if (requirement.KindType == UnitReqsKindType.DominionExpeditionMember && (owner.Expedition == null || !DominionManager.Instance.Snapshot()
+                    .Any(dominion => dominion.ZoneGroupId == requirement.Value1 && dominion.OwnerExpeditionId == (uint)owner.Expedition.Id)))
+                return false;
+        }
+
+        if (group.MaxGuildLevel > 0 && owner.Expedition is { } guild && (guild.Progress.Level < group.MinGuildLevel || guild.Progress.Level > group.MaxGuildLevel))
             return false;
 
         return MeetsRequirements("TodayQuestGroup", group.Id, group.OrUnitReqs, owner, owner);

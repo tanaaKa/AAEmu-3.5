@@ -107,6 +107,7 @@ public class CSSelectCharacterPacket() : GamePacket(CSOffsets.CSSelectCharacterP
 
             FactionManager.Instance.SendFactions(Connection.ActiveChar);
             FactionManager.Instance.SendRelations(Connection.ActiveChar);
+            ExpeditionManager.Instance.Reconcile(Connection.ActiveChar);
             ExpeditionManager.Instance.SendExpeditions(Connection.ActiveChar);
 
             if (Connection.ActiveChar.Expedition != null)

@@ -22,7 +22,10 @@ public static class GroupLevelBuffs
         Apply(character, data.ExpeditionLevels.Select(row => row.BuffId), guildLevel?.BuffId ?? 0);
 
         var family = FamilyManager.TryGetInstance(out var families) ? families.GetFamilyOf(character) : null;
-        Apply(character, data.FamilyLevels.Select(row => row.BuffId), family == null ? 0 : data.GetFamilyLevel(family.Exp).BuffId);
+        Apply(character, data.FamilyLevels.Select(row => row.BuffId), family == null ? 0 : data.FamilyLevels.LastOrDefault(row => row.Level <= family.Level).BuffId);
+
+        // The daily missions depend on the same things
+        character.TodayAssignments?.RefreshGroupMissions();
     }
 
     private static void Apply(Character character, IEnumerable<uint> all, uint wanted)

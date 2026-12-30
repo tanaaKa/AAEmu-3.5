@@ -11,6 +11,16 @@
         "CommunityCenterFeePercent": 10,
         "HouseRemodeling": true,
         "HouseRotation": true,
-        "HouseDecorLimit": true
+        "HouseDecorLimit": true,
+        "GuildRecruitment": true,
+        "GuildSummon": true,
+        "GuildWars": true,
+        "GuildMissions": true,
+        "FamilyMissions": true,
+        "FamilyDetails": true,
+        "FamilyCertificates": true,
+        "GuildRejoinHours": 24,
+        "FamilyRejoinHours": 24,
+        "FamilyLoginExp": 10
     }
 }

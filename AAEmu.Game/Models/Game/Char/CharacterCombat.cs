@@ -137,6 +137,8 @@ public partial class Character
         }
         if (!arenaDeath)
         {
+            if (ExpeditionWars.AreEnemies(killer, this))
+                ExpeditionWars.Instance.OnKill(killer.GetOwnerCharacter(), this);
             ApplyDeathDurabilityLoss(durabilityRatio);
             ApplyWorldPvpDeath(killer, isMurder);
         }
@@ -179,8 +181,11 @@ public partial class Character
         {
             if (relationState != RelationState.Friendly)
             {
+                // There is no honor in guild wars
+                var isGuildWar = ExpeditionWars.AreEnemies(enemy, this);
                 enemy.HostileFactionKills++;
-                AwardPvpHonor(enemy, victimZone, conflictData, zoneState);
+                if (!isGuildWar)
+                    AwardPvpHonor(enemy, victimZone, conflictData, zoneState);
 
                 // Mark victim as PvP death (prevents Weakened Body debuff on temple-revive)
                 DiedInPvp = true;
@@ -192,7 +197,7 @@ public partial class Character
                 enemy.BroadcastPacket(new SCUnitPvPPointsChangedPacket(enemy.ObjId, 1, (int)enemy.HostileFactionKills), true);
 
                 // Victim loses honor in War zone (clamped >= 0)
-                if (zoneState == ZoneConflictType.War && HonorPoint > 0)
+                if (zoneState == ZoneConflictType.War && HonorPoint > 0 && !isGuildWar)
                 {
                     var loss = Math.Min(WarZoneHonorLoss, HonorPoint);
                     ChangeGamePoints(GamePointKind.Honor, -loss);
@@ -498,7 +503,7 @@ public partial class Character
                 SetFaction(FactionsEnum.Pirate);
                 if (Expedition != null && Expedition.MotherId != FactionsEnum.Pirate)
                 {
-                    ExpeditionManager.Instance.Kick(this.Connection, this.Id);
+                    ExpeditionManager.Leave(this);
                 }
                 if (InParty)
                 {

@@ -240,6 +240,13 @@ public static class BotExpeditionsKeeper
         foreach (var gone in s_watches.Keys.Where(id => groups.TrueForAll(group => (uint)group.Expedition.Id != id)).ToList())
             s_watches.Remove(gone);
 
+        if (config.ExpeditionBoard)
+        {
+            BotExpeditionBoard.Keep(now,
+                groups.Where(group => group.IsBots).Select(group => (group.Expedition, Officer: Inviter(online, group)?.Character)).Where(row => row.Officer != null).ToList(),
+                unguilded.Where(bot => !BotExpeditionsRules.StaysUnguilded(bot.Character.Id, config.ExpeditionUnguildedPercent)).Select(bot => bot.Character).ToList(), botIds);
+        }
+
         if (TryFound(now, online, unguilded, groups, all, partySize))
             return;
 

@@ -23,6 +23,20 @@ public class Expedition : SystemFaction
     public bool isDisbanded { get; set; } = false;
     public ExpeditionProgress Progress { get; } = new();
 
+    /// <summary>Bits of what the guild is interested in</summary>
+    public short Interest { get; set; }
+    public string MessageTitle { get; set; } = "";
+    public string MessageContent { get; set; } = "";
+
+    /// <summary>The running war of the guild, null in peace</summary>
+    public ExpeditionWar War { get; set; }
+
+    public ExpeditionMember[] GetMembers()
+    {
+        lock (_membershipLock)
+            return Members.ToArray();
+    }
+
     internal void AddMember(ExpeditionMember member)
     {
         lock (_membershipLock)
@@ -140,7 +154,7 @@ public class Expedition : SystemFaction
         SendDescription();
     }
 
-    private void SendDescription()
+    public void SendDescription()
     {
         if (AppConfiguration.Instance.Expedition is not { SendDescription: false })
             SendPacket(new SCExpeditionDescReceivedPacket(this));
@@ -275,14 +289,20 @@ public class Expedition : SystemFaction
                 command.Transaction = transaction;
 
                 command.CommandText =
-                    "INSERT INTO expeditions(`id`,`owner`,`owner_name`,`name`,`mother`,`created_at`) VALUES (@id, @owner, @owner_name, @name, @mother, @created_at) " +
-                    "ON DUPLICATE KEY UPDATE `owner` = @owner, `owner_name` = @owner_name, `name` = @name, `mother` = @mother, `created_at` = @created_at";
+                    "INSERT INTO expeditions(`id`,`owner`,`owner_name`,`name`,`mother`,`created_at`,`interest`,`motd_title`,`motd_content`,`protect_until`) " +
+                    "VALUES (@id, @owner, @owner_name, @name, @mother, @created_at, @interest, @motd_title, @motd_content, @protect_until) " +
+                    "ON DUPLICATE KEY UPDATE `owner` = @owner, `owner_name` = @owner_name, `name` = @name, `mother` = @mother, `created_at` = @created_at, " +
+                    "`interest` = @interest, `motd_title` = @motd_title, `motd_content` = @motd_content, `protect_until` = @protect_until";
                 command.Parameters.AddWithValue("@id", this.Id);
                 command.Parameters.AddWithValue("@owner", this.OwnerId);
                 command.Parameters.AddWithValue("@owner_name", this.OwnerName);
                 command.Parameters.AddWithValue("@name", this.Name);
                 command.Parameters.AddWithValue("@mother", this.MotherId);
                 command.Parameters.AddWithValue("@created_at", this.Created);
+                command.Parameters.AddWithValue("@interest", Interest);
+                command.Parameters.AddWithValue("@motd_title", MessageTitle);
+                command.Parameters.AddWithValue("@motd_content", MessageContent);
+                command.Parameters.AddWithValue("@protect_until", ProtectTime > DateTime.UnixEpoch ? ProtectTime : DBNull.Value);
                 command.ExecuteNonQuery();
             }
 

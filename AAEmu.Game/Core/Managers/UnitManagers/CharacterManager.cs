@@ -770,6 +770,7 @@ public class CharacterManager(
         // Remove from Guild
         if (character.Expedition != null)
             ExpeditionManager.Leave(character);
+        ExpeditionBoard.Instance.ForgetCharacter(character.Id);
 
         // Remove from Family
         if (character.Family > 0)

@@ -49,6 +49,22 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSFactionSetExpeditionLevelUpPacket, 5, typeof(CSFactionSetExpeditionLevelUpPacket));
         RegisterPacket(CSOffsets.CSFactionCheckExpeditionExpNextDayPacket, 5, typeof(CSFactionCheckExpeditionExpNextDayPacket));
         RegisterPacket(CSOffsets.CSGetExpeditionMyRecruitmentsPacket, 5, typeof(CSGetExpeditionMyRecruitmentsPacket));
+        RegisterPacket(CSOffsets.CSExpeditionRecruitmentAddPacket, 5, typeof(CSExpeditionRecruitmentAddPacket));
+        RegisterPacket(CSOffsets.CSExpeditionRecruitmentDeletePacket, 5, typeof(CSExpeditionRecruitmentDeletePacket));
+        RegisterPacket(CSOffsets.CSGetExpeditionApplicantsPacket, 5, typeof(CSGetExpeditionApplicantsPacket));
+        RegisterPacket(CSOffsets.CSExpeditionApplicantAddPacket, 5, typeof(CSExpeditionApplicantAddPacket));
+        RegisterPacket(CSOffsets.CSExpeditionApplicantDeletePacket, 5, typeof(CSExpeditionApplicantDeletePacket));
+        RegisterPacket(CSOffsets.CSExpeditionApplicantAcceptPacket, 5, typeof(CSExpeditionApplicantAcceptPacket));
+        RegisterPacket(CSOffsets.CSExpeditionApplicantRejectPacket, 5, typeof(CSExpeditionApplicantRejectPacket));
+        RegisterPacket(CSOffsets.CSExpeditionSummonPacket, 5, typeof(CSExpeditionSummonPacket));
+        RegisterPacket(CSOffsets.CSExpeditionSummonReplyPacket, 5, typeof(CSExpeditionSummonReplyPacket));
+        RegisterPacket(CSOffsets.CSFactionSetExpeditionMotdPacket, 5, typeof(CSFactionSetExpeditionMotdPacket));
+        RegisterPacket(CSOffsets.CSFactionSetMyExpeditionInterestPacket, 5, typeof(CSFactionSetMyExpeditionInterestPacket));
+        RegisterPacket(CSOffsets.CSFactionGetDeclarationMoneyPacket, 5, typeof(CSFactionGetDeclarationMoneyPacket));
+        RegisterPacket(CSOffsets.CSDeclareExpeditionWarPacket, 5, typeof(CSDeclareExpeditionWarPacket));
+        RegisterPacket(CSOffsets.CSRequestExpeditionWarKillScorePacket, 5, typeof(CSRequestExpeditionWarKillScorePacket));
+        RegisterPacket(CSOffsets.CSFactionGetExpeditionWarHistoryPacket, 5, typeof(CSFactionGetExpeditionWarHistoryPacket));
+        RegisterPacket(CSOffsets.CSFactionCancelProtectionPacket, 5, typeof(CSFactionCancelProtectionPacket));
         // 0x10 unk packet
         RegisterPacket(CSOffsets.CSUpdateDominionTaxRatePacket, 5, typeof(CSUpdateDominionTaxRatePacket));
         RegisterPacket(CSOffsets.CSDominionUpdateNationalTaxRatePacket, 5, typeof(CSDominionUpdateNationalTaxRatePacket));
@@ -67,6 +83,10 @@ public class GameNetwork : Singleton<GameNetwork>
         RegisterPacket(CSOffsets.CSFamilyKickPacket, 5, typeof(CSFamilyKickPacket));
         RegisterPacket(CSOffsets.CSFamilyChangeTitlePacket, 5, typeof(CSFamilyChangeTitlePacket));
         RegisterPacket(CSOffsets.CSFamilyChangeOwnerPacket, 5, typeof(CSFamilyChangeOwnerPacket));
+        RegisterPacket(CSOffsets.CSFamilySetNamePacket, 5, typeof(CSFamilySetNamePacket));
+        RegisterPacket(CSOffsets.CSFamilySetContentPacket, 5, typeof(CSFamilySetContentPacket));
+        RegisterPacket(CSOffsets.CSFamilyOpenIncreaseMemberPacket, 5, typeof(CSFamilyOpenIncreaseMemberPacket));
+        RegisterPacket(CSOffsets.CSFamilyChangeMemberRolePacket, 5, typeof(CSFamilyChangeMemberRolePacket));
         RegisterPacket(CSOffsets.CSListCharacterPacket, 5, typeof(CSListCharacterPacket));
         RegisterPacket(CSOffsets.CSRefreshInCharacterListPacket, 5, typeof(CSRefreshInCharacterListPacket));
         RegisterPacket(CSOffsets.CSCreateCharacterPacket, 5, typeof(CSCreateCharacterPacket));

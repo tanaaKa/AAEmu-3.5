@@ -1,4 +1,5 @@
-﻿using AAEmu.Game.Models.Game.Char;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Units;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
@@ -18,7 +19,17 @@ public class ProtectionForExpedition : SpecialEffectAction
         int value3,
         int value4)
     {
-        // TODO ...
-        if (caster is Character) { Logger.Debug("Special effects: ProtectionForExpedition value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
+        if (caster is not Character character)
+            return;
+
+        if (!ExpeditionWars.Enabled || character.Expedition == null || character.Expedition.OwnerId != character.Id || character.Expedition.War != null)
+        {
+            // The treaty is kept
+            skill.Cancelled = true;
+            character.SendErrorMessage(character.Expedition?.War != null ? ErrorMessageType.ExpeditionBadStatus : ErrorMessageType.OnlyExpeditionOwner);
+            return;
+        }
+
+        ExpeditionWars.Instance.Protect(character.Expedition, DateTime.UtcNow);
     }
 }

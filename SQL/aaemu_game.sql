@@ -351,15 +351,68 @@ CREATE TABLE IF NOT EXISTS `expeditions` (
   `exp` int unsigned NOT NULL DEFAULT '0',
   `daily_exp` int unsigned NOT NULL DEFAULT '0',
   `exp_updated_at` datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
+  `interest` smallint NOT NULL DEFAULT 0,
+  `motd_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `motd_content` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `protect_until` datetime NULL DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Guilds';
+
+
+CREATE TABLE IF NOT EXISTS `expedition_recruitments` (
+  `expedition_id` int unsigned NOT NULL,
+  `interest`      smallint NOT NULL,
+  `introduction`  varchar(1000) NOT NULL,
+  `created_at`    datetime NOT NULL,
+  `expires_at`    datetime NOT NULL,
+  PRIMARY KEY (`expedition_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Notices on the guild recruitment board';
+
+CREATE TABLE IF NOT EXISTS `expedition_applications` (
+  `expedition_id` int unsigned NOT NULL,
+  `character_id`  int unsigned NOT NULL,
+  `name`          varchar(128) NOT NULL,
+  `level`         tinyint unsigned NOT NULL,
+  `heir_level`    tinyint unsigned NOT NULL DEFAULT 0,
+  `side`          int unsigned NOT NULL,
+  `memo`          varchar(1000) NOT NULL,
+  `applied_at`    datetime NOT NULL,
+  PRIMARY KEY (`expedition_id`, `character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Applications of players to guilds';
+
+CREATE TABLE IF NOT EXISTS `expedition_wars` (
+  `id`             int unsigned NOT NULL AUTO_INCREMENT,
+  `declarer_id`    int unsigned NOT NULL COMMENT '0 once the guild is gone',
+  `declarer_name`  varchar(128) NOT NULL,
+  `defender_id`    int unsigned NOT NULL COMMENT '0 once the guild is gone',
+  `defender_name`  varchar(128) NOT NULL,
+  `declared_at`    datetime NOT NULL,
+  `ends_at`        datetime NOT NULL,
+  `declarer_kills` int unsigned NOT NULL DEFAULT 0,
+  `defender_kills` int unsigned NOT NULL DEFAULT 0,
+  `finished`       tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Running and finished guild wars';
+
+CREATE TABLE IF NOT EXISTS `group_rejoin_waits` (
+  `character_id` int unsigned NOT NULL,
+  `kind`         tinyint unsigned NOT NULL COMMENT '0 guild, 1 family',
+  `until`        datetime NOT NULL,
+  PRIMARY KEY (`character_id`, `kind`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Who still has to wait before joining a guild or family again';
 
 
 CREATE TABLE IF NOT EXISTS `families` (
   `id` int unsigned NOT NULL,
   `exp` int unsigned NOT NULL DEFAULT '0',
+  `level` tinyint unsigned NOT NULL DEFAULT 1,
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `content1` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `content2` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `extra_members` int NOT NULL DEFAULT 0,
+  `renamed_at` datetime NULL DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Experience of families';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Families';
 
 
 CREATE TABLE IF NOT EXISTS `family_members` (
@@ -368,6 +421,8 @@ CREATE TABLE IF NOT EXISTS `family_members` (
   `name` varchar(45) NOT NULL,
   `role` tinyint(1) NOT NULL DEFAULT '0',
   `title` varchar(45) DEFAULT NULL,
+  `role_changed_at` datetime NULL DEFAULT NULL,
+  `login_reward_day` date NULL DEFAULT NULL,
   PRIMARY KEY (`family_id`,`character_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Family members';
 

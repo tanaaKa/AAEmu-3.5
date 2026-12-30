@@ -1,12 +1,17 @@
-﻿using AAEmu.Commons.Utils;
+﻿using System.Collections.Concurrent;
+
+using AAEmu.Commons.Utils;
 using AAEmu.Commons.Utils.DB;
 using AAEmu.Game.Core.Managers.Id;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
+using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Achievement.Enums;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Items.Actions;
 
 using NLog;
 
@@ -14,7 +19,21 @@ namespace AAEmu.Game.Core.Managers;
 
 public class FamilyManager(IWorldManager worldManager, IChatManager chatManager, IFamilyIdManager familyIdManager) : Singleton<FamilyManager>, IFamilyManager
 {
+    // Numbers of the settings in content_configs
+    private const uint DaysBetweenRolesSetting = 169;
+    private const uint CertificateSetting = 175;
+    private const uint LeaveExpPercentSetting = 177;
+    private const uint RenameItemSetting = 183;
+    private const uint RenameItemCountSetting = 184;
+    private const uint DaysBetweenNamesSetting = 185;
+
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
+
+    // The last open invitation of each invited character
+    private readonly ConcurrentDictionary<uint, (uint InviterId, string Title)> _invitations = [];
+
+    /// <summary>Tests replace this to do without a database</summary>
+    internal static Action<Family> Store { get; set; } = StoreInDatabase;
 
     private Dictionary<uint, Family> _families;
     private Dictionary<uint, FamilyMember> _familyMembers;
@@ -78,7 +97,9 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
     /// Save family data
     /// </summary>
     /// <param name="family"></param>
-    public static void SaveFamily(Family family)
+    public static void SaveFamily(Family family) => Store(family);
+
+    private static void StoreInDatabase(Family family)
     {
         using var connection = MySQL.CreateConnection();
         using var transaction = connection.BeginTransaction();
@@ -100,24 +121,186 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
             return;
 
         var data = GroupLevelGameData.Instance;
-        FamilyLevel oldLevel, newLevel;
+        bool hasRisen;
         lock (family)
         {
-            oldLevel = data.GetFamilyLevel(family.Exp);
             family.Exp += (uint)amount;
-            newLevel = data.GetFamilyLevel(family.Exp);
+            var level = data.GetFamilyLevel(family.Exp).Level;
+            hasRisen = level > family.Level;
+            family.Level = Math.Max(family.Level, level);
         }
 
         foreach (var member in family.Members.ToArray())
         {
             member.Character?.SendMessage($"Your family gained {amount} XP.");
-            if (newLevel.Level == oldLevel.Level)
+            if (!hasRisen)
                 continue;
             GroupLevelBuffs.Refresh(member.Character);
-            member.Character?.SendMessage($"Your family has reached level {newLevel.Level}.");
+            member.Character?.SendMessage($"Your family has reached level {family.Level}.");
         }
 
         SaveFamily(family);
+        SendDetails(family);
+    }
+
+    /// <summary>
+    /// Shows the members a change of the family
+    /// </summary>
+    private static void SendDetails(Family family)
+    {
+        if (AppConfiguration.Instance.ExtraFeatures.FamilyDetails)
+            family.SendPacket(new SCFamilyDescPacket(family));
+    }
+
+    /// <returns>The family when the character leads it</returns>
+    private Family GetLedFamily(Character character)
+    {
+        if (character == null || GetFamilyOf(character) is not { } family)
+            return null;
+        if (family.GetMember(character)?.Role == FamilyRules.Steward)
+            return family;
+
+        character.SendErrorMessage(ErrorMessageType.FamilyNotOwner);
+        return null;
+    }
+
+    /// <summary>
+    /// Takes the Family Certificate that joining, leaving and expelling costs. Bots need none.
+    /// </summary>
+    /// <returns>False when the player has none</returns>
+    private static bool TakeCertificate(Character payer, ItemTaskType reason)
+    {
+        if (!AppConfiguration.Instance.ExtraFeatures.FamilyCertificates || BotManager.IsBot(payer))
+            return true;
+
+        return TakeItem(payer, (uint)GroupLevelGameData.Instance.GetSetting(CertificateSetting, 41419), 1, reason);
+    }
+
+    private static bool HasCertificate(Character payer) =>
+        !AppConfiguration.Instance.ExtraFeatures.FamilyCertificates || BotManager.IsBot(payer) ||
+        payer.Inventory.CheckItems(SlotType.Inventory, (uint)GroupLevelGameData.Instance.GetSetting(CertificateSetting, 41419), 1);
+
+    private static bool TakeItem(Character payer, uint itemId, int count, ItemTaskType reason)
+    {
+        if (payer.Inventory.CheckItems(SlotType.Inventory, itemId, count) &&
+            payer.Inventory.ConsumeItem([SlotType.Inventory], reason, itemId, count, null) >= count)
+            return true;
+
+        payer.SendErrorMessage(ErrorMessageType.NotEnoughItem);
+        return false;
+    }
+
+    /// <summary>
+    /// Names the family. The first name is free, a later one costs a ticket and can be changed once a week.
+    /// </summary>
+    public void SetName(Character character, string name)
+    {
+        if (GetLedFamily(character) is not { } family)
+            return;
+
+        name = name?.Trim();
+        if (!FamilyRules.IsName(name))
+        {
+            character.SendMessage("The name of a family has 3 to 21 letters or numbers.");
+            return;
+        }
+
+        if (_families.Values.Any(other => string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            character.SendMessage("There is already a family with this name.");
+            return;
+        }
+
+        if (family.Name != "")
+        {
+            var data = GroupLevelGameData.Instance;
+            var next = family.RenamedAt.AddDays(data.GetSetting(DaysBetweenNamesSetting, 7));
+            if (next > DateTime.UtcNow)
+            {
+                character.SendMessage($"The family can be renamed again in {Math.Ceiling((next - DateTime.UtcNow).TotalDays)} day(s).");
+                return;
+            }
+
+            if (!TakeItem(character, (uint)data.GetSetting(RenameItemSetting, 42620), (int)data.GetSetting(RenameItemCountSetting, 1), ItemTaskType.FamilyChangeName))
+                return;
+        }
+
+        family.Name = name;
+        family.RenamedAt = DateTime.UtcNow;
+        SaveFamily(family);
+        SendDetails(family);
+        foreach (var member in family.Members.ToArray())
+            member.Character?.SendMessage($"Your family is now called {name}.");
+    }
+
+    public void SetContent(Character character, string content1, string content2)
+    {
+        if (GetLedFamily(character) is not { } family || content1 == null || content2 == null ||
+            content1.Length > FamilyRules.MaxContentLength || content2.Length > FamilyRules.MaxContentLength)
+            return;
+
+        family.Content1 = content1;
+        family.Content2 = content2;
+        SaveFamily(family);
+        SendDetails(family);
+    }
+
+    /// <summary>
+    /// Makes room for one more member with a Family Growth Ticket
+    /// </summary>
+    public void IncreaseMemberLimit(Character character)
+    {
+        if (GetLedFamily(character) is not { } family)
+            return;
+
+        var limits = GroupLevelGameData.Instance.FamilyMemberLimits;
+        if (family.ExtraMembers >= limits.Count)
+        {
+            character.SendErrorMessage(ErrorMessageType.FamilyMaximum);
+            return;
+        }
+
+        var next = limits[family.ExtraMembers];
+        if (!TakeItem(character, next.ItemId, next.ItemCount, ItemTaskType.FamilyIncMember))
+            return;
+
+        family.ExtraMembers++;
+        SaveFamily(family);
+        SendDetails(family);
+        character.SendMessage($"Your family can now have {family.MemberLimit} members.");
+    }
+
+    public void ChangeMemberRole(Character character, uint memberId, int role)
+    {
+        if (GetLedFamily(character) is not { } family || role is < 0 or > byte.MaxValue || family.Members.Find(other => other.Id == memberId) is not { } member)
+            return;
+
+        var data = GroupLevelGameData.Instance;
+        if (!FamilyRules.CanGetRole(family, member, (byte)role, data.FamilyRoles, DateTime.UtcNow, data.GetSetting(DaysBetweenRolesSetting, 7)))
+        {
+            character.SendMessage("This role is taken, or the member got a new one less than a week ago.");
+            return;
+        }
+
+        member.Role = (byte)role;
+        member.RoleChangedAt = DateTime.UtcNow;
+        SaveFamily(family);
+        family.SendPacket(new SCFamilyDescPacket(family));
+    }
+
+    /// <summary>
+    /// A family loses a part of its experience with every member who goes. Its level stays.
+    /// </summary>
+    private static void LoseExp(Family family)
+    {
+        lock (family)
+            family.Exp = FamilyRules.GetExpAfterLeave(family.Exp, GroupLevelGameData.Instance.GetSetting(LeaveExpPercentSetting, 10));
+    }
+
+    private static void StartWaiting(uint characterId, Character character)
+    {
+        if (character == null || !BotManager.IsBot(character))
+            RejoinWaits.Instance.Start(characterId, RejoinKind.Family);
     }
 
     /// <summary>
@@ -165,13 +348,23 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
                 return;
             }
 
-            if (!FamilyRules.HasRoom(family.Members.Count))
+            if (!family.HasRoom)
             {
                 inviter.SendErrorMessage(ErrorMessageType.FamilyMaximum);
                 return;
             }
         }
 
+        if (RejoinWaits.Instance.Holds(invited, RejoinKind.Family, inviter) || (inviter.Family == 0 && RejoinWaits.Instance.Holds(inviter, RejoinKind.Family, inviter)))
+            return;
+
+        if (!HasCertificate(inviter))
+        {
+            inviter.SendErrorMessage(ErrorMessageType.NotEnoughItem);
+            return;
+        }
+
+        _invitations[invited.Id] = (inviter.Id, title);
         invited.SendPacket(new SCFamilyInvitationPacket(inviter.Id, inviter.Name, 1, title));
     }
 
@@ -184,8 +377,9 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
     /// <param name="title"></param>
     public void ReplyToInvite(uint invitorId, Character invitedChar, bool join, string title)
     {
-        if (!join || invitedChar == null)
+        if (invitedChar == null || !_invitations.TryRemove(invitedChar.Id, out var invitation) || !join || invitation.InviterId != invitorId)
             return;
+        title = invitation.Title;
 
         if (invitedChar.Family != 0)
         {
@@ -202,7 +396,8 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
 
         if (invitor.Family == 0)
         {
-            CreateFamily(invitor, invitedChar, title);
+            if (TakeCertificate(invitor, ItemTaskType.FamilyJoin))
+                CreateFamily(invitor, invitedChar, title);
             return;
         }
 
@@ -213,11 +408,14 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
             return;
         }
 
-        if (!FamilyRules.HasRoom(family.Members.Count))
+        if (!family.HasRoom)
         {
             invitedChar.SendErrorMessage(ErrorMessageType.FamilyMaximum);
             return;
         }
+
+        if (!TakeCertificate(invitor, ItemTaskType.FamilyJoin))
+            return;
 
         AddFamilyMember(family, invitedChar, title);
         GroupLevelBuffs.Refresh(invitedChar);
@@ -259,7 +457,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
     /// </remarks>
     private void AddFamilyMember(Family family, Character character, string title = null)
     {
-        if (!FamilyRules.HasRoom(family.Members.Count))
+        if (!family.HasRoom)
             return;
 
         var isOwner = family.Members.Count == 0;
@@ -296,7 +494,26 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
             chatManager.GetFamilyChat(family.Id)?.JoinChannel(character);
             character.SendPacket(new SCFamilyDescPacket(family));
             family.SendPacket(new SCFamilyMemberOnlinePacket(family.Id, member.Id, true));
+
+            var today = DateTime.UtcNow.Date;
+            if (member.LoginRewardDay < today && !BotManager.IsBot(character))
+            {
+                member.LoginRewardDay = today;
+                AddExp(character, AppConfiguration.Instance.ExtraFeatures.FamilyLoginExp);
+            }
         }
+    }
+
+    /// <summary>
+    /// A player leaves the family with a certificate
+    /// </summary>
+    public void LeaveByChoice(Character character)
+    {
+        if (character == null || GetFamilyOf(character) == null || !TakeCertificate(character, ItemTaskType.FamilyLeave))
+            return;
+
+        LeaveFamily(character);
+        StartWaiting(character.Id, character);
     }
 
     /// <summary>
@@ -334,9 +551,11 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
             return;
         }
 
+        var wasSteward = family.GetMember(character)?.Role == FamilyRules.Steward;
         character.Family = 0;
         family.RemoveMember(character);
         _familyMembers.Remove(character.Id);
+        LoseExp(family);
 
         GroupLevelBuffs.Refresh(character);
         character.SendPacket(new SCFamilyRemovedPacket(family.Id));
@@ -344,9 +563,22 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         chatManager.GetFamilyChat(family.Id)?.LeaveChannel(character);
 
         if (family.Members.Count < 2)
+        {
             DisbandFamily(family);
-        else
-            SaveFamily(family); // TODO: need to think how to do right
+            return;
+        }
+
+        if (wasSteward)
+        {
+            // The member with the highest role leads the family from now on
+            var heir = family.Members.OrderBy(member => member.Role == 0 ? byte.MaxValue : member.Role).First();
+            heir.Role = FamilyRules.Steward;
+            family.SendPacket(new SCFamilyOwnerChangedPacket(family.Id, heir.Id));
+            family.SendPacket(new SCFamilyDescPacket(family));
+        }
+
+        SaveFamily(family); // TODO: need to think how to do right
+        SendDetails(family);
     }
 
     /// <summary>
@@ -388,40 +620,41 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
 
         var kickerMember = family.GetMember(kicker);
         if (kickerMember?.Role != 1) return; // Only the steward can kick
-        if (family.Members.All(m => m.Id != kickedId)) return;
+        if (kickedId == kicker.Id)
+        {
+            kicker.SendErrorMessage(ErrorMessageType.FamilyKickSelf);
+            return;
+        }
 
-        // Load kicked character
+        if (family.Members.Find(m => m.Id == kickedId) is not { } kicked || !TakeCertificate(kicker, ItemTaskType.FamilyKick))
+            return;
+
+        // Saving the family also clears it in the record of a member who is offline
         var kickedCharacter = worldManager.GetCharacterById(kickedId);
-        var isOnline = false;
+        family.RemoveMember(kicked);
+        _familyMembers.Remove(kickedId);
+        LoseExp(family);
+
         if (kickedCharacter != null)
         {
-            isOnline = true;
-        }
-        else
-        {
-            kickedCharacter = Character.Load(kickedId);
-        }
-
-        if (kickedCharacter == null) return;
-
-        // Remove kicked character (if online, packet)
-        kickedCharacter.Family = 0;
-        family.RemoveMember(kickedCharacter);
-        _familyMembers.Remove(kickedCharacter.Id);
-
-        if (isOnline)
-        {
+            kickedCharacter.Family = 0;
             chatManager.GetFamilyChat(family.Id)?.LeaveChannel(kickedCharacter);
             GroupLevelBuffs.Refresh(kickedCharacter);
             kickedCharacter.SendPacket(new SCFamilyRemovedPacket(family.Id));
         }
 
-        family.SendPacket(new SCFamilyMemberRemovedPacket(family.Id, true, kickedCharacter.Id));
+        family.SendPacket(new SCFamilyMemberRemovedPacket(family.Id, true, kickedId));
+        StartWaiting(kickedId, kickedCharacter);
 
         if (family.Members.Count < 2)
+        {
             DisbandFamily(family);
+        }
         else
+        {
             SaveFamily(family);
+            SendDetails(family);
+        }
     }
 
     /// <summary>
@@ -446,6 +679,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
         member.Title = newTitle;
 
         family.SendPacket(new SCFamilyTitleChangedPacket(family.Id, memberId, newTitle));
+        SaveFamily(family);
     }
 
     /// <summary>
@@ -464,7 +698,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
 
         if (!_familyMembers.TryGetValue(memberId, out var member))
             return;
-        if (family.Members.All(m => m.Id != memberId))
+        if (family.Members.All(m => m.Id != memberId) || memberId == previousOwner.Id)
             return;
 
         member.Role = 1;
@@ -472,6 +706,7 @@ public class FamilyManager(IWorldManager worldManager, IChatManager chatManager,
 
         family.SendPacket(new SCFamilyOwnerChangedPacket(family.Id, memberId));
         family.SendPacket(new SCFamilyDescPacket(family));
+        SaveFamily(family);
     }
 
     /// <summary>

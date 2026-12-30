@@ -224,6 +224,7 @@ public class EnterWorldManager(
 
             // Handle Guild
             activeChar.Expedition?.OnCharacterLogout(activeChar);
+            ExpeditionSummons.Instance.OnLogout(activeChar);
 
             // Remove player from world (hides and release Id)
             activeChar.Delete();

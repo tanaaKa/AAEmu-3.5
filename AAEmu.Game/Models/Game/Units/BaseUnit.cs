@@ -56,6 +56,9 @@ public class BaseUnit : GameObject, IBaseUnit
             return true;
         if (this.ObjId == target.ObjId)
             return false;
+        // A guild war counts everywhere, even where a zone protects its own side
+        if (ExpeditionWars.AreEnemies(this, target))
+            return true;
         var relation = GetRelationStateTo(target);
         var me = this as Character;
         var targetOtherOwner = target.GetOwnerCharacter();
@@ -151,7 +154,8 @@ public class BaseUnit : GameObject, IBaseUnit
         return !target.Buffs.CheckBuffTag((uint)TagsEnum.Stealth);
     }
 
-    public RelationState GetRelationStateTo(BaseUnit unit) => this.Faction?.GetRelationState(unit.Faction) ?? RelationState.Neutral;
+    public RelationState GetRelationStateTo(BaseUnit unit) =>
+        ExpeditionWars.AreEnemies(this, unit) ? RelationState.Hostile : this.Faction?.GetRelationState(unit.Faction) ?? RelationState.Neutral;
 
     public virtual void AddBonus(uint bonusIndex, Bonus bonus)
     {

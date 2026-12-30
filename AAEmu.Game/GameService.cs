@@ -15,6 +15,7 @@ using AAEmu.Game.GameData.Framework;
 using AAEmu.Game.IO;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Tasks.Expeditions;
 using AAEmu.Game.Models.Tasks.Skills;
 using AAEmu.Game.Utils.DB;
 using AAEmu.Game.Utils.Scripts;
@@ -110,6 +111,7 @@ public sealed class GameService : IHostedService, IDisposable
         CharacterManager.Instance.CheckForDeletedCharacters();
         CharacterManager.Instance.StartOnlineTracking();
         TaskManager.Instance.Schedule(new CrowdBuffTask(), TimeSpan.Zero, TimeSpan.FromSeconds(2));
+        TaskManager.Instance.Schedule(new ExpeditionWarTask(), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
 
         // Initialize encryption manager
         EncryptionManager.Instance.Load();

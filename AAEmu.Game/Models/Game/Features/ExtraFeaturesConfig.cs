@@ -40,4 +40,37 @@ public class ExtraFeaturesConfig
 
     /// <summary>The certificate that lets a house hold more furniture</summary>
     public bool HouseDecorLimit { get; set; } = true;
+
+    /// <summary>The board where guilds look for members and players apply</summary>
+    public bool GuildRecruitment { get; set; } = true;
+
+    /// <summary>Calling guild members with a Guild Flare</summary>
+    public bool GuildSummon { get; set; } = true;
+
+    /// <summary>Guild wars, which the client calls Dominion</summary>
+    public bool GuildWars { get; set; } = true;
+
+    /// <summary>Daily missions of guilds</summary>
+    public bool GuildMissions { get; set; } = true;
+
+    /// <summary>Daily missions of families</summary>
+    public bool FamilyMissions { get; set; } = true;
+
+    /// <summary>
+    /// Sends the name, level, texts and size of a family to its members.
+    /// Turn this off when the client log shows an error for packet 223, 319 or 728.
+    /// </summary>
+    public bool FamilyDetails { get; set; } = true;
+
+    /// <summary>Joining, leaving and expelling costs a Family Certificate</summary>
+    public bool FamilyCertificates { get; set; } = true;
+
+    /// <summary>How long somebody who left a guild has to wait for the next one, 0 for no wait</summary>
+    public double GuildRejoinHours { get; set; } = 24;
+
+    /// <summary>How long somebody who left a family has to wait for the next one, 0 for no wait</summary>
+    public double FamilyRejoinHours { get; set; } = 24;
+
+    /// <summary>Experience that a family gets once a day for each member who logs in</summary>
+    public int FamilyLoginExp { get; set; } = 10;
 }

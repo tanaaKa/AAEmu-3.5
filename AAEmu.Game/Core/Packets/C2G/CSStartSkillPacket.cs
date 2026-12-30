@@ -70,6 +70,9 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
 
         HarpoonMechanicsDebug.LogCsStartSkillIfHarpoon(skillId, flag, flagType, skillCaster, skillCastTarget, skillObject);
 
+        if (skillId == ExpeditionSummons.SkillId)
+            ExpeditionSummons.Instance.NoteCast(player);
+
         player.LastPacketActivityTime = DateTime.UtcNow;
         Logger.Info("StartSkill: Id {0}, flag {1}, caster={2}, target={3}", skillId, flag, skillCaster.ObjId, skillCastTarget.ObjId);
 
