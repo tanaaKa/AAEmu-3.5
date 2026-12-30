@@ -250,7 +250,7 @@ public class Dungeon
         if (character == null) { return false; }
         lock (_lock)
         {
-            return World.RemoveObject(character);
+            return World?.RemoveObject(character) ?? false;
         }
     }
 
@@ -376,6 +376,7 @@ public class Dungeon
                 World.Template.SpawnPosition.Pitch.DegToRad(),
                 World.Template.SpawnPosition.Yaw.DegToRad()));
 
+            Unsubscribe(character);
             character.Events.OnDungeonLeave += OnDungeonLeave;
             character.Events.OnDisconnect += OnDisconnect;
         }
@@ -417,6 +418,7 @@ public class Dungeon
                 World.Template.SpawnPosition.Pitch.DegToRad(),
                 World.Template.SpawnPosition.Yaw.DegToRad()));
 
+            Unsubscribe(character);
             character.Events.OnTeamJoin += OnTeamJoin;
             character.Events.OnTeamKick += OnTeamLeave;
             character.Events.OnTeamLeave += OnTeamLeave;
@@ -574,28 +576,41 @@ public class Dungeon
     private void OnDisconnect(object sender, OnDisconnectArgs args)
     {
         Logger.Info($"[Dungeon] instanceId={_zoneInstanceId.InstanceId}, zoneId={_zoneInstanceId.ZoneId} player={args.Player.Name} disconnected!");
-
-        if (IsSystem)
-        {
-            _ = RemovePlayer(args.Player);
-            args.Player.Events.OnDungeonLeave -= OnDungeonLeave;
-            args.Player.Events.OnDisconnect -= OnDisconnect;
-            return;
-        }
-
-        if (!args.Player.InParty)
-        {
-            var zone = ZoneManager.Instance.GetZoneByKey(World.Template.ZoneKeys.First());
-            IndunManager.Instance.RequestDeletion(args.Player, zone);
-        }
-
-        _ = RemovePlayer(args.Player);
-        args.Player.Events.OnTeamJoin -= OnTeamJoin;
-        args.Player.Events.OnTeamKick -= OnTeamLeave;
-        args.Player.Events.OnTeamLeave -= OnTeamLeave;
-        args.Player.Events.OnDungeonLeave -= OnDungeonLeave;
-        args.Player.Events.OnDisconnect -= OnDisconnect;
+        Detach(args.Player);
     }
+
+    /// <summary>
+    /// Takes a player who leaves the world out of the dungeon. The game uses the same character object again
+    /// after the character selection, so nothing of this dungeon may stay on it.
+    /// </summary>
+    internal void Detach(Character character)
+    {
+        Unsubscribe(character);
+        _leaveRequests.TryRemove(character.Id, out _);
+        _ = RemovePlayer(character);
+    }
+
+    private void Unsubscribe(Character character)
+    {
+        character.Events.OnTeamJoin -= OnTeamJoin;
+        character.Events.OnTeamKick -= OnTeamLeave;
+        character.Events.OnTeamLeave -= OnTeamLeave;
+        character.Events.OnDungeonLeave -= OnDungeonLeave;
+        character.Events.OnDisconnect -= OnDisconnect;
+    }
+
+    /// <summary>
+    /// True when nobody is inside and nobody who may enter is online
+    /// </summary>
+    internal bool IsAbandoned() =>
+        !IsSystem && World?.GetCharacterCount() == 0 &&
+        !PlayersWithAccess.ToArray().Any(id => WorldManager.Instance.GetCharacterById(id) is { IsOnline: true });
+
+    /// <summary>
+    /// Whether players other than this one are inside. Bots do not count.
+    /// </summary>
+    internal bool HasOtherPlayersInside(Character character) =>
+        World?.GetAllCharacters().Any(other => other.Id != character.Id && !BotManager.IsBot(other)) == true;
 
     /// <summary>
     /// Return true if the team Id matches to the team that owns the dungeon instance, false if not.

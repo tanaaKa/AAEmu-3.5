@@ -507,6 +507,7 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
 
         var removedCount = 0;
         var dungeons = GetExistingDungeonsByZoneKey(zone.ZoneKey);
+        var team = BotManager.IsBot(character) ? null : teamManager.GetTeamByObjId(character.ObjId);
         foreach (var dungeon in dungeons)
         {
             if (dungeon.IsSystem)
@@ -515,9 +516,22 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
             if (!dungeon.PlayersWithAccess.Contains(character.Id))
                 continue;
 
+            // The members keep their access, so without this the party would go back into the old dungeon
+            if (team?.OwnerId == character.Id)
+            {
+                removedCount++;
+                if (dungeon.HasOtherPlayersInside(character))
+                    character.SendMessage("The dungeon cannot be reset while members of your party are inside.");
+                else
+                    dungeon.DestroyDungeon();
+                continue;
+            }
+
             // Remove player's own access flag
             dungeon.PlayersWithAccess.Remove(character.Id);
             removedCount++;
+            if (team != null && dungeon.PlayersWithAccess.Count > 0)
+                character.SendMessage("Only the leader can reset the dungeon of your party.");
 
             // If nobody has access anymore, remove the dungeon
             if (dungeon.PlayersWithAccess.Count == 0)
@@ -531,6 +545,36 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
             character.SendErrorMessage(ErrorMessageType.AlreadyUnboundInstance);
         }
         return true;
+    }
+
+    /// <summary>
+    /// Lets go of the dungeons of a player who leaves the world. A dungeon only stays when another player who is online can go back into it.
+    /// </summary>
+    /// <param name="character"></param>
+    public void OnLogout(Character character)
+    {
+        // A lost connection can time out after the player is back, whose new visit has nothing to do with it
+        var isBack = worldManager.GetCharacterById(character.Id) is { IsOnline: true } current && !ReferenceEquals(current, character);
+        var isBot = BotManager.IsBot(character);
+        foreach (var dungeon in worldManager.GetWorlds().Select(world => world.DungeonInstance).Where(dungeon => dungeon != null).ToList())
+        {
+            dungeon.Detach(character);
+
+            // The bot manager removes the dungeons that bots leave behind
+            if (isBack || isBot || dungeon.IsSystem || !dungeon.PlayersWithAccess.Contains(character.Id))
+                continue;
+
+            if (!character.InParty)
+                dungeon.PlayersWithAccess.Remove(character.Id);
+
+            var isNeeded = dungeon.PlayersWithAccess.ToArray().Any(id =>
+                id != character.Id && worldManager.GetCharacterById(id) is { IsOnline: true } other && !BotManager.IsBot(other));
+            if (isNeeded || !dungeon.FinishedLoading)
+                continue;
+
+            Logger.Info($"[Dungeon] {dungeon.World} is reset, {character.Name} ({character.Id}) left the game");
+            dungeon.DestroyDungeon();
+        }
     }
 
     /// <summary>

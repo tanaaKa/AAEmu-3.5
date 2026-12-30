@@ -324,8 +324,18 @@ public class GameConnection
             foreach (var subscriber in ActiveChar.Subscribers)
                 subscriber.Dispose();
 
-            ActiveChar.Events?.OnDisconnect(this, new OnDisconnectArgs { Player = ActiveChar });
+            try
+            {
+                ActiveChar.Events?.OnDisconnect(this, new OnDisconnectArgs { Player = ActiveChar });
+            }
+            catch (Exception e)
+            {
+                // The character still has to be saved and removed from the world
+                Logger.Error(e, $"Something went wrong while {ActiveChar.Name} ({ActiveChar.Id}) lost the connection");
+            }
+
             ActiveChar.RemoveAndDespawnActiveOwnedMatesSlaves();
+            LeaveDungeons(ActiveChar);
         }
 
         foreach (var subscriber in Subscribers)
@@ -416,6 +426,22 @@ public class GameConnection
         // Load housing info for this account
         Houses.Clear();
         HousingManager.Instance.GetByAccountId(Houses, AccountId);
+    }
+
+    /// <summary>
+    /// Takes a character who leaves the game out of its dungeon and removes the dungeon when nobody needs it anymore
+    /// </summary>
+    internal static void LeaveDungeons(Character character)
+    {
+        try
+        {
+            if (IndunManager.TryGetInstance(out var dungeons))
+                dungeons.OnLogout(character);
+        }
+        catch (Exception e)
+        {
+            Logger.Error(e, $"The dungeons of {character.Name} ({character.Id}) could not be left");
+        }
     }
 
     /// <summary>

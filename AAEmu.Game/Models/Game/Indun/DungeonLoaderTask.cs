@@ -55,5 +55,9 @@ public class DungeonLoaderTask(WorldTemplate worldTemplate, Dungeon dungeon, uin
 
             dungeon.EnterRequests.Clear();
         }
+
+        // Whoever asked for it left the game while it was loading
+        if (dungeon.IsAbandoned())
+            dungeon.DestroyDungeon();
     }
 }

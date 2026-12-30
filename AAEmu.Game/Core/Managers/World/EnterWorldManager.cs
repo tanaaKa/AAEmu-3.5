@@ -228,6 +228,7 @@ public class EnterWorldManager(
 
             // Remove player from world (hides and release Id)
             activeChar.Delete();
+            GameConnection.LeaveDungeons(activeChar);
             // ObjectIdManager.Instance.ReleaseId(activeChar.ObjId);
 
             // Cancel auto-regen
