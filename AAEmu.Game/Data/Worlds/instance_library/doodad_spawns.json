@@ -6327,5 +6327,85 @@
       "Z": 256.5,
       "Yaw": 90
     }
+  },
+  {
+    "UnitId": 7584,
+    "Title": "Arcane Lamp, middle of the Corner Reading Room",
+    "Position": {
+      "X": 3698.0,
+      "Y": 441.0,
+      "Z": 188.4,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7591,
+    "Title": "Rank 1 Corner Spellbook",
+    "Position": {
+      "X": 3698.0,
+      "Y": 433.0,
+      "Z": 188.4,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7614,
+    "Title": "Rank 2 Corner Spellbook",
+    "Position": {
+      "X": 3701.0,
+      "Y": 446.0,
+      "Z": 188.4,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7615,
+    "Title": "Rank 3 Corner Spellbook",
+    "Position": {
+      "X": 3704.0,
+      "Y": 438.0,
+      "Z": 188.4,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7616,
+    "Title": "Rank 4 Corner Spellbook",
+    "Position": {
+      "X": 3691.0,
+      "Y": 438.0,
+      "Z": 188.4,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7617,
+    "Title": "Rank 5 Corner Spellbook",
+    "Position": {
+      "X": 3692.0,
+      "Y": 445.0,
+      "Z": 188.4,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7825,
+    "Title": "Halnaak's Spellbook",
+    "Position": {
+      "X": 2850.0,
+      "Y": 1795.0,
+      "Z": 127.5,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7692,
+    "Title": "Alexander's Spellbook",
+    "Position": {
+      "X": 2628.1,
+      "Y": 2580.0,
+      "Z": 128.0,
+      "Yaw": 0
+    }
   }
 ]

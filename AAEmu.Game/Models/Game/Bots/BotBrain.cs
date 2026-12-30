@@ -233,6 +233,7 @@ public class BotBrain(Bot bot)
     private DateTime _diedAt;
     private volatile bool _reviveOffered;
     private bool _resting;
+    private bool _companyRode;
     private Vector3? _home;
     private DateTime _nextRoamAt;
     private int _skillsLearnedAtLevel = -1;
@@ -426,6 +427,7 @@ public class BotBrain(Bot bot)
         _target = null;
         _diedAt = default;
         _resting = false;
+        _companyRode = false;
         _skillsLearnedAtLevel = -1;
         _kitSkillCount = -1;
         _patient = null;
@@ -533,6 +535,11 @@ public class BotBrain(Bot bot)
                && !_farmer.IsBusy && !_land.IsBusy && !_crafter.IsBusy && !_warZone.IsLeaving && !_fisher.IsBusy && !Angler.IsBusy && !_glider.IsAirborne
                && DateTime.UtcNow >= _lieLowUntil && TeamManager.Instance.GetActiveTeamByUnit(character.Id) == null;
     }
+
+    /// <summary>
+    /// True when the bot could leave what it does for a player who calls for a group
+    /// </summary>
+    public bool HasTimeForCall => Grind && !bot.IsLeaving && !_justice.IsBusy && bot.Arena.IsFree && !bot.Dungeon.IsInside && !_passenger.IsBusy && !_sailor.IsBusy;
 
     /// <summary>The game is given this long to be answered by whatever teleported the bot</summary>
     private static readonly TimeSpan s_arrivalWait = TimeSpan.FromSeconds(4);
@@ -790,6 +797,19 @@ public class BotBrain(Bot bot)
                 ClearTarget(character);
             }
 
+            // Whoever rides with a player lets go of the fight and gets in the saddle, an order to attack brings it down again
+            var company = CompanyRides(character);
+            var hasSetOff = company == true && !_companyRode;
+            _companyRode = company == true;
+            if (hasSetOff && !bot.Arena.InGame && !character.IsInDuel)
+            {
+                _musician.End(character);
+                if (_target != null)
+                    ClearTarget(character);
+            }
+
+            var ridesAlong = _rider.RidesAlong(character, now, company);
+
             Step("loot");
             Loot(now);
 
@@ -840,7 +860,7 @@ public class BotBrain(Bot bot)
                     _gatherer.Update(character, now, true);
 
                 Step("target search");
-                var found = FindTarget(character);
+                var found = ridesAlong && !bot.Arena.InGame ? null : FindTarget(character);
                 if (found != null)
                 {
                     SetTarget(character, found);
@@ -883,14 +903,15 @@ public class BotBrain(Bot bot)
                 Step("consumables");
                 if (_musician.IsBusy && character.IsRiding)
                     _rider.Dismount(character);
-                if (!_musician.Update(character, now) && !_consumables.Update(character, now, false) && !_provisions.Update(character, now, isInside || _outing.IsUnderway)
-                    && (isInside || !_gearShopper.Update(character, now)))
+                // Meals and shopping wait until the ride is over
+                if (!_musician.Update(character, now) && (ridesAlong || (!_consumables.Update(character, now, false) && !_provisions.Update(character, now, isInside || _outing.IsUnderway)
+                    && (isInside || !_gearShopper.Update(character, now)))))
                     Act(character, now);
                 Step("mount and sprint");
-                var mayRide = !isInside && !_resting && !_musician.IsBusy && !_gatherer.IsBusy && !character.IsInDuel && !character.IsInBattle && !_glider.IsAirborne
+                var mayRide = (company == true || (!isInside && !_resting && !character.IsInBattle)) && !_musician.IsBusy && !_gatherer.IsBusy && !character.IsInDuel && !_glider.IsAirborne
                     && !bot.Mover.IsSwimming && !_fisher.IsBusy && !Angler.IsAtWater && !_passenger.IsBusy
                     && ((!_packRunner.IsCarrying && !_land.IsCarrying && !Angler.IsCarrying) || Config.PackRideWhileCarrying);
-                _rider.Update(character, now, bot.Mover.RemainingDistance(character), mayRide && !_cart.IsCalling && _cart.Driven == null);
+                _rider.Update(character, now, bot.Mover.RemainingDistance(character), mayRide && !_cart.IsCalling && _cart.Driven == null, company);
                 _cart.Update(character, now, _packTraveller.IsTravelling ? float.MaxValue : bot.Mover.RemainingDistance(character),
                     _packRunner.State == BotPackRunState.Carry && !isInside && !_resting && !character.IsInDuel && !character.IsInBattle
                     && !bot.Mover.IsSwimming && !_passenger.IsBusy);
@@ -936,6 +957,16 @@ public class BotBrain(Bot bot)
             ClearTarget(character);
         _passenger.Update(character, now);
         return true;
+    }
+
+    /// <summary>
+    /// Whether the player the bot follows rides, null when it does not follow a player
+    /// </summary>
+    private bool? CompanyRides(Character character)
+    {
+        var leader = bot.Social.FollowedLeader;
+        var isPlayer = leader is { IsOnline: true } && !BotManager.IsBot(leader) && leader.Transform.InstanceId == character.Transform.InstanceId;
+        return BotRider.CompanyRides(Config.PartyRideAlong, isPlayer, isPlayer && BotRider.IsMounted(leader));
     }
 
     /// <summary>
@@ -1084,6 +1115,8 @@ public class BotBrain(Bot bot)
                 _passenger.Quit();
             }
 
+            Step("rally");
+            bot.Social.Rally.Update(character, now);
             _home = null;
             return;
         }
@@ -1814,6 +1847,7 @@ public class BotBrain(Bot bot)
         bot.Mover.StopChase();
         bot.Mover.Goto(place ?? BotTacticsRules.DodgePoint(self, enemy, distance));
         BotTactics.CountDodge();
+        bot.Social.Chatter.OnTactic(character, BotPartyMoment.Dodge, target, cast);
         return true;
     }
 
@@ -1832,6 +1866,7 @@ public class BotBrain(Bot bot)
             return false;
 
         BotTactics.CountInterrupt();
+        bot.Social.Chatter.OnTactic(character, BotPartyMoment.Interrupt, _target, cast);
         return true;
     }
 

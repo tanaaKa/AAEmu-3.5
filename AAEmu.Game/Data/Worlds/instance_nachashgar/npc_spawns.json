@@ -104,6 +104,45 @@
       "Yaw": 90.0
     }
   },
+  {
+    "UnitId": 12971,
+    "Title": "Lerman",
+    "NpcSpawnerIds": [ 115611 ],
+    "Position": {
+      "X": 921.672,
+      "Y": 607.908,
+      "Z": 132.6635,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 90.0
+    }
+  },
+  {
+    "UnitId": 12976,
+    "Title": "Carmila",
+    "NpcSpawnerIds": [ 133230 ],
+    "Position": {
+      "X": 918.022,
+      "Y": 857.15,
+      "Z": 132.6635,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 90.0
+    }
+  },
+  {
+    "UnitId": 13441,
+    "Title": "Dimensional Crevice Chest",
+    "NpcSpawnerIds": [ 118273 ],
+    "Position": {
+      "X": 937.53,
+      "Y": 608.7,
+      "Z": 133.0376,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 90.0
+    }
+  },
   // Room_2.1 End_Region Mouth of Chaos
   // Room_2.2 Region Nightmare Entrance
   // Nightmare's Embrace
@@ -1024,18 +1063,6 @@
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": 0.0
-    }
-  },
-  {
-    "UnitId": 12962,
-    "Title": "Sirothe the Infernal",
-    "Position": {
-      "X": 1166.418,
-      "Y": 623.872,
-      "Z": 115.4838,
-      "Roll": 0.0,
-      "Pitch": 0.0,
-      "Yaw": 90.0
     }
   },
   {

@@ -12,10 +12,17 @@ internal class IndunActionRemoveTaggedNpcs : IndunAction
     {
         foreach (var npc in GetTaggedNpcs(worldInstance))
         {
-            npc.Delete();
+            // The controller of the waves would go on calling monsters into the empty room
+            npc.ActivePlotState?.RequestCancellation();
+
+            // The spawner has to know, otherwise the boss could not be called again
+            if (npc.Spawner != null)
+                npc.Spawner.Despawn(npc);
+            else
+                npc.Delete();
         }
 
-        Logger.Warn($"IndunActionRemoveTaggedNpcs: {TagId}");
+        Logger.Info($"IndunActionRemoveTaggedNpcs: {TagId}");
     }
 
     private List<Npc> GetTaggedNpcs(WorldInstance worldInstance)
@@ -28,6 +35,6 @@ internal class IndunActionRemoveTaggedNpcs : IndunAction
         }
 
         var taggedNpcIds = TagsGameData.Instance.GetIdsByTagId(TagsGameData.TagType.Npcs, TagId);
-        return npcList.Where(npc => taggedNpcIds.Contains(npc.TemplateId)).ToList();
+        return npcList.Where(npc => !npc.IsDead && taggedNpcIds.Contains(npc.TemplateId)).ToList();
     }
 }

@@ -14,6 +14,11 @@ namespace AAEmu.Game.GameData;
 // ReSharper disable once ClassNeverInstantiated.Global
 public class IndunGameData : Singleton<IndunGameData>, IGameDataLoader
 {
+    /// <summary>
+    /// Numbers of the scripts from our own files start here, far above those of the game
+    /// </summary>
+    private const uint FirstOwnActionId = 9000000;
+
     private Dictionary<uint, IndunAction> _indunActions;
     private Dictionary<uint, List<IndunEvent>> _indunEvents;
     private Dictionary<uint, IndunZone> _indunZones;
@@ -376,7 +381,10 @@ public class IndunGameData : Singleton<IndunGameData>, IGameDataLoader
                     // Hack for earlier versions
                     // Exception for Mirage and Library
                     indunZone.EnterCount = indunZone.ZoneGroupId == 49 || indunZone.SelectChannel ? 1000u : 3u;
-                    indunZone.LocalizedName = LocalizationManager.Instance.Get("indun_zones", "name", indunZone.ZoneGroupId, indunZone.Name);
+                    indunZone.LocalizedName = LocalizationManager.Instance.Get("indun_zones", "name", indunZone.ZoneGroupId);
+                    // Newer dungeons only have a translated name in the list of zone groups
+                    if (string.IsNullOrEmpty(indunZone.LocalizedName))
+                        indunZone.LocalizedName = LocalizationManager.Instance.Get("zone_groups", "display_text", indunZone.ZoneGroupId, indunZone.Name);
 
                     _indunZones.Add(indunZone.ZoneGroupId, indunZone);
                 }
@@ -410,5 +418,37 @@ public class IndunGameData : Singleton<IndunGameData>, IGameDataLoader
 
     public void PostLoad()
     {
+        foreach (var script in DungeonDataFiles.LoadBossScripts())
+            AddBossScript(script);
+    }
+
+    /// <summary>
+    /// Adds a script that opens doors when a boss dies
+    /// </summary>
+    internal void AddBossScript(DungeonBossScript script)
+    {
+        _indunActions ??= [];
+        _indunEvents ??= [];
+        if (script.Opens.Count == 0)
+            return;
+
+        var id = Math.Max(FirstOwnActionId, _indunActions.Count == 0 ? 0 : _indunActions.Keys.Max() + 1);
+        for (var i = 0; i < script.Opens.Count; i++)
+        {
+            var isLast = i == script.Opens.Count - 1;
+            _indunActions.Add(id + (uint)i, new IndunActionChangeDoodadPhases
+            {
+                Id = id + (uint)i,
+                ZoneGroupId = script.ZoneGroupId,
+                NextActionId = isLast ? 0 : id + (uint)i + 1,
+                DoodadAlmightyId = script.Opens[i].DoodadId,
+                DoodadFuncGroupId = script.Opens[i].Phase
+            });
+        }
+
+        if (!_indunEvents.TryGetValue(script.ZoneGroupId, out var events))
+            _indunEvents.Add(script.ZoneGroupId, events = []);
+
+        events.Add(new IndunEventNpcKilleds { Id = id, ZoneGroupId = script.ZoneGroupId, StartActionId = id, NpcId = script.NpcId });
     }
 }

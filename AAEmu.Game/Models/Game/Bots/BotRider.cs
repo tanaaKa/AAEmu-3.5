@@ -1,5 +1,7 @@
 ﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Packets.C2G;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.Items;
@@ -7,7 +9,9 @@ using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Static;
+using AAEmu.Game.Models.Game.Slaves;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.Game.Units.Static;
 
 using NLog;
 
@@ -32,6 +36,9 @@ public class BotRider(Bot bot)
     private static readonly TimeSpan s_retryAfterFailure = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan s_retryWithoutItem = TimeSpan.FromMinutes(30);
 
+    /// <summary>A bot whose leader rides does not wait as long, it would run behind the whole way</summary>
+    private static readonly TimeSpan s_retryInCompany = TimeSpan.FromSeconds(10);
+
     /// <summary>How long a bot that left its mount at the shore has to get into the water before it may call it again</summary>
     private static readonly TimeSpan s_afterShore = TimeSpan.FromSeconds(20);
 
@@ -49,18 +56,20 @@ public class BotRider(Bot bot)
     private static readonly object s_lock = new();
     private static Dictionary<string, List<uint>> s_mountItems;
     private static int s_rides;
+    private static int s_ridesInCompany;
     private static int s_failures;
 
     private DateTime _nextTry;
     private DateTime _summonDeadline;
     private bool _summoning;
+    private bool _inCompany;
 
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
     /// <summary>For the bot list: rides started since the server started, and what mounts the game data offers</summary>
     public static string Diagnostics => s_mountItems == null
         ? $"{s_rides} rides"
-        : $"{s_rides} rides, {s_failures} failed calls, mount items known: {string.Join(", ", s_mountItems.Select(entry => $"{entry.Key} {entry.Value.Count}"))}";
+        : $"{s_rides} rides, {s_ridesInCompany} of them because the leader rode, {s_failures} failed calls, mount items known: {string.Join(", ", s_mountItems.Select(entry => $"{entry.Key} {entry.Value.Count}"))}";
 
     /// <summary>Whether the bot is waiting for its mount to appear</summary>
     public bool IsCalling => _summoning;
@@ -69,7 +78,10 @@ public class BotRider(Bot bot)
     {
         _summoning = false;
         _nextTry = default;
+        _inCompany = false;
     }
+
+    private TimeSpan RetryAfterFailure => _inCompany ? s_retryInCompany : s_retryAfterFailure;
 
     /// <summary>
     /// The mount a character sits on, null when it is on foot
@@ -81,6 +93,46 @@ public class BotRider(Bot bot)
 
         return character.ParentWorld?.MateManager?.GetActiveMates(character.Id)?.FirstOrDefault();
     }
+
+    /// <summary>
+    /// Whether somebody sits on an animal, in a car or on a wagon. A seat on a ship or a siege engine is none of it.
+    /// </summary>
+    public static bool IsMounted(Character character)
+    {
+        if (character == null)
+            return false;
+        if (character.IsRiding)
+            return true;
+        if (character.AttachedPoint == AttachPointKind.None)
+            return false;
+
+        for (var place = character.Transform.Parent; place != null; place = place.Parent)
+        {
+            if (place.GameObject is Slave vehicle)
+                return vehicle.Template?.SlaveKind is SlaveKind.Machine or SlaveKind.Tank;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a bot rides because the player it goes with does
+    /// </summary>
+    /// <returns>Null when the bot decides by itself, by the length of its way</returns>
+    public static bool? CompanyRides(bool enabled, bool followsPlayer, bool playerRides) => enabled && followsPlayer ? playerRides : null;
+
+    /// <summary>
+    /// Whether a bot in the saddle stays there
+    /// </summary>
+    /// <param name="company">What the player it goes with does, see <see cref="CompanyRides"/></param>
+    public static bool ShouldStayMounted(bool? company, float remaining) => company ?? remaining >= DismountDistance;
+
+    /// <summary>
+    /// How fast a mounted bot goes after somebody. Mounts differ in speed, so the bot goes faster the further it is behind.
+    /// </summary>
+    /// <param name="speed">What its own mount does</param>
+    /// <param name="gap">Meters to its place in the group</param>
+    public static float CatchUpSpeed(float speed, float gap) => speed * (1f + Math.Clamp((gap - 6f) / 24f, 0f, 0.8f));
 
     /// <summary>
     /// Whether a trip is worth getting on a mount for
@@ -112,8 +164,15 @@ public class BotRider(Bot bot)
     /// <param name="now">Current time</param>
     /// <param name="remaining">How far the bot still has to go, 0 when it is not travelling</param>
     /// <param name="mayRide">False when the bot is busy with something a rider cannot do: a fight, a duel, gathering, resting</param>
-    public void Update(Character character, DateTime now, float remaining, bool mayRide)
+    /// <param name="company">Whether the player the bot goes with rides, null when it goes with none</param>
+    public void Update(Character character, DateTime now, float remaining, bool mayRide, bool? company = null)
     {
+        // An earlier failure on the bot's own way does not keep it from riding along
+        if (company == true && !_inCompany && _nextTry > now + s_retryInCompany)
+            _nextTry = now;
+        _inCompany = company == true;
+        var isWanted = company ?? ShouldMount(Config.Mounts, character.Level, Config.MountMinLevel, remaining, Config.MountMinDistance);
+
         try
         {
             var mates = character.ParentWorld?.MateManager?.GetActiveMates(character.Id);
@@ -122,7 +181,7 @@ public class BotRider(Bot bot)
             if (character.IsRiding)
             {
                 _summoning = false;
-                if (!Config.Mounts || !mayRide || remaining < DismountDistance)
+                if (!Config.Mounts || !mayRide || !ShouldStayMounted(company, remaining))
                     Dismount(character, mate);
                 return;
             }
@@ -139,7 +198,7 @@ public class BotRider(Bot bot)
                     // The mount is there: get on
                     _summoning = false;
                     bot.Mover.PauseUntil(default);
-                    if (!mayRide)
+                    if (!mayRide || company == false)
                     {
                         character.Mates.DespawnMate(mate.TlId);
                         return;
@@ -157,18 +216,20 @@ public class BotRider(Bot bot)
                     if (character.IsRiding)
                     {
                         Interlocked.Increment(ref s_rides);
+                        if (_inCompany)
+                            Interlocked.Increment(ref s_ridesInCompany);
                     }
                     else
                     {
                         Interlocked.Increment(ref s_failures);
                         character.Mates.DespawnMate(mate.TlId);
-                        _nextTry = now + s_retryAfterFailure;
+                        _nextTry = now + RetryAfterFailure;
                     }
                 }
                 else if (now >= _summonDeadline)
                 {
                     _summoning = false;
-                    _nextTry = now + s_retryAfterFailure;
+                    _nextTry = now + RetryAfterFailure;
                     bot.Mover.PauseUntil(default);
                     if (Interlocked.Increment(ref s_failures) <= 10)
                         Logger.Warn($"Bot {bot.Name} called its mount and none came");
@@ -180,8 +241,7 @@ public class BotRider(Bot bot)
             if (bot.Brain.Pet.Owns(mate))
             {
                 // Only one companion can be out, so the pet goes when the bot wants to ride
-                if (mayRide && now >= _nextTry && character.SkillTask == null
-                    && ShouldMount(Config.Mounts, character.Level, Config.MountMinLevel, remaining, Config.MountMinDistance))
+                if (mayRide && now >= _nextTry && character.SkillTask == null && isWanted)
                     bot.Brain.Pet.Dismiss(character);
                 return;
             }
@@ -195,9 +255,7 @@ public class BotRider(Bot bot)
                 return;
             }
 
-            if (!mayRide || now < _nextTry || character.SkillTask != null)
-                return;
-            if (!ShouldMount(Config.Mounts, character.Level, Config.MountMinLevel, remaining, Config.MountMinDistance))
+            if (!mayRide || !isWanted || now < _nextTry || character.SkillTask != null)
                 return;
 
             Summon(character, now);
@@ -210,6 +268,12 @@ public class BotRider(Bot bot)
             Logger.Warn(e, $"Bot {bot.Name} had trouble with its mount");
         }
     }
+
+    /// <summary>
+    /// Whether the bot rides with its leader now or is about to. False while calling the mount does not work, the bot goes on foot then.
+    /// </summary>
+    public bool RidesAlong(Character character, DateTime now, bool? company) =>
+        Config.Mounts && company == true && (character.IsRiding || _summoning || now >= _nextTry);
 
     /// <summary>
     /// Gets the bot off its mount and sends the mount away
@@ -288,7 +352,7 @@ public class BotRider(Bot bot)
         if (result != SkillResult.Success)
         {
             bot.Mover.PauseUntil(default);
-            _nextTry = now + s_retryAfterFailure;
+            _nextTry = now + RetryAfterFailure;
             if (Interlocked.Increment(ref s_failures) <= 10)
                 Logger.Warn($"Bot {bot.Name} could not call its mount with item {item.TemplateId}, skill {skillTemplate.Id}: {result}");
             return;
@@ -336,6 +400,12 @@ public class BotRider(Bot bot)
     }
 
     /// <summary>
+    /// Whether an animal can carry somebody. An "Elk Calf Pet" is called an elk as well and only walks beside its owner.
+    /// </summary>
+    private static bool IsForRiding(uint npcId) =>
+        npcId != 0 && NpcManager.Instance.GetTemplate(npcId) is { } npc && MateGameData.Instance.GetMateType(npc.MateEquipSlotPackId) == MateType.Ride;
+
+    /// <summary>
     /// Mount items by kind of mount, found once by their English names. The game data does not say which pet items
     /// can be ridden, the names of the four starting mounts do.
     /// </summary>
@@ -354,7 +424,7 @@ public class BotRider(Bot bot)
             var byKind = s_raceMounts.Values.Distinct().ToDictionary(kind => kind, _ => new List<(int Level, uint Id)>());
             foreach (var template in ItemManager.Instance.GetAllItems())
             {
-                if (template is not SummonMateTemplate { UseSkillId: > 0 } mountTemplate || mountTemplate.NpcId == 0)
+                if (template is not SummonMateTemplate { UseSkillId: > 0 } mountTemplate || !IsForRiding(mountTemplate.NpcId))
                     continue;
 
                 // "Seahorse" is not a horse

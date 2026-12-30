@@ -367,7 +367,7 @@ public class BotExpeditions(Bot bot)
         var family = sender.Family;
         return BotManager.Instance.GetBots().Where(other =>
         {
-            if (!other.IsOnline || other.IsLeaving)
+            if (!other.IsOnline || other.IsLeaving || other.Social.Chatter.IsFocused)
                 return false;
 
             var listener = other.Character;
@@ -386,7 +386,7 @@ public class BotExpeditions(Bot bot)
             return;
 
         // The bot's chatter types it out a few seconds later, in the bot's own style
-        bot.Social.Chatter.Schedule(now + TimeSpan.FromSeconds(2 + Random.Shared.NextDouble() * 4), type, target, text);
+        bot.Social.Chatter.Schedule(now + TimeSpan.FromSeconds(2 + Random.Shared.NextDouble() * 4), type, target, text, isToThePoint: type == ChatType.Whisper);
         BotExpeditionsKeeper.CountLine();
     }
 

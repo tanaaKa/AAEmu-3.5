@@ -311,10 +311,12 @@ public class BotPvp(Bot bot)
             {
                 if (character.GetRelationStateTo(enemy) != RelationState.Hostile)
                     continue;
-                if (BotManager.IsBot(enemy) && !Config.PvpBotsFightBots)
+                // In a group that is out for a fight the bots stand by each other, also against bots
+                var isGroupOnly = BotManager.IsBot(enemy) && !Config.PvpBotsFightBots;
+                if (isGroupOnly && !bot.Social.IsOutForPvp)
                     continue;
 
-                var attacksAlly = allies.Any(ally => ally.IsActivelyHostile(enemy));
+                var attacksAlly = allies.Any(ally => ally.IsActivelyHostile(enemy) && (!isGroupOnly || SameTeam(character, ally)));
                 if (!ShouldAssist(true, attacksAlly, SameTeam(character, enemy), enemy.Level - character.Level,
                         Config.PvpAssistMaxLevelsAbove, character.Hpp, Config.PvpMinHealthPercent))
                     continue;

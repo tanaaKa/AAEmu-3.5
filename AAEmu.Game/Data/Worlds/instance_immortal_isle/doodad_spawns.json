@@ -115,5 +115,25 @@
       "Pitch": 0.0,
       "Yaw": 87.71899
     }
+  },
+  {
+    "UnitId": 7096,
+    "Title": "Dahuta's Chamber Entrance",
+    "Position": {
+      "X": 1708.5,
+      "Y": 1320.5,
+      "Z": 167.0,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 7098,
+    "Title": "Sea of Drowned Love Exit (Dynamic)",
+    "Position": {
+      "X": 1669.0,
+      "Y": 1336.0,
+      "Z": 7.4,
+      "Yaw": 60
+    }
   }
 ]

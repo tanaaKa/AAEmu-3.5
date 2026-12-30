@@ -4,6 +4,7 @@ using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Chat;
 
 namespace AAEmu.Game.Core.Packets.C2G;
@@ -91,9 +92,10 @@ public class CSSendChatMessagePacket() : GamePacket(CSOffsets.CSSendChatMessageP
             case ChatType.GroupFind: //lfg
             case ChatType.Shout: //shout
                 // We use SendPacket here so we can fake our way through the different channel types
-                ChatManager.Instance.GetZoneChat(Connection.ActiveChar.Transform.ZoneId).SendPacket(
-                    new SCChatMessagePacket(type, Connection.ActiveChar, message, ability, languageType)
-                    );
+                var zoneLine = new SCChatMessagePacket(type, Connection.ActiveChar, message, ability, languageType);
+                ChatManager.Instance.GetZoneChat(Connection.ActiveChar.Transform.ZoneId).SendPacket(zoneLine);
+                if (type == ChatType.GroupFind)
+                    BotChatter.PassOn(Connection.ActiveChar, zoneLine);
                 break;
             case ChatType.Clan:
                 if (Connection.ActiveChar.Expedition != null)

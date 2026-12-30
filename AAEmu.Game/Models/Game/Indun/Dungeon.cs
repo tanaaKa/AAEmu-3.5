@@ -741,24 +741,25 @@ public class Dungeon
     {
         lock (_lock)
         {
+            if (World == null) { return; }
+
             foreach (var ev in IndunGameData.Instance.GetIndunEvents(_indunZone.ZoneGroupId))
             {
                 if (ev is not IndunEventNoAliveChInRooms room) { continue; }
 
-                if (IsRoomCleared(room.RoomId)) { return; }
+                if (IsRoomCleared(room.RoomId)) { continue; }
 
                 var indunRoom = IndunGameData.Instance.GetRoom(room.RoomId);
-                var doodad = room.GetRoomDoodad(World.Id);
+                var doodad = room.GetRoomDoodad(World);
 
                 if (doodad == null) { continue; }
 
                 var radiusCount = WorldManager.GetAround<Character>(doodad, indunRoom.Radius)
-                    .Where(o => o.GetDistanceTo(doodad) <= indunRoom.Radius).ToList().Count;
-
-                Logger.Info($"Character:{radiusCount} in room:{room.RoomId}");
+                    .Count(o => !o.IsDead && o.GetDistanceTo(doodad, true) <= indunRoom.Radius);
 
                 if (radiusCount == 0 && room.GetRoomPlayerCount(World.Id) != 0)
                 {
+                    Logger.Info($"[Dungeon] Nobody alive is left in room {room.RoomId} of {World}");
                     IndunManager.Instance.DoIndunActions(ev.StartActionId, World);
                 }
 

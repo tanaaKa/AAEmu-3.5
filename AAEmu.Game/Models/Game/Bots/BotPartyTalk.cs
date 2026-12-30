@@ -26,7 +26,13 @@ public enum BotPartyMoment
     FightWon,
 
     /// <summary>There is something to roll for</summary>
-    Roll
+    Roll,
+
+    /// <summary>The bot steps away from {foe}, which casts {skill}</summary>
+    Dodge,
+
+    /// <summary>The bot broke off {skill} of {foe}</summary>
+    Interrupt
 }
 
 /// <summary>
@@ -41,6 +47,9 @@ public class BotPartyTalk(Bot bot)
     /// <summary>When each group may hear the next remark, by the id of the group</summary>
     private static readonly ConcurrentDictionary<uint, DateTime> s_nextRemark = new();
     private static readonly ConcurrentDictionary<uint, DateTime> s_nextTalk = new();
+
+    /// <summary>What each group talked about last</summary>
+    private static readonly ConcurrentDictionary<uint, BotPartySubject> s_lastSubject = new();
 
     private readonly HashSet<uint> _down = [];
     private DateTime _fightSince;
@@ -62,7 +71,7 @@ public class BotPartyTalk(Bot bot)
         ],
         [BotPartyMoment.LowHealth] =
         [
-            "heal pls", "low", "ow ow ow", "im getting <bad> hits here", "a little help", "heal? please?", "this hurts", "nearly dead, no pressure", "tell my <pet> i love him", "red bar is very small"
+            "heal pls", "low", "ow ow ow", "im getting <bad> hits here", "a little help", "heal? please?", "this hurts", "nearly dead, no pressure", "red bar is very small"
         ],
         [BotPartyMoment.PatientLow] =
         [
@@ -79,6 +88,14 @@ public class BotPartyTalk(Bot bot)
         [BotPartyMoment.Roll] =
         [
             "gl", "come on, high roll", "i never win these", "good luck all", "big number please", "need that so much", "its mine, i can feel it", "whoever wins, use it well", "rolling"
+        ],
+        [BotPartyMoment.Dodge] =
+        [
+            "{skill} coming, get out", "step away from {foe}", "{foe} casts {skill}, back off", "move, {skill}", "out of the way, {foe} is casting", "back off for a second"
+        ],
+        [BotPartyMoment.Interrupt] =
+        [
+            "stopped {skill}", "interrupted {foe}", "{skill} is off, keep hitting", "no {skill} for {foe}", "got the interrupt", "{foe} is interrupted, go"
         ]
     };
 
@@ -158,11 +175,21 @@ public class BotPartyTalk(Bot bot)
             Remark(team, team.IsParty ? ChatType.Party : ChatType.Raid, BotPartyMoment.Roll, null, 25, now);
     }
 
-    private void Remark(Team.Team team, ChatType type, BotPartyMoment moment, string name, int chancePercent, DateTime now)
+    /// <summary>The bot does something against a cast of an enemy</summary>
+    public void OnTactic(Character character, BotPartyMoment moment, Dictionary<string, string> slots, DateTime now)
+    {
+        if (TeamManager.Instance.GetActiveTeamByUnit(character.Id) is { } team && bot.Party.Members(character).Exists(member => !BotManager.IsBot(member)))
+            Remark(team, team.IsParty ? ChatType.Party : ChatType.Raid, moment, 60, now, slots);
+    }
+
+    private void Remark(Team.Team team, ChatType type, BotPartyMoment moment, string name, int chancePercent, DateTime now) =>
+        Remark(team, type, moment, chancePercent, now, name == null ? null : new Dictionary<string, string> { ["name"] = name });
+
+    private void Remark(Team.Team team, ChatType type, BotPartyMoment moment, int chancePercent, DateTime now, Dictionary<string, string> slots)
     {
         if (Random.Shared.Next(100) >= chancePercent * Config.ChatPartyPercent / 100 || (moment != BotPartyMoment.MemberDown && !Claim(s_nextRemark, team.Id, now, s_gap)))
             return;
-        bot.Social.Chatter.Remark(now, type, Lines[moment], name);
+        bot.Social.Chatter.Remark(now, type, Lines[moment], slots);
     }
 
     private void Talk(Team.Team team, ChatType type, List<Character> members, Character character, DateTime now)
@@ -175,6 +202,14 @@ public class BotPartyTalk(Bot bot)
             return;
         if (!Claim(s_nextTalk, team.Id, now, BotChatRhythm.Next(interval, 1, Random.Shared)))
             return;
+
+        if (Config.ChatPartyFocus)
+        {
+            var isKnown = s_lastSubject.TryGetValue(team.Id, out var last);
+            if (bot.Social.Chatter.TalkAboutTask(character, type, members, isKnown ? last : null, now) is { } subject)
+                s_lastSubject[team.Id] = subject;
+            return;
+        }
 
         var ids = members.Select(member => member.Id).Append(character.Id).ToHashSet();
         BotChatter.Converse(now, type, BotManager.Instance.GetBots().Where(other => other.Character is { } one && ids.Contains(one.Id)).ToList(), BotChatLines.World);

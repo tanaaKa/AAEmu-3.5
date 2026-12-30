@@ -1435,6 +1435,14 @@ public class ItemManager(ISkillManager skillManager, IItemIdManager itemIdManage
                 }
             }
 
+            foreach (var loot in DungeonDataFiles.LoadMonsterLoot())
+            {
+                if (!_lootPackDroppingNpc.TryGetValue(loot.NpcId, out var packs))
+                    _lootPackDroppingNpc.Add(loot.NpcId, packs = []);
+
+                packs.Add(new LootPackDroppingNpc { NpcId = loot.NpcId, LootPackId = loot.LootPackId, DefaultPack = true });
+            }
+
             using (var command = connection.CreateCommand())
             {
                 command.CommandText = "SELECT * FROM doodad_func_convert_fish_items";

@@ -1,4 +1,4 @@
-﻿using AAEmu.Game.GameData;
+﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Models.Game.World;
 
 namespace AAEmu.Game.Models.Game.Indun.Events;
@@ -15,19 +15,19 @@ internal class IndunEventDoodadSpawneds : IndunEvent
 
     public override void UnSubscribe(WorldInstance worldInstance)
     {
-        worldInstance.Events.OnDoodadSpawn += OnDoodadSpawn;
+        worldInstance.Events.OnDoodadSpawn -= OnDoodadSpawn;
     }
 
+    /// <summary>
+    /// A chest or door that is there in its opened state means the boss of the room was beaten before
+    /// </summary>
     private void OnDoodadSpawn(object sender, OnDoodadSpawnArgs args)
     {
         var doodad = args.Doodad;
         if (doodad == null || sender is not WorldInstance world) { return; }
-        Logger.Warn($"IndunEventDoodadSpawneds - {doodad.TemplateId}, {DoodadAlmightyId}");
-        if (doodad.TemplateId != DoodadAlmightyId) { return; }
+        if (doodad.TemplateId != DoodadAlmightyId || doodad.FuncGroupId != DoodadFuncGroupId) { return; }
 
-        var action = IndunGameData.Instance.GetIndunActionById(StartActionId);
-        action.Execute(world);
-
-        //IndunManager.DoIndunActions(StartActionId, world);
+        Logger.Info($"IndunEventDoodadSpawneds - {doodad.TemplateId}, {DoodadFuncGroupId}");
+        IndunManager.Instance.DoIndunActions(StartActionId, world);
     }
 }

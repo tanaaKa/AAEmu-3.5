@@ -9,9 +9,11 @@ using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.NPChar;
+using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.StaticValues;
 
 #pragma warning disable IDE0052 // Remove unread private members
@@ -280,6 +282,8 @@ public partial class Quest : PacketMarshaler
                 return;
             }
 
+            CallTargets(component);
+
             if (component.SkillSelf)
             {
                 Owner.UseSkill(component.SkillId, Owner);
@@ -290,6 +294,27 @@ public partial class Quest : PacketMarshaler
                 npc?.UseSkill(component.SkillId, npc);
             }
         }
+    }
+
+    /// <summary>
+    /// Some quests summon the monster to kill, such as Janimon in 3990. The places of nearly all summons are unknown
+    /// and the monster stands there all the time instead. If it was killed just before, it comes back at once.
+    /// </summary>
+    private void CallTargets(QuestComponentTemplate component)
+    {
+        var spawnManager = (Owner as Character)?.ParentWorld?.SpawnManager;
+        // A skill of the hunt itself comes after the kill
+        if (spawnManager == null || component.KindId >= QuestComponentKind.Progress)
+            return;
+
+        var summons = _skillManager.GetSkillTemplate(component.SkillId).Effects?
+            .Select(effect => effect.Template).OfType<NpcSpawnerSpawnEffect>().ToList();
+        if (summons is not { Count: > 0 } || summons.Exists(summon => spawnManager.HasNpcEventSpawner(summon.SpawnerId)))
+            return;
+
+        var targets = Template.Components.Values.SelectMany(c => c.ActTemplates).OfType<QuestActObjMonsterHunt>();
+        foreach (var npcId in targets.Select(hunt => hunt.NpcId).Distinct())
+            spawnManager.CallBackNpc(npcId, Owner.Transform.World.Position, QuestNpcRange);
     }
 
     /// <summary>

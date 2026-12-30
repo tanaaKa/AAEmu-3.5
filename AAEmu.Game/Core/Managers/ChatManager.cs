@@ -152,11 +152,12 @@ public class ChatManager : Singleton<ChatManager>, IChatManager
 
     /// <summary>
     /// Gets the chat channel of a courtroom. Each has its own, two trials of a side can run at the same time.
+    /// Only people in the courtroom write in it, all players of its side read it.
     /// </summary>
     public ChatChannel GetTrialChat(TrialCourtRoom courtRoom)
     {
         return CourtRoomChannels.GetOrAdd(courtRoom.Id,
-            id => new ChatChannel { ChatType = ChatType.Judge, Faction = courtRoom.Faction, InternalId = id, InternalName = courtRoom.Name });
+            id => new ChatChannel { ChatType = ChatType.Judge, Faction = courtRoom.Faction, InternalId = id, InternalName = courtRoom.Name, IsFactionWide = true });
     }
 
     /// <summary>

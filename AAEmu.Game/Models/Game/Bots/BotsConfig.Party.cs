@@ -61,6 +61,12 @@
         public float PartyFormationSpacing { get; set; } = 2.5f;
 
         /// <summary>
+        /// Bots that follow a player get on their mounts when the player does and off again with the player, however short the way is.
+        /// When false they ride only by the length of their way.
+        /// </summary>
+        public bool PartyRideAlong { get; set; } = true;
+
+        /// <summary>
         /// In a player's party a bot waits this many seconds before it loots a corpse, so the players pick first.
         /// Below zero the bot does not loot at all while in a player's party.
         /// </summary>
@@ -79,7 +85,7 @@
         public int PartyLevelGap { get; set; } = 10;
 
         /// <summary>
-        /// A bot that hears a player call for a group nearby walks over and asks for an invite
+        /// Bots whisper a player who calls for a group, for example with "lfm pvp in cinderstone". One that is near walks over.
         /// </summary>
         public bool GroupFinder { get; set; } = true;
 
@@ -97,6 +103,22 @@
         /// How long a bot waits next to the player for an invite before it goes back to what it did, in seconds
         /// </summary>
         public int GroupFinderWaitSeconds { get; set; } = 120;
+
+        /// <summary>
+        /// How many bots whisper a player for one call at most. Fewer do when the group has less room.
+        /// </summary>
+        public int GroupCallAnswers { get; set; } = 8;
+
+        /// <summary>
+        /// How long a bot that whispered a player waits for an invite and makes no other plans, in seconds
+        /// </summary>
+        public int GroupCallWaitSeconds { get; set; } = 180;
+
+        /// <summary>
+        /// How long an invited bot takes at most to get to the zone the player named and to wait there, in minutes. After that it
+        /// goes straight to the player.
+        /// </summary>
+        public int GroupCallTripMinutes { get; set; } = 15;
 
         /// <summary>
         /// A bot uses a stun, trip or silence on an enemy that is casting something long

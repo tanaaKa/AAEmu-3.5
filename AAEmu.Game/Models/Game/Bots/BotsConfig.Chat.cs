@@ -37,9 +37,15 @@
         public int ChatPartyPercent { get; set; } = 100;
 
         /// <summary>
-        /// About how many seconds pass between two bits of small talk in party and raid chat while nobody fights. With 0 there is none.
+        /// About how many seconds pass between two bits of talk in party and raid chat while nobody fights. With 0 there is none.
         /// </summary>
         public int ChatPartyIntervalSeconds { get; set; } = 300;
+
+        /// <summary>
+        /// Bots in a party or raid with a player only speak about what the group does and how, in every channel. When false they
+        /// go on with their small talk there.
+        /// </summary>
+        public bool ChatPartyFocus { get; set; } = true;
 
         /// <summary>
         /// Some bots make typing mistakes, shorten words or send a sentence in two messages

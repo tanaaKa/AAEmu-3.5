@@ -788,5 +788,275 @@
         "Z": 105.1,
         "Yaw": 0,
         "SubZoneId": 100870
+    },
+    {
+        "Id": 524,
+        "Name": "Serpentis, Nightmare's Embrace",
+        "ZoneId": 278,
+        "X": 484.5,
+        "Y": 381.8,
+        "Z": 150.8,
+        "Yaw": -90,
+        "SubZoneId": 100524
+    },
+    {
+        "Id": 526,
+        "Name": "Serpentis, Laboratory of Terrors",
+        "ZoneId": 278,
+        "X": 660.3,
+        "Y": 402.5,
+        "Z": 154.3,
+        "Yaw": -90,
+        "SubZoneId": 100526
+    },
+    {
+        "Id": 527,
+        "Name": "Serpentis, Womb of the Crimson Dream",
+        "ZoneId": 278,
+        "X": 864.0,
+        "Y": 391.0,
+        "Z": 146.4,
+        "Yaw": -90,
+        "SubZoneId": 100527
+    },
+    {
+        "Id": 528,
+        "Name": "Serpentis, Sanctuary of Darkness",
+        "ZoneId": 278,
+        "X": 1096.1,
+        "Y": 389.6,
+        "Z": 151.5,
+        "Yaw": -90,
+        "SubZoneId": 100528
+    },
+    {
+        "Id": 529,
+        "Name": "Serpentis, Creatures' Vault",
+        "ZoneId": 278,
+        "X": 345.8,
+        "Y": 581.8,
+        "Z": 145.0,
+        "Yaw": -90,
+        "SubZoneId": 100529
+    },
+    {
+        "Id": 530,
+        "Name": "Serpentis, Duskfallen Hall",
+        "ZoneId": 278,
+        "X": 517.0,
+        "Y": 577.4,
+        "Z": 144.9,
+        "Yaw": -90,
+        "SubZoneId": 100530
+    },
+    {
+        "Id": 531,
+        "Name": "Serpentis, Mouth of Chaos",
+        "ZoneId": 278,
+        "X": 706.2,
+        "Y": 599.1,
+        "Z": 119.0,
+        "Yaw": -90,
+        "SubZoneId": 100531
+    },
+    {
+        "Id": 532,
+        "Name": "Serpentis, Dimensional Crevice of Lerman",
+        "ZoneId": 278,
+        "X": 883.7,
+        "Y": 609.5,
+        "Z": 132.5,
+        "Yaw": -90,
+        "SubZoneId": 100532
+    },
+    {
+        "Id": 625,
+        "Name": "Serpentis, Dimensional Crevice of Carmila",
+        "ZoneId": 278,
+        "X": 875.8,
+        "Y": 858.1,
+        "Z": 132.5,
+        "Yaw": -90,
+        "SubZoneId": 100625
+    },
+    {
+        "Id": 626,
+        "Name": "Serpentis, Dimensional Crevice of Aunorin",
+        "ZoneId": 278,
+        "X": 647.3,
+        "Y": 858.1,
+        "Z": 132.5,
+        "Yaw": -90,
+        "SubZoneId": 100626
+    },
+    {
+        "Id": 561,
+        "Name": "Serpentis, Shattered Chasm",
+        "ZoneId": 278,
+        "X": 1106.8,
+        "Y": 624.8,
+        "Z": 115.3,
+        "Yaw": -90,
+        "SubZoneId": 100561
+    },
+    {
+        "Id": 546,
+        "Name": "Serpentis, way back to the beginning",
+        "ZoneId": 278,
+        "X": 344.3,
+        "Y": 379.8,
+        "Z": 152.2,
+        "Yaw": -90,
+        "SubZoneId": 100546
+    },
+    {
+        "Id": 484,
+        "Name": "Howling Abyss, room of the second boss",
+        "ZoneId": 265,
+        "X": 531.0,
+        "Y": 478.0,
+        "Z": 188.3,
+        "Yaw": 0,
+        "SubZoneId": 100484
+    },
+    {
+        "Id": 525,
+        "Name": "Greater Howling Abyss, room of the second boss",
+        "ZoneId": 280,
+        "X": 531.0,
+        "Y": 478.0,
+        "Z": 188.3,
+        "Yaw": 0,
+        "SubZoneId": 100525
+    },
+    {
+        "Id": 555,
+        "Name": "Sea of Drowned Love, Dahuta's Chamber",
+        "ZoneId": 285,
+        "X": 1669.0,
+        "Y": 1333.0,
+        "Z": 7.6,
+        "Yaw": 0,
+        "SubZoneId": 100555
+    },
+    {
+        "Id": 567,
+        "Name": "Lesser Sea of Drowned Love, Dahuta's Chamber",
+        "ZoneId": 290,
+        "X": 1669.0,
+        "Y": 1333.0,
+        "Z": 7.6,
+        "Yaw": 0,
+        "SubZoneId": 100567
+    },
+    {
+        "Id": 627,
+        "Name": "Enter Mistral Hall from above",
+        "ZoneId": 293,
+        "X": 2564.2,
+        "Y": 30189.5,
+        "Z": 366.2,
+        "Yaw": 0,
+        "SubZoneId": 100627
+    },
+    {
+        "Id": 736,
+        "Name": "Mistsong Summit, inside Dochul's Chamber",
+        "ZoneId": 321,
+        "X": 1743.0,
+        "Y": 1761.2,
+        "Z": 355.8,
+        "Yaw": 0,
+        "SubZoneId": 100736
+    },
+    {
+        "Id": 739,
+        "Name": "Mistsong Summit, outside Dochul's Chamber",
+        "ZoneId": 321,
+        "X": 1029.7,
+        "Y": 1355.0,
+        "Z": 359.9,
+        "Yaw": 0,
+        "SubZoneId": 100739
+    },
+    {
+        "Id": 741,
+        "Name": "Mistsong Summit, outside Aria's Chamber",
+        "ZoneId": 321,
+        "X": 1328.5,
+        "Y": 834.3,
+        "Z": 368.2,
+        "Yaw": 0,
+        "SubZoneId": 100741
+    },
+    {
+        "Id": 742,
+        "Name": "Mistsong Summit, inside Aria's Chamber",
+        "ZoneId": 321,
+        "X": 234.2,
+        "Y": 1838.5,
+        "Z": 366.5,
+        "Yaw": 0,
+        "SubZoneId": 100742
+    },
+    {
+        "Id": 743,
+        "Name": "Mistsong Summit, outside Sojung's Chamber",
+        "ZoneId": 321,
+        "X": 723.2,
+        "Y": 829.2,
+        "Z": 356.4,
+        "Yaw": 0,
+        "SubZoneId": 100743
+    },
+    {
+        "Id": 744,
+        "Name": "Mistsong Summit, inside Sojung's Chamber",
+        "ZoneId": 321,
+        "X": 244.0,
+        "Y": 247.3,
+        "Z": 359.5,
+        "Yaw": 0,
+        "SubZoneId": 100744
+    },
+    {
+        "Id": 745,
+        "Name": "Mistsong Summit, entrance of Sojung's Chamber",
+        "ZoneId": 321,
+        "X": 723.2,
+        "Y": 829.2,
+        "Z": 356.4,
+        "Yaw": 0,
+        "SubZoneId": 100745
+    },
+    {
+        "Id": 746,
+        "Name": "Mistsong Summit, entrance of Dochul's Chamber",
+        "ZoneId": 321,
+        "X": 1029.7,
+        "Y": 1355.0,
+        "Z": 359.9,
+        "Yaw": 0,
+        "SubZoneId": 100746
+    },
+    {
+        "Id": 747,
+        "Name": "Mistsong Summit, entrance of Aria's Chamber",
+        "ZoneId": 321,
+        "X": 1328.5,
+        "Y": 834.3,
+        "Z": 368.2,
+        "Yaw": 0,
+        "SubZoneId": 100747
+    },
+    {
+        "Id": 749,
+        "Name": "Mistsong Summit Entrance",
+        "ZoneId": 321,
+        "X": 1031.3,
+        "Y": 1008.86,
+        "Z": 386.3,
+        "Yaw": -90,
+        "SubZoneId": 100749
     }
 ]

@@ -59,7 +59,8 @@ public partial class BotChatter(Bot bot)
     /// <summary>A line the bot is about to say</summary>
     /// <param name="IsExact">Whether every word has to be right, as in an answer from the game data</param>
     /// <param name="IsTyped">Whether it is the rest of a line that was typed already</param>
-    private readonly record struct PendingLine(DateTime At, ChatType Type, string Target, string Text, bool IsExact, bool IsTyped);
+    /// <param name="IsToThePoint">Whether it is about what the bot does and no small talk, a bot in a group with a player says nothing else</param>
+    private readonly record struct PendingLine(DateTime At, ChatType Type, string Target, string Text, bool IsExact, bool IsTyped, bool IsToThePoint);
 
     private readonly object _lock = new();
     private readonly List<PendingLine> _pending = [];
@@ -76,7 +77,7 @@ public partial class BotChatter(Bot bot)
     private static BotsConfig Config => AppConfiguration.Instance.Bots;
 
     /// <summary>Lines said since the server started, for the bot list</summary>
-    public static string Diagnostics => $"{s_saidLocal} said nearby, {s_saidWorld} in channels, {s_saidReplies} answers to players, {s_saidToLegends} reactions to legends, {MarketDiagnostics}, {s_gossip} times gossip, {BotWorldNews.Diagnostics}";
+    public static string Diagnostics => $"{s_saidLocal} said nearby, {s_saidWorld} in channels, {s_saidReplies} answers to players, {s_saidToLegends} reactions to legends, {s_saidInGroup} about the task of a player's group, {MarketDiagnostics}, {CallDiagnostics}, {BotRally.Diagnostics}, {s_gossip} times gossip, {BotWorldNews.Diagnostics}";
 
     /// <summary>
     /// Forgets everything, for when the bot leaves the world
@@ -116,12 +117,24 @@ public partial class BotChatter(Bot bot)
         if (!BotChatLines.Events.TryGetValue(what, out var lines))
             return;
 
+        // The group is newer than the last look at who is in one
+        if (what == BotChatEvent.PartyJoined)
+            ForgetCompany();
+
+        var isFocused = IsFocused;
+        if (isFocused && !BotPartyFocusRules.MaySpeakOf(what))
+            return;
+
+        var slots = isFocused ? FocusedSlots(character, otherName) : Slots(character, otherName);
+        if (isFocused && what == BotChatEvent.PartyJoined)
+            (lines, type) = (BotPartyFocusLines.Joined, ChatType.Party);
+
         // Not checked against what was said lately: "gg" after every duel is exactly what players do
-        var text = BotChatLines.Pick(lines, Slots(character, otherName), Random.Shared);
+        var text = BotChatLines.Pick(lines, slots, Random.Shared);
         if (text == null)
             return;
 
-        Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2.5), type, null, text);
+        Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2.5), type, null, text, isToThePoint: BotPartyFocusRules.MaySpeakOf(what));
         Interlocked.Increment(ref s_saidLocal);
     }
 
@@ -161,7 +174,7 @@ public partial class BotChatter(Bot bot)
         if (string.IsNullOrWhiteSpace(text))
             return;
 
-        Schedule(at, ChatType.Judge, null, text);
+        Schedule(at, ChatType.Judge, null, text, isToThePoint: true);
         Interlocked.Increment(ref s_saidWorld);
     }
 
@@ -169,15 +182,16 @@ public partial class BotChatter(Bot bot)
     /// Has the bot say a line at a later moment, the way a person needs a few seconds to type
     /// </summary>
     /// <param name="isExact">Whether every word has to be right, no typing mistakes then</param>
-    public void Schedule(DateTime at, ChatType type, string target, string text, bool isExact = false)
+    /// <param name="isToThePoint">Whether it is about what the bot does. Everything else is left out in a group with a player.</param>
+    public void Schedule(DateTime at, ChatType type, string target, string text, bool isExact = false, bool isToThePoint = false)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || (!isToThePoint && IsFocused))
             return;
 
         lock (_lock)
         {
             if (_pending.Count < 6)
-                _pending.Add(new PendingLine(at, type, target, text, isExact, false));
+                _pending.Add(new PendingLine(at, type, target, text, isExact, false, isToThePoint));
         }
     }
 
@@ -195,7 +209,7 @@ public partial class BotChatter(Bot bot)
         slots["other"] = mismatch.Name;
         slots["theirs"] = mismatch.Level.ToString();
         var lines = BotChatLines.InviteRefusals(mismatch.Level > character.Level, mismatch.Id == inviter.Id);
-        Schedule(now + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2), ChatType.Whisper, inviter.Name, BotChatLines.PickFresh(lines, slots, Random.Shared, s_memory), true);
+        Schedule(now + TimeSpan.FromSeconds(1 + Random.Shared.NextDouble() * 2), ChatType.Whisper, inviter.Name, BotChatLines.PickFresh(lines, slots, Random.Shared, s_memory), true, true);
     }
 
     /// <summary>
@@ -245,6 +259,13 @@ public partial class BotChatter(Bot bot)
         if (!anyPlayers)
             return;
 
+        if (IsFocused)
+        {
+            _party.Update(character, now);
+            UpdateChannels(now);
+            return;
+        }
+
         var slots = Slots(character, null);
         if (leveledUp)
         {
@@ -279,8 +300,13 @@ public partial class BotChatter(Bot bot)
     private void SayDueLine(DateTime now)
     {
         PendingLine due;
+        var isFocused = _pending.Count > 0 && IsFocused;
         lock (_lock)
         {
+            // Small talk the bot was about to say when it joined the group
+            if (isFocused)
+                _pending.RemoveAll(line => !line.IsToThePoint);
+
             var gap = now - _lastSaidAt;
             if (_pending.Count == 0 || gap < s_partGap)
                 return;
@@ -453,22 +479,24 @@ public partial class BotChatter(Bot bot)
             var facts = Slots(character, sender.Name);
             if ((bot.Brain.Outing.Ask(character, sender, message, now, facts) ?? BotGroups.Ask(bot, character, sender, message, facts)) is { } join)
             {
-                Schedule(now + TimeSpan.FromSeconds(random.Next(2, 5)), ChatType.Whisper, sender.Name, BotChatLines.Pick(BotChatLines.JoinAnswers[join], facts, random));
+                Schedule(now + TimeSpan.FromSeconds(random.Next(2, 5)), ChatType.Whisper, sender.Name, BotChatLines.Pick(BotChatLines.JoinAnswers[join], facts, random), isToThePoint: true);
                 Interlocked.Increment(ref s_saidReplies);
                 return;
             }
 
             if (Config.ChatAnswerQuestions && BotKnowledge.TryAnswer(sender, message, out var known))
             {
-                Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), ChatType.Whisper, sender.Name, known, true);
+                Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), ChatType.Whisper, sender.Name, known, true, true);
                 Interlocked.Increment(ref s_saidReplies);
                 return;
             }
 
             // A whisper is meant for this bot alone, so it always gets an answer
-            var text = BotChatLines.PickFresh(ReplyLines(topic, sender) ?? BotChatLines.WhisperFallback, SlotsFor(character, sender), random, s_memory);
+            var text = IsFocused
+                ? BotChatLines.PickFresh(FocusedReply(character, topic, sender, true), FocusedSlots(character, sender.Name), random, s_memory)
+                : BotChatLines.PickFresh(ReplyLines(topic, sender) ?? BotChatLines.WhisperFallback, SlotsFor(character, sender), random, s_memory);
             Met(character, sender, BotBond.Talked);
-            Schedule(now + TimeSpan.FromSeconds(random.Next(2, 6)), ChatType.Whisper, sender.Name, text);
+            Schedule(now + TimeSpan.FromSeconds(random.Next(2, 6)), ChatType.Whisper, sender.Name, text, isToThePoint: true);
             if (text != null)
                 Interlocked.Increment(ref s_saidReplies);
             return;
@@ -484,12 +512,21 @@ public partial class BotChatter(Bot bot)
                 return;
         }
 
-        // A short answer to a call for a group and an offer for real wares come before small talk
-        if (!IsGroupChat(type) && (AnswerCall(sender, type, message, now) || AnswerOffer(sender, type, message, now)))
+        // Whoever calls for others is not answering the last bot that did
+        var call = type == ChatType.White || IsGroupChat(type) ? null : BotGroupCallRules.Read(message, type == ChatType.GroupFind, s_callZones.Value);
+        if (call is { IsOwn: true } && Volunteer(sender, call, now))
             return;
 
-        // A call for a group gets a bot that walks over and says so in the channel
-        if (topic == BotChatTopic.Group && !IsGroupChat(type) && Config.GroupFinder && TeamManager.Instance.GetActiveTeamByUnit(sender.Id) is not { Members.Length: >= 5, IsParty: true })
+        // A short answer to a call for a group and an offer for real wares come before small talk
+        if (!IsGroupChat(type) && call is not { IsOwn: true } && (AnswerCall(sender, type, message, now) || AnswerOffer(sender, type, message, now)))
+            return;
+
+        if (call is { IsOwn: false } && Volunteer(sender, call, now))
+            return;
+
+        // Other talk about a group gets a bot that walks over and says so in the channel
+        if (topic == BotChatTopic.Group && call == null && !IsGroupChat(type) && Config.GroupFinder
+            && (TeamManager.Instance.GetActiveTeamByUnit(sender.Id) is not { IsParty: true } party || party.MembersCount() < BotGroups.PartySize))
         {
             var faction = sender.Faction?.MotherId ?? 0;
             var joiner = OnlineBots()
@@ -511,13 +548,13 @@ public partial class BotChatter(Bot bot)
         // A question the game data has an answer to is always answered, that is what a helpful player would do
         if (Config.ChatAnswerQuestions && BotKnowledge.TryAnswer(sender, message, out var answer))
         {
-            var helpers = OnlineBots().Where(other => CanHear(other.Character, sender, type)).ToList();
+            var helpers = Listeners(sender, type);
             if (helpers.Count > 0)
             {
                 // In a channel many people talk at once, so the answer says who it is for
                 if (type != ChatType.White && !IsGroupChat(type))
                     answer = $"{sender.Name}: {answer}";
-                helpers[random.Next(helpers.Count)].Social.Chatter.Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), AnswerChannel(type), null, answer, true);
+                helpers[random.Next(helpers.Count)].Social.Chatter.Schedule(now + TimeSpan.FromSeconds(random.Next(3, 8)), AnswerChannel(type), null, answer, true, true);
                 Interlocked.Increment(ref s_saidReplies);
             }
 
@@ -542,7 +579,7 @@ public partial class BotChatter(Bot bot)
             s_nextReplyAt = now + s_replyGap;
         }
 
-        var listeners = OnlineBots().Where(other => CanHear(other.Character, sender, type)).ToList();
+        var listeners = Listeners(sender, type);
         var count = topic == BotChatTopic.Greeting && random.Next(3) == 0 ? 2 : 1;
         var delay = 0;
 
@@ -551,13 +588,15 @@ public partial class BotChatter(Bot bot)
         foreach (var other in friends.Concat(PickSome(listeners.Except(friends).ToList(), type, count - friends.Count)))
         {
             var chatter = other.Social.Chatter;
-            var text = BotChatLines.PickFresh(chatter.ReplyLines(topic, sender) ?? BotPersonaLines.Reactions(chatter.Persona, BotReaction.Follow, random),
-                chatter.SlotsFor(other.Character, sender), random, s_memory);
+            var text = chatter.IsFocused
+                ? FocusedReply(other.Character, topic, sender, false) is { } focused ? BotChatLines.PickFresh(focused, chatter.FocusedSlots(other.Character, sender.Name), random, s_memory) : null
+                : BotChatLines.PickFresh(chatter.ReplyLines(topic, sender) ?? BotPersonaLines.Reactions(chatter.Persona, BotReaction.Follow, random),
+                    chatter.SlotsFor(other.Character, sender), random, s_memory);
             if (text == null)
                 continue;
 
             delay += random.Next(2, 6);
-            chatter.Schedule(now + TimeSpan.FromSeconds(delay), AnswerChannel(type), null, text);
+            chatter.Schedule(now + TimeSpan.FromSeconds(delay), AnswerChannel(type), null, text, isToThePoint: true);
             chatter.Met(other.Character, sender, BotBond.Talked);
             Interlocked.Increment(ref s_saidReplies);
         }
@@ -594,13 +633,13 @@ public partial class BotChatter(Bot bot)
         Speak(now, ChatType.White, lines, slots, 1, 4);
     }
 
-    private void Speak(DateTime now, ChatType type, IReadOnlyList<string> lines, Dictionary<string, string> slots, int minDelay, int maxDelay)
+    private void Speak(DateTime now, ChatType type, IReadOnlyList<string> lines, Dictionary<string, string> slots, int minDelay, int maxDelay, bool isToThePoint = false)
     {
         var text = BotChatLines.PickFresh(lines, slots, Random.Shared, s_memory);
         if (text == null)
             return;
 
-        Schedule(now + TimeSpan.FromSeconds(Random.Shared.Next(minDelay, maxDelay + 1)), type, null, text);
+        Schedule(now + TimeSpan.FromSeconds(Random.Shared.Next(minDelay, maxDelay + 1)), type, null, text, isToThePoint: isToThePoint);
         CountLine(type);
     }
 
@@ -724,7 +763,10 @@ public partial class BotChatter(Bot bot)
         return MathF.Sqrt(MathF.Pow(to.X - from.X, 2) + MathF.Pow(to.Y - from.Y, 2));
     }
 
-    private static List<Bot> OnlineBots()
+    /// <summary>The bots that are free for small talk</summary>
+    private static List<Bot> OnlineBots() => AllOnlineBots().Where(other => !other.Social.Chatter.IsFocused).ToList();
+
+    private static List<Bot> AllOnlineBots()
     {
         return BotManager.Instance.GetBots().Where(other => other.IsOnline && !other.IsLeaving).ToList();
     }

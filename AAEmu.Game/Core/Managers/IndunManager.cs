@@ -146,6 +146,11 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
         }
         var team = teamManager.GetTeamByObjId(character.ObjId);
         var zone = zoneManager.GetZoneById(zoneId);
+        if (zone == null)
+        {
+            // Key does not match any zone
+            return false;
+        }
 
         // Check valid zone/dungeon
         var worldTemplate = worldManager.GetWorldTemplateByZoneKey(zone.ZoneKey);
@@ -166,6 +171,13 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
         if (dungeonZone == null)
         {
             // Not a dungeon
+            return false;
+        }
+
+        if (!HasArrivalPlace(worldTemplate, targetZone.ZoneKey))
+        {
+            Logger.Info($"[IndunManager] {dungeonZone.LocalizedName} has no arrival place and stays closed, characterId: {character.Id}");
+            character.SendMessage($"{dungeonZone.LocalizedName} is not open yet.");
             return false;
         }
 
@@ -606,8 +618,14 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
         while (true)
         {
             var action = IndunGameData.Instance.GetIndunActionById(startActionId);
+            if (action == null)
+            {
+                Logger.Warn($"DoIndunActions: action {startActionId} does not exist");
+                break;
+            }
+
             action.Execute(worldInstance);
-            Logger.Warn($"DoIndunActions: world={worldInstance.Id}, action.Id={action.Id}, action.NextActionId={action.NextActionId}");
+            Logger.Debug($"DoIndunActions: world={worldInstance.Id}, action.Id={action.Id}, action.NextActionId={action.NextActionId}");
             if (action.NextActionId > 0)
             {
                 startActionId = action.NextActionId;
@@ -616,6 +634,15 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
 
             break;
         }
+    }
+
+    /// <summary>
+    /// A dungeon without an arrival place has nothing in it, whoever is let in would fall into the void
+    /// </summary>
+    internal static bool HasArrivalPlace(WorldTemplate worldTemplate, uint zoneKey)
+    {
+        var zone = worldTemplate.XmlWorldZones?.Values.FirstOrDefault(z => z.Id == zoneKey);
+        return zone == null || zone.SpawnPosition is { } place && (place.X != 0f || place.Y != 0f);
     }
 
     /// <summary>

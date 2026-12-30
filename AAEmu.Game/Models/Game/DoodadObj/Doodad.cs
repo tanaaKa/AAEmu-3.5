@@ -14,6 +14,7 @@ using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.DoodadObj.Templates;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
+using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
 using AAEmu.Game.Models.StaticValues;
@@ -637,7 +638,7 @@ public partial class Doodad : BaseUnit
             {
                 // We don't need to change phase, we stay in the current phase.
                 // the check is needed for Windstone id=1473
-                if (!HasOnlyGroupKindStart() && !DonationObjects.Instance.IsBuiltUp(TemplateId))
+                if (!HasOnlyGroupKindStart() && !DonationObjects.Instance.IsBuiltUp(TemplateId) && !AnswersToOwnSkill(func))
                 {
                     if (FuncTask != null)
                     {
@@ -851,6 +852,24 @@ public partial class Doodad : BaseUnit
     }
 
     /// <summary>
+    /// Tells if using the object casts a skill that the same object waits for in this phase, that skill moves it on
+    /// </summary>
+    internal static bool AnswersToOwnSkill(DoodadFunc func)
+    {
+        if (func.SkillId == 0)
+            return false;
+
+        var casts = SkillManager.Instance.GetSkillTemplate(func.SkillId)?.Effects
+            .Select(effect => effect.Template)
+            .OfType<SpecialEffect>()
+            .Where(effect => effect.SpecialEffectTypeId == SpecialType.SkillUse)
+            .Select(effect => (uint)effect.Value1)
+            .ToList();
+        return casts?.Count > 0 && DoodadManager.Instance.GetFuncsForGroup(func.GroupId)
+            .Any(other => DoodadManager.Instance.GetFuncTemplate(other.FuncId, other.FuncType) is DoodadFuncSkillHit hit && casts.Contains(hit.SkillId));
+    }
+
+    /// <summary>
     /// Returns true if this Doodad only has a starting phase 
     /// </summary>
     /// <returns></returns>
@@ -933,6 +952,13 @@ public partial class Doodad : BaseUnit
 
         var funcs = DoodadManager.Instance.GetFuncsForGroup(FuncGroupId);
         if (funcs == null) { return; }
+
+        // One hit is one use, a second one would already act on the next phase
+        if (ReactsToSkillHit(skillId))
+        {
+            Use(caster, skillId);
+            return;
+        }
 
         // ReSharper disable once UnusedVariable
         foreach (var func in funcs.Where(func => func.FuncType == "DoodadFuncSkillHit"))

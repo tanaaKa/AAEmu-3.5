@@ -240,6 +240,9 @@ public class BotParty(Bot bot)
     private const float GuardRadius = 25f;
 
     /// <summary>How often a tank in a fight looks at what the others have on them</summary>
+    /// <summary>Animals need more room than people</summary>
+    private const float MountedSpacing = 1.6f;
+
     private static readonly TimeSpan s_lookInterval = TimeSpan.FromSeconds(1.5);
 
     private static int s_heals;
@@ -532,7 +535,7 @@ public class BotParty(Bot bot)
         });
 
         return BotPartyRules.FormationOffset(Formation, followers.FindIndex(member => member.Id == character.Id), followers.Count,
-            Config.PartyFormationSpacing);
+            Config.PartyFormationSpacing * (character.IsRiding ? MountedSpacing : 1f));
     }
 
     public void Reset()
@@ -758,7 +761,7 @@ public static class BotGroups
         return Config.BotGroups && Config.AcceptPartyInvites && IsFree(bot, character) && !IsGathering(bot);
     }
 
-    private static bool IsGathering(Bot bot)
+    internal static bool IsGathering(Bot bot)
     {
         lock (s_lock)
             return s_gatherings.Exists(gathering => gathering.Leader.Bot == bot || gathering.Members.Exists(member => member.Bot == bot));

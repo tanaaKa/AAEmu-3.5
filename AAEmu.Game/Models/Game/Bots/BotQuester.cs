@@ -492,6 +492,36 @@ public class BotQuester(Bot bot)
         return true;
     }
 
+    /// <summary>
+    /// The hunt of a quest that is about monsters of the given kinds
+    /// </summary>
+    /// <returns>The hunt with how many are missing, 0 when the whole quest is done. Null when the quest wants nothing from them.</returns>
+    internal static (BotQuestTask Task, int Left)? HuntAround(Character character, Quest quest, IReadOnlyCollection<uint> npcIds)
+    {
+        if (quest.Template is not QuestTemplate { Score: 0 } template)
+            return null;
+
+        var isDone = quest.Step >= QuestComponentKind.Ready || quest.GetQuestObjectiveStatus() >= QuestObjectiveStatus.QuestComplete;
+        foreach (var component in template.GetComponents(QuestComponentKind.Progress))
+        {
+            if (!IsActive(component, character))
+                continue;
+
+            foreach (var act in component.ActTemplates)
+            {
+                if (!act.CountsAsAnObjective || act.ThisComponentObjectiveIndex == 0xFF)
+                    continue;
+
+                var task = BotQuestRules.ObjectiveTask(template, act);
+                var left = isDone ? 0 : BotQuestRules.ObjectiveGoal(template, act) - act.GetObjective(quest);
+                if (task.Kind == BotQuestTaskKind.Hunt && (isDone || left > 0) && PreyOf(character.ParentWorld, task).Overlaps(npcIds))
+                    return (task, left);
+            }
+        }
+
+        return null;
+    }
+
     private static HashSet<uint> PreyOf(WorldInstance world, BotQuestTask task)
     {
         if (task.TargetId != 0)

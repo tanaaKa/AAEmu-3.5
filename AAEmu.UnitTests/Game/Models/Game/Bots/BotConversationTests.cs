@@ -188,8 +188,9 @@ public class BotConversationTests
         foreach (var moment in Enum.GetValues<BotPartyMoment>())
         {
             var hasName = moment is BotPartyMoment.MemberDown or BotPartyMoment.PatientLow;
+            var isTactic = moment is BotPartyMoment.Dodge or BotPartyMoment.Interrupt;
             foreach (var line in BotPartyTalk.Lines[moment])
-                await CheckLine(line, hasName ? new Dictionary<string, string> { ["name"] = "Mirabel" } : []);
+                await CheckLine(line, hasName ? new Dictionary<string, string> { ["name"] = "Mirabel" } : isTactic ? new Dictionary<string, string> { ["foe"] = "Ogre", ["skill"] = "Slam" } : []);
         }
 
         foreach (var line in BotDialogueLines.Adverts)
@@ -464,6 +465,16 @@ public class BotConversationTests
             BotMarketLines.CalledOff];
         foreach (var line in lines.SelectMany(table => table))
             await CheckLine(line, Slots("name", "role"));
+        foreach (var line in BotMarketLines.Volunteer.Concat(BotMarketLines.VolunteerPvp).Concat(BotMarketLines.Waiting))
+            await CheckLine(line, Slots("name", "role", "where"));
+    }
+
+    [Test]
+    public async Task Market_CallWithoutAZone_LeavesEnoughToSay()
+    {
+        // Without a zone the lines that name it are left out
+        foreach (var table in new[] { BotMarketLines.Volunteer, BotMarketLines.VolunteerPvp })
+            await Assert.That(table.Count(line => !line.Contains("{where}"))).IsGreaterThanOrEqualTo(6);
     }
 
     [Test]

@@ -42,6 +42,11 @@ public class BotSocial(Bot bot)
     private bool _callSaid;
     private bool _grindBeforeCall;
     private Vector3 _callGoal;
+    private bool _callQuiet;
+
+    /// <summary>What a bot that whispered a player will do once it is invited</summary>
+    private sealed record GroupPromise(uint PlayerId, uint ZoneGroup, bool IsPvp, DateTime Until);
+    private GroupPromise _promise;
     private bool _callFollowing;
 
     /// <summary>From this distance on the bot follows the caller, further away it walks to where the caller was, in meters</summary>
@@ -63,6 +68,12 @@ public class BotSocial(Bot bot)
     /// What the bot says of its own accord and in answer to players
     /// </summary>
     public BotChatter Chatter => field ??= new BotChatter(bot);
+
+    /// <summary>Takes the bot to the zone a player called for</summary>
+    public BotRally Rally => field ??= new BotRally(bot);
+
+    /// <summary>Whether the bot joined a player to fight the other side</summary>
+    public bool IsOutForPvp { get; private set; }
 
     /// <summary>
     /// Whom the bot goes with, null when it is on its own.
@@ -110,6 +121,9 @@ public class BotSocial(Bot bot)
         _isFollowing = false;
         _rollsDueAt = default;
         _caller = null;
+        _promise = null;
+        IsOutForPvp = false;
+        Rally.Stop();
         bot.Party.Reset();
         bot.Orders.Reset();
         _duelOpponent = null;
@@ -204,7 +218,7 @@ public class BotSocial(Bot bot)
     {
         var leader = Leader;
         var character = bot.Character;
-        if (leader == null || !_assist || character == null || bot.Orders.Stance != BotStance.Assist)
+        if (leader == null || !_assist || character == null || bot.Orders.Stance != BotStance.Assist || Rally.IsActive)
             return null;
 
         return bot.Party.AssistTarget(character, leader);
@@ -270,6 +284,8 @@ public class BotSocial(Bot bot)
 
         // What one leader ordered does not hold for the next one, or for a bot on its own
         bot.Orders.Reset();
+        Rally.Stop();
+        IsOutForPvp = false;
         if (leader != null)
         {
             // Joined a party, or the party got a new leader
@@ -284,7 +300,8 @@ public class BotSocial(Bot bot)
             _inBotGroup = BotManager.IsBot(leader);
             _assist = true;
             bot.Brain.Grind = false;
-            FollowLeader();
+            if (!KeepPromise(character, leader, team, now))
+                FollowLeader();
             Logger.Info($"Bot {bot.Name} now follows party leader {leader.Name}");
             if (!_inBotGroup)
             {
@@ -304,6 +321,33 @@ public class BotSocial(Bot bot)
             if (!wasBotGroup)
                 Chatter.React(character, BotChatEvent.PartyLeft, null, 60);
         }
+    }
+
+    /// <summary>
+    /// The bot told a player that it comes along
+    /// </summary>
+    public void Promise(Character player, BotGroupCall call, DateTime until)
+    {
+        _promise = new GroupPromise(player.Id, call.Zone?.GroupId ?? 0, call.Activity == BotGroupActivity.Pvp, until);
+    }
+
+    /// <summary>
+    /// Has the bot go to the zone the player called for, when it is that player's group it just joined
+    /// </summary>
+    /// <returns>False when it goes with the leader from the start</returns>
+    private bool KeepPromise(Character character, Character leader, Team.Team team, DateTime now)
+    {
+        var promise = _promise;
+        _promise = null;
+        if (_inBotGroup || promise == null || now > promise.Until || team == null || team.GetIndex(promise.PlayerId) < 0)
+            return false;
+
+        IsOutForPvp = promise.IsPvp;
+        if (!Rally.Start(character, leader, promise.ZoneGroup, now))
+            return false;
+
+        _isFollowing = false;
+        return true;
     }
 
     private static Character FirstPlayer(Team.Team team)
@@ -332,6 +376,7 @@ public class BotSocial(Bot bot)
     /// </summary>
     public void FollowLeader()
     {
+        Rally.Stop();
         _isFollowing = true;
         if (Leader is { } leader)
             bot.Mover.Follow(leader);
@@ -737,7 +782,11 @@ public class BotSocial(Bot bot)
 
         // Orders to go somewhere or to fight end the music
         if (command is BotChatCommand.Follow or BotChatCommand.Stay or BotChatCommand.Attack or BotChatCommand.Grind or BotChatCommand.Leave)
+        {
             bot.Brain.EndMusic();
+            if (Rally.IsActive)
+                FollowLeader();
+        }
 
         switch (command)
         {
@@ -851,9 +900,11 @@ public class BotSocial(Bot bot)
     /// <summary>
     /// A player called for a group and this bot goes. It walks to the player and asks for an invite there.
     /// </summary>
-    public void AnswerGroupCall(Character caller, DateTime now)
+    /// <param name="isQuiet">The bot has told the player already that it wants to join</param>
+    public void AnswerGroupCall(Character caller, DateTime now, bool isQuiet = false)
     {
         _caller = caller;
+        _callQuiet = isQuiet;
         _callSaid = false;
         _callUntil = now + TimeSpan.FromSeconds(Math.Max(30, Config.GroupFinderWaitSeconds) + 120);
         _grindBeforeCall = bot.Brain.Grind;
@@ -901,7 +952,8 @@ public class BotSocial(Bot bot)
 
         _callSaid = true;
         _callUntil = now + TimeSpan.FromSeconds(Math.Max(30, Config.GroupFinderWaitSeconds));
-        Say(caller, $"I can join, invite me. I am the {RoleName(bot.Party.Role(character))}");
+        if (!_callQuiet)
+            Say(caller, $"I can join, invite me. I am the {RoleName(bot.Party.Role(character))}");
     }
 
     private static string RoleName(BotRole role)

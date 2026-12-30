@@ -1176,17 +1176,21 @@ public class NpcSpawner : Spawner<Npc>
     /// </summary>
     public override Npc ForceSpawn(uint objId)
     {
-        if (SpawnedNpcs.Count == 0)
+        // Calls that come at the same moment must not all pass the limit
+        lock (_spawnLock)
         {
-            InitializeSpawnableNpcs(Template);
+            if (SpawnedNpcs.Count == 0)
+            {
+                InitializeSpawnableNpcs(Template);
+            }
+
+            DoSpawn();
+
+            if (IsSpawnScheduled)
+                IsDespawningScheduleEnabled(SpawnerId);
+
+            return SpawnedNpcs[SpawnerId][0];
         }
-
-        DoSpawn();
-
-        if (IsSpawnScheduled)
-            IsDespawningScheduleEnabled(SpawnerId);
-
-        return SpawnedNpcs[SpawnerId][0];
     }
 
     /// <summary>
@@ -1204,7 +1208,9 @@ public class NpcSpawner : Spawner<Npc>
         {
             lock (_spawnLock)
             {
-                RemoveNpcFromSpawnedList(npc);
+                // The corpse of an NPC that was called back gave up its place already
+                if (IsPlaceTaken(npc))
+                    RemoveNpcFromSpawnedList(npc);
                 TryZoneRespawnAfterCorpseRemoved(npc);
                 UnregisterAndDeleteNpc(npc);
                 IsDespawnScheduled = false;
@@ -1433,6 +1439,32 @@ public class NpcSpawner : Spawner<Npc>
         lock (npcs)
         {
             return npcs.Contains(npc);
+        }
+    }
+
+    internal bool HasLivingNpc() => LiveSpawnCount > 0;
+
+    /// <summary>
+    /// Spawns a killed NPC again without waiting for its respawn. Its corpse stays for the one who loots it.
+    /// </summary>
+    internal bool CallBack()
+    {
+        lock (_spawnLock)
+        {
+            if (Template == null || HasLivingNpc() || !IsSpawningScheduleEnabled())
+                return false;
+
+            if (SpawnedNpcs.TryGetValue(SpawnerId, out var corpses))
+            {
+                foreach (var corpse in corpses.ToList())
+                {
+                    RemoveNpcFromSpawnedList(corpse);
+                    ParentWorld?.SpawnManager.RemoveRespawn(corpse);
+                }
+            }
+
+            DoSpawn();
+            return HasLivingNpc();
         }
     }
 

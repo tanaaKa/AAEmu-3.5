@@ -60,6 +60,9 @@ public class ZoneManager(IWorldManager worldManager) : Singleton<ZoneManager>, I
         return _groups.TryGetValue(zoneId, out var group) ? group : null;
     }
 
+    /// <summary>All groups of zones, for looking one up by its name</summary>
+    public IReadOnlyCollection<ZoneGroup> GetZoneGroups() => _groups.Values;
+
     public List<uint> GetZoneKeysInZoneGroupById(uint zoneGroupId)
     {
         var res = new List<uint>();

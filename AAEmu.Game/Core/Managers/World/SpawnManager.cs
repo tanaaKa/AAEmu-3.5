@@ -1,4 +1,5 @@
-﻿using AAEmu.Commons.Exceptions;
+﻿using System.Numerics;
+using AAEmu.Commons.Exceptions;
 using AAEmu.Commons.IO;
 using AAEmu.Commons.Utils;
 using AAEmu.Commons.Utils.DB;
@@ -1200,7 +1201,7 @@ public class SpawnManager(WorldInstance parentWorld)
         }
     }
 
-    private void RemoveRespawn(GameObject obj)
+    internal void RemoveRespawn(GameObject obj)
     {
         lock (Respawns)
         {
@@ -1467,6 +1468,35 @@ public class SpawnManager(WorldInstance parentWorld)
             if (ReferenceEquals(spawner.ParentWorld, World))
                 spawner.QueueEffectDespawns(this);
         }
+    }
+
+    /// <summary>
+    /// Whether a summon with this spawner has a place in this world
+    /// </summary>
+    internal bool HasNpcEventSpawner(uint spawnerId) => FindNpcEventSpawners(spawnerId).Count > 0;
+
+    /// <summary>
+    /// Whether the NPCs of this spawner only appear when something calls them
+    /// </summary>
+    internal bool IsNpcEventSpawner(NpcSpawner spawner) =>
+        spawner != null && FindNpcEventSpawners(spawner.Id).Contains(spawner);
+
+    /// <summary>
+    /// Brings a killed NPC back before its time, unless another one of its kind is alive nearby
+    /// </summary>
+    internal bool CallBackNpc(uint npcId, Vector3 position, float range)
+    {
+        List<NpcSpawner> places;
+        lock (NpcSpawners)
+        {
+            places = NpcSpawners.Values.SelectMany(spawners => spawners)
+                .Where(spawner => spawner.UnitId == npcId && spawner.Position != null &&
+                                  Vector3.Distance(spawner.Position.AsPositionVector(), position) <= range)
+                .OrderBy(spawner => Vector3.DistanceSquared(spawner.Position.AsPositionVector(), position))
+                .ToList();
+        }
+
+        return !places.Exists(spawner => spawner.HasLivingNpc()) && places.Exists(spawner => spawner.CallBack());
     }
 
     private List<NpcSpawner> FindNpcEventSpawners(uint spawnerId)

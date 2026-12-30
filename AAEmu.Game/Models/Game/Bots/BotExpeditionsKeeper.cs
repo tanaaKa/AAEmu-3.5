@@ -602,7 +602,7 @@ public static class BotExpeditionsKeeper
             return;
         }
 
-        var speakers = online.Where(bot => ReferenceEquals(bot.Character.Expedition, group.Expedition) && !bot.Character.IsDead).ToList();
+        var speakers = online.Where(bot => ReferenceEquals(bot.Character.Expedition, group.Expedition) && !bot.Character.IsDead && !bot.Bot.Social.Chatter.IsFocused).ToList();
         if (speakers.Count == 0)
             return;
 
@@ -825,7 +825,7 @@ public static class BotExpeditionsKeeper
             return;
         }
 
-        var speakers = online.Where(bot => bot.Character.Family == familyId && !bot.Character.IsDead).ToList();
+        var speakers = online.Where(bot => bot.Character.Family == familyId && !bot.Character.IsDead && !bot.Bot.Social.Chatter.IsFocused).ToList();
         if (speakers.Count > 0)
             SmallTalk(now, watch, speakers, ChatType.Family, BotExpeditionsLines.FamilyTalk, null);
     }

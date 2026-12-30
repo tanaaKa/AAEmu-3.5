@@ -245,7 +245,7 @@ public static class BotBattleGrounds
         return grounds;
     }
 
-    private static uint ZoneGroupAt(WorldInstance world, Vector3 place)
+    internal static uint ZoneGroupAt(WorldInstance world, Vector3 place)
     {
         return ZoneManager.Instance.GetZoneByKey(WorldManager.Instance.GetZoneId(world.Template, place.X, place.Y))?.GroupId ?? 0;
     }

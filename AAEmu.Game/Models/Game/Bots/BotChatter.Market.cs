@@ -106,7 +106,7 @@ public partial class BotChatter
     {
         var random = Random.Shared;
         var now = DateTime.UtcNow;
-        if (!IsReadable(item) || random.Next(100) >= Config.AuctionAdvertPercent || !TakeBusinessTurn(character, ChatType.Trade, now))
+        if (IsFocused || !IsReadable(item) || random.Next(100) >= Config.AuctionAdvertPercent || !TakeBusinessTurn(character, ChatType.Trade, now))
             return;
 
         var slots = Slots(character, null);
@@ -124,7 +124,7 @@ public partial class BotChatter
     {
         var random = Random.Shared;
         var now = DateTime.UtcNow;
-        if (!IsReadable(item) || !IsReadable(seller) || random.Next(100) >= (fromPlayer ? Config.AuctionAdvertPercent : Config.AuctionAdvertPercent / 4)
+        if (IsFocused || !IsReadable(item) || !IsReadable(seller) || random.Next(100) >= (fromPlayer ? Config.AuctionAdvertPercent : Config.AuctionAdvertPercent / 4)
             || !TakeBusinessTurn(character, ChatType.Trade, now))
             return;
 
@@ -402,7 +402,7 @@ public partial class BotChatter
             return false;
         }
 
-        Schedule(now + TimeSpan.FromSeconds(Random.Shared.Next(2, 5)), ChatType.Whisper, sender.Name, BotChatLines.Pick(lines, slots, Random.Shared));
+        Schedule(now + TimeSpan.FromSeconds(Random.Shared.Next(2, 5)), ChatType.Whisper, sender.Name, BotChatLines.Pick(lines, slots, Random.Shared), isToThePoint: true);
         Interlocked.Increment(ref s_saidReplies);
         return true;
     }
@@ -413,7 +413,7 @@ public partial class BotChatter
     internal void CallOff(Character player)
     {
         var text = BotChatLines.Pick(BotMarketLines.CalledOff, new Dictionary<string, string> { ["name"] = player.Name }, Random.Shared);
-        Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(1), ChatType.Whisper, player.Name, text);
+        Schedule(DateTime.UtcNow + TimeSpan.FromSeconds(1), ChatType.Whisper, player.Name, text, isToThePoint: true);
         Interlocked.Increment(ref s_saidReplies);
     }
 

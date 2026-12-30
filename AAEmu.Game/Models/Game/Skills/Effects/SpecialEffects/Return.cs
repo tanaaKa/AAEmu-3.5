@@ -1,4 +1,7 @@
-﻿using AAEmu.Game.Core.Managers;
+﻿using System.Numerics;
+
+using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Skills.Static;
@@ -68,6 +71,12 @@ public class Return : SpecialEffectAction
             // Worldgates
             returnPointId = (uint)value1;
             trp = PortalManager.Instance.GetWorldGatesById(returnPointId);
+        }
+
+        if (IsInSameDungeon(character, trp))
+        {
+            MoveInsideDungeon(character, trp);
+            return;
         }
 
         if (trp != null)
@@ -144,5 +153,35 @@ public class Return : SpecialEffectAction
             trp.Y,
             trp.Z,
             trp.Yaw.DegToRad()));
+    }
+
+    /// <summary>
+    /// Tells if the destination is a room of the dungeon the player is in.
+    /// The versions of a dungeon share their portals, so the room may be listed under the zone of the other version.
+    /// </summary>
+    internal static bool IsInSameDungeon(Character character, Portal destination) =>
+        destination != null && character.Transform.InstanceId != WorldManager.DefaultInstanceId &&
+        character.ParentWorld?.Template is { } template &&
+        (template.ZoneKeys.Contains(destination.ZoneId) || !IsInOpenWorld(destination.ZoneId));
+
+    private static bool IsInOpenWorld(uint zoneKey) =>
+        WorldManager.Instance.GetWorld(WorldManager.DefaultInstanceId)?.Template?.ZoneKeys.Contains(zoneKey) != false;
+
+    /// <summary>
+    /// Moves the player to another room without leaving the dungeon
+    /// </summary>
+    private static void MoveInsideDungeon(Character character, Portal destination)
+    {
+        var yaw = destination.Yaw.DegToRad();
+        character.ForceDismount();
+        character.DisabledSetPosition = true;
+        var template = character.ParentWorld.Template;
+        if (template.ZoneKeys.Contains(destination.ZoneId))
+            character.Transform.ZoneId = destination.ZoneId;
+        else if (WorldManager.Instance.GetZoneId(template, destination.X, destination.Y) is > 0 and var ownZoneId)
+            character.Transform.ZoneId = ownZoneId;
+        character.Transform.Local.SetPosition(new Vector3(destination.X, destination.Y, destination.Z), new Vector3(0f, 0f, yaw));
+        WorldManager.Instance.AddVisibleObject(character);
+        character.SendPacket(new SCTeleportUnitPacket(TeleportReason.MoveToLocation, 0, destination.X, destination.Y, destination.Z, yaw));
     }
 }

@@ -376,7 +376,7 @@ public static class BotWorldNews
             .ThenBy(_ => Random.Shared.Next()).First();
         s_items.RemoveAll(other => other.What == item.What);
 
-        var online = BotManager.Instance.GetBots().Where(bot => bot.IsOnline && !bot.IsLeaving && bot.Character != null).ToList();
+        var online = BotManager.Instance.GetBots().Where(bot => bot.IsOnline && !bot.IsLeaving && bot.Character != null && !bot.Social.Chatter.IsFocused).ToList();
         var hasTold = false;
         foreach (var side in players.Select(player => player.Faction?.MotherId).Distinct())
         {

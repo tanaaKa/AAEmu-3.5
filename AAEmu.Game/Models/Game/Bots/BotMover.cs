@@ -551,6 +551,8 @@ public class BotMover(Bot bot)
             var speed = _wagon != null ? Config.PackCartSpeed
                 : _mount != null ? Config.MountSpeed * _mount.MoveSpeedMul
                 : (_swimming ? Config.SwimSpeed : Config.RunSpeed) * character.MoveSpeedMul;
+            if (_mount != null && chase == null && Mode == BotMoveMode.Follow)
+                speed = BotRider.CatchUpSpeed(speed, distance);
             if (chase != null && _mount == null && DateTime.UtcNow < _dashUntil)
                 speed = MathF.Max(speed, _dashSpeed);
             var maxStep = speed * MathF.Min(deltaSeconds, coarse ? MaxCoarseSeconds : MaxTickSeconds);

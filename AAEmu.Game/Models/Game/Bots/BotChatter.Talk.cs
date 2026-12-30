@@ -223,7 +223,7 @@ public partial class BotChatter
         IReadOnlyDictionary<string, string> facts = null, Bot speaker = null)
     {
         var random = Random.Shared;
-        var present = circle.Where(bot => bot.IsOnline && !bot.IsLeaving && bot.Character is { IsDead: false }).ToList();
+        var present = circle.Where(bot => bot.IsOnline && !bot.IsLeaving && bot.Character is { IsDead: false } && !bot.Social.Chatter.IsFocused).ToList();
 
         bool MayTell(BotStory kind) => !s_toldAt.TryGetValue(kind, out var toldAt) || now - toldAt >= s_storyPause;
 
@@ -284,10 +284,13 @@ public partial class BotChatter
     public bool StartTalk(DateTime now, ChatType type, Character character, List<Bot> online, IReadOnlyList<BotChatThread> threads,
         IReadOnlyDictionary<string, string> facts = null)
     {
+        if (IsFocused)
+            return false;
+
         var slots = Slots(character, null);
         foreach (var (key, value) in facts ?? new Dictionary<string, string>())
             slots[key] = value;
-        return Hold(now, type, online.Where(other => other != bot && CanHear(other.Character, character, type)).ToList(), threads, slots);
+        return Hold(now, type, online.Where(other => other != bot && CanHear(other.Character, character, type) && !other.Social.Chatter.IsFocused).ToList(), threads, slots);
     }
 
     /// <summary>
@@ -363,14 +366,14 @@ public partial class BotChatter
     /// <summary>
     /// Has the bot say one of some lines within a few seconds
     /// </summary>
-    /// <param name="name">Who it is about</param>
-    internal void Remark(DateTime now, ChatType type, IReadOnlyList<string> lines, string name)
+    /// <param name="slots">Values the lines can mention, such as who it is about</param>
+    internal void Remark(DateTime now, ChatType type, IReadOnlyList<string> lines, Dictionary<string, string> slots)
     {
-        var text = BotChatLines.PickFresh(lines, name == null ? null : new Dictionary<string, string> { ["name"] = name }, Random.Shared, s_memory);
+        var text = BotChatLines.PickFresh(lines, slots, Random.Shared, s_memory);
         if (text == null)
             return;
 
-        Schedule(now + TimeSpan.FromSeconds(0.7 + Random.Shared.NextDouble() * 1.8), type, null, text);
+        Schedule(now + TimeSpan.FromSeconds(0.7 + Random.Shared.NextDouble() * 1.8), type, null, text, isToThePoint: true);
         CountLine(type);
     }
 

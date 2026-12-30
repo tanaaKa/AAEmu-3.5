@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Concurrent;
+using System.Reflection;
 
 using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers;
@@ -10,6 +11,7 @@ using AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.Game.World;
 using Destination = AAEmu.Game.Models.Game.Portal;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Skills.Effects.SpecialEffects;
@@ -17,6 +19,8 @@ namespace AAEmu.UnitTests.Game.Models.Game.Skills.Effects.SpecialEffects;
 [NotInParallel]
 public class ReturnDestinationTests
 {
+    private const int UnknownPlace = 802;
+
     private readonly List<(FieldInfo Field, object Previous)> _singletons = [];
     private List<Destination> _shipped;
 
@@ -76,7 +80,7 @@ public class ReturnDestinationTests
         var owner = new Traveller();
         var before = owner.Transform;
 
-        Use(owner, 555);
+        Use(owner, UnknownPlace);
 
         await Assert.That(owner.Transform).IsSameReferenceAs(before);
         await Assert.That(owner.DisabledSetPosition).IsFalse();
@@ -84,8 +88,8 @@ public class ReturnDestinationTests
 
     [Test]
     [Arguments(837, false, SkillResult.Success)]
-    [Arguments(555, false, SkillResult.Failure)]
-    [Arguments(555, true, SkillResult.Success)]
+    [Arguments(UnknownPlace, false, SkillResult.Failure)]
+    [Arguments(UnknownPlace, true, SkillResult.Success)]
     [Arguments(0, false, SkillResult.Success)]
     public async Task AnItemWithAnUnknownDestinationIsKept(int returnPoint, bool inDungeon, SkillResult expected)
     {
@@ -96,6 +100,23 @@ public class ReturnDestinationTests
         var skill = new SkillTemplate { Effects = [new SkillEffect { Template = teleport }] };
 
         await Assert.That(Return.CheckUse(owner, skill, new SkillItem { ItemTemplateId = 42376 })).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(100u, 278u, true)] // Another room of the same dungeon
+    [Arguments(100u, 290u, true)] // A room listed under the other version of the dungeon
+    [Arguments(100u, 183u, false)] // Out of the dungeon
+    [Arguments(0u, 278u, false)] // From the open world
+    public async Task APortalToAnotherRoomStaysInTheDungeon(uint instance, uint zone, bool expected)
+    {
+        var world = new WorldInstance(new WorldTemplate { ZoneKeys = [278] }, 0, true, instance);
+        var worlds = (ConcurrentDictionary<uint, WorldInstance>)typeof(WorldManager)
+            .GetField("_worlds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(WorldManager.Instance)!;
+        worlds[0] = new WorldInstance(new WorldTemplate { ZoneKeys = [183] }, 0, true, 0);
+        worlds[instance] = world;
+        var owner = new Traveller { ParentWorld = world };
+
+        await Assert.That(Return.IsInSameDungeon(owner, new Destination { ZoneId = zone })).IsEqualTo(expected);
     }
 
     private static void Use(Character owner, int returnPoint) =>

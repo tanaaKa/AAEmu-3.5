@@ -228,7 +228,9 @@ public class TrialManager : Singleton<TrialManager>, ITrialManager
                 DateTime.UtcNow.AddMinutes(ConfirmCriminalRecordMinutes);
 
             // TODO: find the correct packet and/or text Id to use here, 3.x uses SCChatToken
-            trialData.SendPackets(new SCChatMessagePacket(ChatType.Judge, $"Begin the trial of {trialData.DefendantName}"));
+            // Without a jury the trial is called off at the next update
+            if (trialData.GetActiveJuryCount() > 0)
+                WorldManager.Instance.BroadcastPacketToServer(new SCChatMessagePacket(ChatType.System, $"A trial has begun for {trialData.DefendantName}."));
             // trialData.SendPackets(new SCNpcChatMessagePacket(ChatType.Judge, trialData.CourtRoom.JudgeSpawner.SpawnedNpcs.Values.FirstOrDefault()?.FirstOrDefault() ?? null, null, 1, 113, trialData.DefendantName));
 
             // Update the step and send the new active jury count

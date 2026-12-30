@@ -1,1 +1,102 @@
-[]
+[
+  {
+    "UnitId": 10334,
+    "Title": "Glaring Court Exit",
+    "Position": {
+      "X": 1742.97,
+      "Y": 1761.2,
+      "Z": 355.45,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10335,
+    "Title": "Glaring Court Entrance",
+    "Position": {
+      "X": 1029.67,
+      "Y": 1359.15,
+      "Z": 359.7,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10439,
+    "Title": "Music Hall Exit",
+    "Position": {
+      "X": 234.16,
+      "Y": 1838.48,
+      "Z": 366.17,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10440,
+    "Title": "Music Hall Entrance",
+    "Position": {
+      "X": 1331.97,
+      "Y": 832.33,
+      "Z": 368.0,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10443,
+    "Title": "Vineviper Garden Entrance",
+    "Position": {
+      "X": 719.83,
+      "Y": 827.19,
+      "Z": 356.16,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10447,
+    "Title": "Vineviper Garden Exit",
+    "Position": {
+      "X": 244.01,
+      "Y": 247.28,
+      "Z": 359.19,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10448,
+    "Title": "Mistsong Summit Exit",
+    "Position": {
+      "X": 1029.58,
+      "Y": 997.9,
+      "Z": 385.73,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10452,
+    "Title": "Vineviper Garden Teleporter",
+    "Position": {
+      "X": 1001.12,
+      "Y": 989.74,
+      "Z": 387.84,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10453,
+    "Title": "Glaring Court Teleporter",
+    "Position": {
+      "X": 1029.99,
+      "Y": 1039.8,
+      "Z": 387.84,
+      "Yaw": 0
+    }
+  },
+  {
+    "UnitId": 10454,
+    "Title": "Music Hall Teleporter",
+    "Position": {
+      "X": 1058.9,
+      "Y": 989.77,
+      "Z": 387.84,
+      "Yaw": 0
+    }
+  }
+]

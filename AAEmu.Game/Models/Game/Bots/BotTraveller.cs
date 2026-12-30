@@ -113,6 +113,9 @@ public class BotTraveller(Bot bot)
     /// <summary>Others wait for the bot, so it takes the quickest way and never a ride for the fun of it</summary>
     public bool IsInHurry { get; init; }
 
+    /// <summary>The bot walks along the road of a carriage and never waits for one</summary>
+    public bool AvoidsRides { get; init; }
+
     /// <summary>True from <see cref="TravelTo(Vector3)"/> until the bot arrived or gave up</summary>
     public bool IsTravelling => _legs != null;
 
@@ -286,7 +289,7 @@ public class BotTraveller(Bot bot)
             if (map != null)
             {
                 // A wagon does not fit on a carriage
-                var rides = Config.TravelRides && now >= _ridesReadyAt && !hasLoad;
+                var rides = Config.TravelRides && !AvoidsRides && now >= _ridesReadyAt && !hasLoad;
                 if (rides)
                 {
                     options = options with

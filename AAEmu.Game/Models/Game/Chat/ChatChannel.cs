@@ -1,4 +1,6 @@
-﻿using AAEmu.Game.Core.Network.Game;
+﻿using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.StaticValues;
@@ -44,6 +46,11 @@ public class ChatChannel
     /// Internal name of this channel
     /// </summary>
     public string InternalName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether every player of the faction reads what the members write
+    /// </summary>
+    public bool IsFactionWide { get; init; }
 
     /// <summary>
     /// Add a character to a channel
@@ -95,25 +102,37 @@ public class ChatChannel
                 return false;
         }
 
-        character.SendPacket(new SCLeavedChatChannelPacket(ChatType, SubType, Faction));
+        // The client joins the channel of its own side at login and has to stay in it to read on
+        if (!IsOpenTo(character))
+            character.SendPacket(new SCLeavedChatChannelPacket(ChatType, SubType, Faction));
         return true;
     }
 
     /// <summary>
-    /// Sends a message to all members of the channel
+    /// Sends a message to everybody who reads the channel
     /// </summary>
     /// <param name="origin">Can be null or be the character that is the origin of the message</param>
     /// <param name="msg">Text to send</param>
     /// <param name="ability"></param>
     /// <param name="languageType"></param>
-    /// <returns>Number of members the message was sent to</returns>
+    /// <returns>Number of characters the message was sent to</returns>
     public int SendMessage(Character origin, string msg, int ability = 0, byte languageType = 0)
     {
-        var members = SnapshotMembers();
-        foreach (var member in members)
-            member.SendPacket(new SCChatMessagePacket(ChatType, origin ?? member, msg, ability, languageType));
-        return members.Length;
+        var readers = IsFactionWide ? Readers(SnapshotMembers(), WorldManager.Instance.GetAllCharacters()) : SnapshotMembers();
+        foreach (var reader in readers)
+            reader.SendPacket(new SCChatMessagePacket(ChatType, origin ?? reader, msg, ability, languageType));
+        return readers.Length;
     }
+
+    /// <summary>
+    /// The members and all players of the faction. Bots only read the channels they are in.
+    /// </summary>
+    internal Character[] Readers(IReadOnlyList<Character> members, IEnumerable<Character> characters)
+    {
+        return [.. members.Union(characters.Where(character => character.IsOnline && IsOpenTo(character) && !BotManager.IsBot(character)))];
+    }
+
+    private bool IsOpenTo(Character character) => IsFactionWide && character.Faction?.MotherId == Faction;
 
     /// <summary>
     /// Sends a GamePacket to all members of the chat channel

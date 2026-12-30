@@ -159,6 +159,28 @@ public static class BotMarketLines
         "{name} still need someone? im on my way", "{role} here, omw {name}"
     ];
 
+    /// <summary>What a bot whispers a player who calls for a group</summary>
+    public static readonly IReadOnlyList<string> Volunteer =
+    [
+        "{role} {level} here, inv", "hey, {class} {level}, inv me", "saw your call {name}, {role} {level}, still room?", "i am in, inv {role} {level}", "{class} {level}, free right now. inv?",
+        "inv pls, {role} {level}", "{role} {level}, bored, inv me", "count me in {name}, {class} {level}", "{where}? inv me, {role} {level}", "i come along to {where}, {class} {level}, inv",
+        "{role} for {where}, inv and i am on my way", "need a {role}? {level}, inv me"
+    ];
+
+    /// <summary>What a bot whispers a player who calls for others to fight the other side</summary>
+    public static readonly IReadOnlyList<string> VolunteerPvp =
+    [
+        "pvp? inv, {role} {level}", "{class} {level}, ready to fight, inv", "yes finally some pvp, inv me {name}", "{role} {level} for the pvp, inv", "i am in, lets get some honor. {class} {level}",
+        "inv me {name}, {role} {level}, i brought <food>", "{where} pvp? inv, {role} {level}", "going to {where} to fight? {class} {level}, inv me", "{role} {level}, inv, see you in {where}",
+        "inv, i owe {where} some revenge", "{level} {role} here, i hit things. inv"
+    ];
+
+    /// <summary>What a bot tells its group when it has reached the zone they are going to</summary>
+    public static readonly IReadOnlyList<string> Waiting =
+    [
+        "im in {where}, waiting for you", "here", "made it to {where}", "{where}, waiting", "i am there, take your time", "at {where}, come find me"
+    ];
+
     /// <summary>What a bot whispers a player who answers its call for a group</summary>
     public static readonly IReadOnlyList<string> InviteMe =
     [

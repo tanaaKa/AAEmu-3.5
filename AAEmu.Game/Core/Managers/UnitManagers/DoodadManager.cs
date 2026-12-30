@@ -3021,6 +3021,12 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
             {
                 return func;
             }
+
+            // A phase can wait for the hits of several skills
+            if (funcTemplate is DoodadFuncSkillHit { SkillId: > 0 } hitTemplate && hitTemplate.SkillId == skillId)
+            {
+                return func;
+            }
         }
 
         // First we skip functions with NextPhase = -1

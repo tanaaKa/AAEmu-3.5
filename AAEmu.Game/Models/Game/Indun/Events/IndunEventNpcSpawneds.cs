@@ -1,4 +1,4 @@
-﻿using AAEmu.Game.GameData;
+﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.World;
 
@@ -18,18 +18,16 @@ internal class IndunEventNpcSpawneds : IndunEvent
         worldInstance.Events.OnUnitSpawn -= OnUnitSpawn;
     }
 
+    /// <summary>
+    /// Shuts the doors behind a boss that was called. A boss that stands there from the beginning must not lock the players out.
+    /// </summary>
     private void OnUnitSpawn(object sender, OnUnitSpawnArgs args)
     {
         if (args.Npc is not Npc npc || sender is not WorldInstance world) { return; }
+        if (npc.TemplateId != NpcId) { return; }
+        if (!world.SpawnManager.IsNpcEventSpawner(npc.Spawner)) { return; }
 
-        if (npc.TemplateId != NpcId)
-        {
-            Logger.Warn($"IndunEventNpcSpawneds - need npc={npc.TemplateId}, not npc={NpcId}");
-            return;
-        }
-
-        Logger.Warn($"IndunEventNpcSpawneds - {NpcId}");
-        var action = IndunGameData.Instance.GetIndunActionById(StartActionId);
-        action.Execute(world);
+        Logger.Info($"IndunEventNpcSpawneds - {NpcId}");
+        IndunManager.Instance.DoIndunActions(StartActionId, world);
     }
 }

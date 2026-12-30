@@ -1,0 +1,56 @@
+[
+  {
+    "Name": "Sea of Drowned Love, Dahuta",
+    "ZoneGroupId": 62,
+    "NpcId": 13712,
+    "Opens": [ { "DoodadId": 7098, "Phase": 19057 } ]
+  },
+  {
+    "Name": "Howling Abyss, Godfrey",
+    "ZoneGroupId": 51,
+    "NpcId": 11200,
+    "Opens": [ { "DoodadId": 5601, "Phase": 14418 } ]
+  },
+  {
+    "Name": "Greater Howling Abyss, Godfrey",
+    "ZoneGroupId": 58,
+    "NpcId": 12761,
+    "Opens": [ { "DoodadId": 6351, "Phase": 16802 } ]
+  },
+  {
+    "Name": "Mistsong Summit, Dochul",
+    "ZoneGroupId": 89,
+    "NpcId": 16180,
+    "Opens": [ { "DoodadId": 10334, "Phase": 28840 } ]
+  },
+  {
+    "Name": "Mistsong Summit, Aria",
+    "ZoneGroupId": 89,
+    "NpcId": 16108,
+    "Opens": [ { "DoodadId": 10439, "Phase": 29112 } ]
+  },
+  {
+    "Name": "Mistsong Summit, Sojung",
+    "ZoneGroupId": 89,
+    "NpcId": 16241,
+    "Opens": [ { "DoodadId": 10447, "Phase": 29130 } ]
+  },
+  {
+    "Name": "Mistsong Summit, guard before Dochul's Chamber",
+    "ZoneGroupId": 89,
+    "NpcId": 16282,
+    "Opens": [ { "DoodadId": 10453, "Phase": 29256 } ]
+  },
+  {
+    "Name": "Mistsong Summit, guard before Aria's Chamber",
+    "ZoneGroupId": 89,
+    "NpcId": 16487,
+    "Opens": [ { "DoodadId": 10454, "Phase": 29259 } ]
+  },
+  {
+    "Name": "Mistsong Summit, guard before Sojung's Chamber",
+    "ZoneGroupId": 89,
+    "NpcId": 16718,
+    "Opens": [ { "DoodadId": 10452, "Phase": 29254 } ]
+  }
+]

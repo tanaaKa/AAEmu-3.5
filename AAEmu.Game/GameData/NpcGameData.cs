@@ -82,6 +82,8 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
         }
 
         AddMissingDeathSkill(GreaterOkapeId, GreaterOkapeDestinyId);
+        foreach (var monster in DungeonDataFiles.LoadGreaterMonsters())
+            AddSkillsOf(monster.NpcId, monster.UsesSkillsOf);
 
         using (var command = connection2.CreateCommand())
         {
@@ -284,6 +286,30 @@ public class NpcGameData : Singleton<NpcGameData>, IGameDataLoader
             return;
 
         SkillsForNpc.Add(npcId, [new NpcSkill { OwnerId = npcId, OwnerType = "Npc", SkillId = skillId, SkillUseCondition = SkillUseConditionKind.OnDeath }]);
+    }
+
+    /// <summary>
+    /// Gives a monster the skills of another one, except those for a moment it has its own skills for
+    /// </summary>
+    internal void AddSkillsOf(uint npcId, uint otherNpcId)
+    {
+        if (!SkillsForNpc.TryGetValue(otherNpcId, out var skills))
+            return;
+
+        if (!SkillsForNpc.TryGetValue(npcId, out var own))
+            SkillsForNpc.Add(npcId, own = []);
+
+        var covered = own.Select(skill => skill.SkillUseCondition).ToHashSet();
+        own.AddRange(skills.Where(skill => !covered.Contains(skill.SkillUseCondition)).Select(skill => new NpcSkill
+        {
+            Id = skill.Id,
+            OwnerId = npcId,
+            OwnerType = skill.OwnerType,
+            SkillId = skill.SkillId,
+            SkillUseCondition = skill.SkillUseCondition,
+            SkillUseParam1 = skill.SkillUseParam1,
+            SkillUseParam2 = skill.SkillUseParam2
+        }));
     }
 
     /// <summary>
