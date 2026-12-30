@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AAEmu.Game.Core.Managers.Id;
 
-public class MailIdManager() : IdManager("MailIdManager", FirstId, LastId, ObjTables, Exclude), IMailIdManager
+public class MailIdManager() : IdManager("MailIdManager", FirstId, LastId, ObjTables, Exclude, reuseLate: true), IMailIdManager
 {
     private static MailIdManager _instance;
     private const uint FirstId = 0x00002710; // 10000, no special reason

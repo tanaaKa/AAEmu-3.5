@@ -202,6 +202,55 @@ public sealed class CharacterMailsTests
         await Assert.That(_player.Mails.UnreadMailCount.TotalReceived).IsEqualTo(0);
     }
 
+    [Test]
+    [Arguments(MailType.Promotion, MailStatus.Unread)]
+    [Arguments(MailType.Promotion, MailStatus.Read)]
+    [Arguments(MailType.Charged, MailStatus.Unread)]
+    [Arguments(MailType.Charged, MailStatus.Read)]
+    public async Task OpenMailbox_MarketplaceMail_SendsTheTextBeforeTheEndOfTheList(MailType type, MailStatus status)
+    {
+        var mail = SendMail(type, 0, 1);
+        mail.Header.Status = status;
+        SendMail(MailType.SysExpress, 0);
+        _packets.Clear();
+
+        _player.Mails.OpenMailbox();
+
+        var body = _packets.OfType<SCMailBodyPacket>().Single();
+        var sent = body.Write(new PacketStream());
+        await Assert.That(sent.ReadBoolean()).IsTrue();
+        await Assert.That(sent.ReadBoolean()).IsFalse();
+        await Assert.That(sent.ReadInt64()).IsEqualTo(mail.Id);
+        await Assert.That(_packets.IndexOf(body)).IsLessThan(_packets.FindIndex(packet => packet is SCMailListEndPacket));
+    }
+
+    [Test]
+    public async Task OpenMailbox_LetterGoneUnnoticed_TellsTheClientTheRightTotalOnce()
+    {
+        var gone = SendMail(MailType.SysExpress, 0);
+        var kept = SendMail(MailType.SysExpress, 0);
+        kept.Header.Status = MailStatus.Read;
+        _mailManager.DeleteMail(gone.Id);
+        _packets.Clear();
+
+        _player.Mails.OpenMailbox();
+        _player.Mails.OpenMailbox();
+
+        var sent = _packets.OfType<SCCountUnreadMailPacket>().Single().Write(new PacketStream());
+        sent.ReadInt32();
+        await Assert.That(sent.ReadInt32()).IsEqualTo(1);
+        await Assert.That(_packets.OfType<SCMailListPacket>().Count()).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task DeletedMail_ItsNumberIsNotGivenToTheNextOne()
+    {
+        var gone = SendMail(MailType.SysExpress, 0);
+        _mailManager.DeleteMail(gone.Id);
+
+        await Assert.That(SendMail(MailType.SysExpress, 0).Id).IsNotEqualTo(gone.Id);
+    }
+
     private BaseMail SendMail(MailType type, int money, params int[] itemCounts)
     {
         var mail = new BaseMail

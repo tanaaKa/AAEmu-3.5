@@ -50,8 +50,8 @@ public class AchievementRewardRulesTests
     [Test]
     public async Task OverflowLetter_UsesTheClientLocaleCalls()
     {
-        await Assert.That(AchievementRewardRules.OverflowMailSender).IsEqualTo(".achievementNew");
-        await Assert.That(AchievementRewardRules.OverflowMailTitle(1651)).IsEqualTo("title(1651)");
-        await Assert.That(AchievementRewardRules.OverflowMailBody(1651)).IsEqualTo("body(1651)");
+        await Assert.That(AchievementRewardRules.OverflowMailSender).IsEqualTo(".achievement");
+        await Assert.That(AchievementRewardRules.OverflowMailTitle("Fisher's Luck")).IsEqualTo("title('Fisher\\'s Luck')");
+        await Assert.That(AchievementRewardRules.OverflowMailBody("Angler")).IsEqualTo("body('Angler')");
     }
 }

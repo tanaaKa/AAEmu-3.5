@@ -883,15 +883,16 @@ public class AchievementManager : Singleton<AchievementManager>
         if (attachments == null)
             return false;
 
+        var name = LocalizationManager.Instance.Get("achievements", "name", achievement.Id, achievement.Name);
         var mail = new BaseMail
         {
             MailType = MailType.Promotion,
-            Title = AchievementRewardRules.OverflowMailTitle(achievement.Id),
+            Title = AchievementRewardRules.OverflowMailTitle(name),
             ReceiverName = character.Name
         };
         mail.Header.SenderName = AchievementRewardRules.OverflowMailSender;
         mail.Header.ReceiverId = character.Id;
-        mail.Body.Text = AchievementRewardRules.OverflowMailBody(achievement.Id);
+        mail.Body.Text = AchievementRewardRules.OverflowMailBody(name);
         mail.Body.SendDate = DateTime.UtcNow;
         mail.Body.RecvDate = DateTime.UtcNow;
 

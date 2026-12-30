@@ -319,7 +319,7 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
             if (mail.Value.Header.Status != MailStatus.Read)
             {
                 character?.Mails.UnreadMailCount.UpdateUnread(mail.Value.MailType, 1);
-                var addBody = mail.Value.MailType == MailType.Charged;
+                var addBody = CountUnreadMail.IsCommercial(mail.Value.MailType);
 
                 character?.SendPacket(new SCGotMailPacket(mail.Value.Header, character.Mails.UnreadMailCount, false, addBody ? mail.Value.Body : null));
                 mail.Value.IsDelivered = true;
@@ -338,7 +338,7 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
             if (player != null && m.TryMarkDelivered())
             {
                 // TODO: Mia mail stuff
-                var addBody = m.MailType == MailType.Charged;
+                var addBody = CountUnreadMail.IsCommercial(m.MailType);
                 player.Mails.UnreadMailCount.UpdateTotal(m.MailType, 1);
                 player.Mails.UnreadMailCount.UpdateUnread(m.MailType, 1);
 
@@ -401,10 +401,19 @@ public class MailManager(IMailIdManager mailIdManager, INameManager nameManager,
             var senderExists = mail.Header.SenderId > 0 &&
                                nameManager.GetCharacterId(mail.Header.SenderName) == mail.Header.SenderId;
 
+            var receiver = worldManager.GetCharacterById(mail.Header.ReceiverId);
+            var wasUnread = mail.Header.Status != MailStatus.Read;
             if (MailRetentionRules.IsPlayerMail(mail.MailType) && senderExists && !mail.Header.Returned &&
                 mail.ReturnToSender(includeDelivered: true))
             {
                 returned++;
+                if (receiver?.Mails == null)
+                    continue;
+
+                receiver.Mails.UnreadMailCount.UpdateTotal(mail.MailType, -1);
+                if (wasUnread)
+                    receiver.Mails.UnreadMailCount.UpdateUnread(mail.MailType, -1);
+                receiver.Mails.SendUnreadMailCount();
                 continue;
             }
 

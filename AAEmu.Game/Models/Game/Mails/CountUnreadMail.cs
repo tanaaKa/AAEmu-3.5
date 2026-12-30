@@ -38,11 +38,16 @@ public class CountUnreadMail : PacketMarshaler
     }
 
     /// <summary>
+    /// Whether the client puts a mail into the mailbox of the marketplace
+    /// </summary>
+    public static bool IsCommercial(MailType mailType) => mailType is MailType.Charged or MailType.Promotion;
+
+    /// <summary>
     /// Counts mails that arrive or go. The client lists as many mails as the total says.
     /// </summary>
     public void UpdateTotal(MailType mailType, int amount)
     {
-        if (mailType is MailType.Charged or MailType.Promotion)
+        if (IsCommercial(mailType))
             TotalCommercialReceived += amount;
         else if (mailType == MailType.MiaRecv)
             TotalMiaReceived += amount;
@@ -55,7 +60,7 @@ public class CountUnreadMail : PacketMarshaler
     /// </summary>
     public void UpdateUnread(MailType mailType, int amount)
     {
-        if (mailType is MailType.Charged or MailType.Promotion)
+        if (IsCommercial(mailType))
             UnreadCommercialReceived += amount;
         else if (mailType == MailType.MiaRecv)
             UnreadMiaReceived += amount;

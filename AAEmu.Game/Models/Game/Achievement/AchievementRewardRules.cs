@@ -1,3 +1,5 @@
+using AAEmu.Game.Models.Game.Mails;
+
 namespace AAEmu.Game.Models.Game.Achievement;
 
 /// <summary>
@@ -34,14 +36,13 @@ public static class AchievementRewardRules
 
     /// <summary>
     /// The overflow letter's sender. A leading dot is a locale table, not a display name: the client
-    /// runs <c>locale.mail&lt;sender&gt;.&lt;text&gt;</c>, and <c>achievementNew</c> localizes title
-    /// and body through <c>X2Achievement:GetAchievementName</c>.
+    /// runs <c>locale.mail&lt;sender&gt;.&lt;text&gt;</c>. The 3.5 client has <c>achievement</c>, which takes the name of the achievement.
     /// </summary>
-    public const string OverflowMailSender = ".achievementNew";
+    public const string OverflowMailSender = ".achievement";
 
     /// <summary>The locale call the client runs for the letter's title.</summary>
-    public static string OverflowMailTitle(uint achievementId) => $"title({achievementId})";
+    public static string OverflowMailTitle(string achievementName) => $"title('{BaseMail.EscapeLuaString(achievementName)}')";
 
     /// <summary>The locale call the client runs for the letter's body.</summary>
-    public static string OverflowMailBody(uint achievementId) => $"body({achievementId})";
+    public static string OverflowMailBody(string achievementName) => $"body('{BaseMail.EscapeLuaString(achievementName)}')";
 }

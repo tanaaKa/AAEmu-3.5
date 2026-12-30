@@ -3,11 +3,14 @@ using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Mails;
+using NLog;
 
 namespace AAEmu.Game.Models.Game.Char;
 
 public class CharacterMails
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
     private Character Self { get; set; }
     public CountUnreadMail UnreadMailCount { get; set; }
 
@@ -48,7 +51,17 @@ public class CharacterMails
     public void OpenMailbox()
     {
         var total = 0;
-        foreach (var m in MailManager.Instance.GetCurrentMailList(Self.Id))
+        var before = (UnreadMailCount.TotalReceived, UnreadMailCount.TotalMiaReceived, UnreadMailCount.TotalCommercialReceived);
+        var mails = MailManager.Instance.GetCurrentMailList(Self.Id);
+        foreach (var mail in mails.Values.Where(mail => mail.Header.ReceiverId == Self.Id))
+            mail.IsDelivered = true;
+        CountReceived(mails.Values);
+        // The mailbox keeps loading while the client expects more mails than there are.
+        // A total that did not change is not sent, the client could answer with another request.
+        if (before != (UnreadMailCount.TotalReceived, UnreadMailCount.TotalMiaReceived, UnreadMailCount.TotalCommercialReceived))
+            SendUnreadMailCount();
+
+        foreach (var m in mails)
         {
             if (m.Value.Header.SenderId == Self.Id && m.Value.Header.ReceiverId == Self.Id)
             {
@@ -64,9 +77,17 @@ public class CharacterMails
             {
                 Self.SendPacket(new SCMailListPacket(false, [m.Value.Header]));
                 total++;
+                // The mailbox of the marketplace shows nothing at all until it has the text of every mail in it
+                if (CountUnreadMail.IsCommercial(m.Value.MailType))
+                {
+                    m.Value.RenumberSlots();
+                    Self.SendPacket(new SCMailBodyPacket(true, false, m.Value.Body, false, UnreadMailCount));
+                }
             }
         }
         Self.SendPacket(new SCMailListEndPacket(total, 0));
+        Logger.Info($"[MAIL] {Self.Name} ({Self.Id}) got a list of {total} mails, inbox {UnreadMailCount.TotalReceived} ({UnreadMailCount.UnreadReceived} new), " +
+                    $"marketplace {UnreadMailCount.TotalCommercialReceived} ({UnreadMailCount.UnreadCommercialReceived} new)");
     }
 
     public void ReadMail(bool isSent, long id)
