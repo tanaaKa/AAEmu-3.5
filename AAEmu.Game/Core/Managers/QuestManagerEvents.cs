@@ -1,6 +1,8 @@
 ﻿using System.Numerics;
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Faction;
+using AAEmu.Game.Models.Game.Items.Containers;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
@@ -13,6 +15,10 @@ namespace AAEmu.Game.Core.Managers;
 // Only Event triggers in this file
 public partial class QuestManager
 {
+    private const uint SparringArena = 7;
+    private const uint SkirmishArena = 11;
+    private const uint NoItemArenaZoneGroup = 90;
+
     /// <summary>
     /// Event to trigger the quest turn in to a NPC or Doodad
     /// </summary>
@@ -226,6 +232,45 @@ public partial class QuestManager
             Killer = owner,
             Victim = npc
         });
+    }
+
+    /// <summary>
+    /// Triggers the zone kill events for killing a player. The party of the killer gets them as well, a quest decides itself whether that counts.
+    /// </summary>
+    public void DoOnPlayerKillEvents(Character killer, Character victim)
+    {
+        if (killer == null || victim == null || killer.Id == victim.Id)
+            return;
+
+        // In an arena everybody is an opponent, elsewhere only the other side counts
+        var arena = killer.CurrentInstantGame;
+        if (arena == null && killer.GetRelationStateTo(victim) == RelationState.Friendly)
+            return;
+
+        List<Character> credited = [killer];
+        var team = TeamManager.TryGetInstance(out var teams) ? teams.GetTeamByObjId(killer.ObjId) : null;
+        foreach (var member in team?.Members ?? [])
+        {
+            if (member?.Character is { IsOnline: true } player && player.Id != killer.Id && player.Id != victim.Id &&
+                player.CurrentInstantGame == arena && player.Transform.InstanceId == victim.Transform.InstanceId &&
+                player.GetRelationStateTo(victim) != RelationState.Friendly &&
+                (arena != null || player.GetDistanceTo(victim, true) <= LootingContainer.MaxLootingRange))
+                credited.Add(player);
+        }
+
+        foreach (var zoneGroupId in GetKillZoneGroups(zoneManager.GetZoneByKey(victim.Transform.ZoneId)?.GroupId ?? 0, arena?.BattlefieldId ?? 0))
+        {
+            foreach (var player in credited)
+                player.Events?.OnZoneKill(player, new OnZoneKillArgs { ZoneGroupId = zoneGroupId, Killer = killer, Victim = victim });
+        }
+    }
+
+    /// <summary>
+    /// The zone groups a kill counts for. Quests for the Sparring and the Skirmish Arena ask for a zone of their own, but both are fought in that of the Gladiator Arena.
+    /// </summary>
+    internal static uint[] GetKillZoneGroups(uint zoneGroupId, uint battlefieldId)
+    {
+        return battlefieldId is SparringArena or SkirmishArena ? [zoneGroupId, NoItemArenaZoneGroup] : [zoneGroupId];
     }
 
     /// <summary>

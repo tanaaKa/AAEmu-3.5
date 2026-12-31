@@ -57,6 +57,12 @@ public sealed record StaticCollisionOptions
     /// </summary>
     public bool VegetationEnabled { get; init; } = true;
 
+    /// <summary>
+    /// The rock of caves and mines is static geometry too, the only floor their tunnels have:
+    /// <c>AAEMU_ZONE_CAVE_ROCK=0</c> turns it off.
+    /// </summary>
+    public bool CaveRockEnabled { get; init; } = true;
+
     /// <summary>Reads every switch from <paramref name="getEnv"/> (<see cref="Environment.GetEnvironmentVariable(string)"/> in production).</summary>
     public static StaticCollisionOptions FromEnvironment(Func<string, string?> getEnv)
     {
@@ -72,6 +78,7 @@ public sealed record StaticCollisionOptions
             SettleNoRiseEnabled = getEnv("AAEMU_ZONE_SETTLE_NO_RISE") != "0",
             SurfaceDepthByModelEnabled = getEnv("AAEMU_ZONE_SURFACE_DEPTH_BY_MODEL") != "0",
             VegetationEnabled = getEnv("AAEMU_GEOMETRY_VEGETATION") != "0",
+            CaveRockEnabled = getEnv("AAEMU_ZONE_CAVE_ROCK") != "0",
             PhysicsSource = getEnv("AAEMU_GEOMETRY_PHYSICS_SOURCE")?.Trim().ToLowerInvariant() switch
             {
                 "proxy" => GeometryPhysicsSource.Proxy,

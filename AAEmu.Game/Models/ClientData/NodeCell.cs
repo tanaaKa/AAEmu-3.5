@@ -73,6 +73,18 @@ public class NodeCell
     /// </summary>
     public ushort[] RawSamples { get; private set; } = [];
 
+    /// <summary>The surface type of a sample whose ground is cut out, for the mouth of a cave or a cellar</summary>
+    private const int HoleSurface = 0xF;
+
+    /// <summary>
+    /// Whether the client leaves the ground open from this sample to the next ones
+    /// </summary>
+    public bool IsHole(int nX, int nY)
+    {
+        var index = nX * nSize + nY;
+        return bHasHoles != 0 && index < RawSamples.Length && (RawSamples[index] & HoleSurface) == HoleSurface;
+    }
+
     public float RawDataToHeight(uint data)
     {
         return 0.05f * iOffset + (data >> 4) * iStep * 0.05f;

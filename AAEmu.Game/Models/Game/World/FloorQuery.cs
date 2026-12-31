@@ -29,7 +29,7 @@ public sealed class FloorQuery(WorldTemplate template, StaticGeometryManager geo
     /// <returns>The asked height itself when nothing is known about the place</returns>
     public float GetFloor(float x, float y, float near)
     {
-        float? terrain = template.TryGetHeight(x, y, out var height) && height > 0f ? height : null;
+        float? terrain = template.TryGetHeight(x, y, out var height) && height > 0f && !template.IsHole(x, y) ? height : null;
         var built = BuiltFloor(x, y, near);
         if (terrain is { } ground && MathF.Abs(ground - near) <= SameLevel)
             return built > ground ? built.Value : ground;
@@ -44,7 +44,7 @@ public sealed class FloorQuery(WorldTemplate template, StaticGeometryManager geo
     public float? GetLanding(float x, float y, float from)
     {
         var top = from + StepUp;
-        float? terrain = template.TryGetHeight(x, y, out var height) && height > 0f && height <= top ? height : null;
+        float? terrain = template.TryGetHeight(x, y, out var height) && height > 0f && height <= top && !template.IsHole(x, y) ? height : null;
         if (geometry == null || !AppConfiguration.Instance.World.StaticGeometryEnabled)
             return terrain;
 

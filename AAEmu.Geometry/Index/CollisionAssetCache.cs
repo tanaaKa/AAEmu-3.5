@@ -69,7 +69,45 @@ public sealed class CollisionAssetCache
             }
         }
 
-        var mesh = Load(source, key, physicsSource, surfaces);
+        return Keep(key, Load(source, key, physicsSource, surfaces));
+    }
+
+    /// <summary>
+    /// A piece of cave rock. It stands in one cell only, but zones that share the cell share the mesh.
+    /// </summary>
+    /// <param name="file">The object file of the cell</param>
+    /// <param name="data">What is in the file</param>
+    public CollisionMesh? GetRock(string file, byte[] data, BrushPlacementFile.Rock rock)
+    {
+        var key = $"{file}#{rock.Offset}";
+        lock (_lock)
+        {
+            if (_entries.TryGetValue(key, out var weak))
+            {
+                if (weak == null)
+                    return null;
+                if (weak.TryGetTarget(out var cached))
+                    return cached;
+            }
+        }
+
+        CollisionMesh? mesh = null;
+        try
+        {
+            mesh = BrushPlacementFile.ReadRockMesh(data, rock);
+            if (mesh != null)
+                mesh.Hollow = true;
+        }
+        catch (InvalidDataException ex)
+        {
+            GeometryLog.Warn($"cave rock {key} unreadable", ex);
+        }
+
+        return Keep(key, mesh);
+    }
+
+    private CollisionMesh? Keep(string key, CollisionMesh? mesh)
+    {
         lock (_lock)
         {
             Reads++;

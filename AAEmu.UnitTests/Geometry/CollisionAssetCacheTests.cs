@@ -250,6 +250,14 @@ internal static class CgfFixture
         return Header([(ChunkMesh, 3, mesh), (ChunkStream, 4, positions), (ChunkStream, 5, indices)]);
     }
 
+    /// <summary>The floor of a tunnel, 20 m across, that rises along X by <paramref name="rise"/> per metre and is at height zero in the middle.</summary>
+    public static byte[] TunnelFloor(float rise)
+    {
+        var z = 10f * rise;
+        var positions = FloatStream(0, [-10f, -10f, -z, 10f, -10f, z, 10f, 10f, z, -10f, 10f, -z]);
+        return Header([(ChunkMesh, 3, Mesh(physicsId: 0, positionsId: 4, indicesId: 5)), (ChunkStream, 4, positions), (ChunkStream, 5, UShortStream(5, [0, 1, 2, 0, 2, 3]))]);
+    }
+
     /// <summary>A plant two metres across that is drawn, with or without a physics shape.</summary>
     public static byte[] Plant(bool physicsShape)
     {
@@ -358,8 +366,32 @@ internal static class CgfFixture
 /// </summary>
 internal static class ObjectDat
 {
+    /// <summary>A piece of cave rock as the client stores it, with its mesh packed into the record</summary>
+    public static byte[] Rock(byte[] mesh, System.Numerics.Vector3 position)
+    {
+        const int Placement = 198_731;
+        using var packed = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+            zip.Write(mesh);
+
+        var record = new byte[Placement + 48 + 4 + 8 + packed.Length];
+        BitConverter.GetBytes(6).CopyTo(record, 0);
+        for (var row = 0; row < 3; row++)
+        {
+            BitConverter.GetBytes(1f).CopyTo(record, Placement + 4 * (row * 4 + row));
+            BitConverter.GetBytes(position[row]).CopyTo(record, Placement + 4 * (row * 4 + 3));
+        }
+
+        BitConverter.GetBytes(1).CopyTo(record, Placement + 48);
+        BitConverter.GetBytes((int)packed.Length + 4).CopyTo(record, Placement + 52);
+        BitConverter.GetBytes(mesh.Length).CopyTo(record, Placement + 56);
+        packed.ToArray().CopyTo(record, Placement + 60);
+        return record;
+    }
+
     /// <summary>One brush per position, each naming <paramref name="asset"/> and scaled 1:1.</summary>
-    public static byte[] WithBoxBrushes(string asset, IReadOnlyList<System.Numerics.Vector3> positions)
+    /// <param name="first">A record in front of the brushes</param>
+    public static byte[] WithBoxBrushes(string asset, IReadOnlyList<System.Numerics.Vector3> positions, byte[] first = null)
     {
         var assets = new byte[4 + 260];
         BitConverter.GetBytes(1).CopyTo(assets, 0);
@@ -367,10 +399,12 @@ internal static class ObjectDat
         name.CopyTo(assets, 8);
 
         // Node header: i32, min (3 floats), max (3 floats), i32 blockSize, u8 childMask = 33 bytes.
-        var block = new byte[positions.Count * 132];
+        first ??= [];
+        var block = new byte[first.Length + positions.Count * 132];
+        first.CopyTo(block, 0);
         for (var i = 0; i < positions.Count; i++)
         {
-            var p = i * 132;
+            var p = first.Length + i * 132;
             BitConverter.GetBytes(1).CopyTo(block, p);                      // type 1: brush
             var pos = positions[i];
             BitConverter.GetBytes(pos.X).CopyTo(block, p + 4);              // start pos

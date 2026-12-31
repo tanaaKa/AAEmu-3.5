@@ -47,6 +47,27 @@ public class QuestManagerTests
     }
 
     [Test]
+    [Arguments(13u, new uint[] { 77 })]
+    [Arguments(7u, new uint[] { 77, 90 })]
+    [Arguments(11u, new uint[] { 77, 90 })]
+    public async Task GetKillZoneGroups_Arena_CountsForTheZonesItsQuestsAskFor(uint battlefieldId, uint[] expected)
+    {
+        await Assert.That(QuestManager.GetKillZoneGroups(77, battlefieldId)).IsEquivalentTo(expected);
+    }
+
+    [Test]
+    public async Task DoOnPlayerKillEvents_OwnDeath_CountsForNothing()
+    {
+        var character = new Character(new UnitCustomModelParams()) { Id = 1, ObjId = 5 };
+        var raised = false;
+        character.Events.OnZoneKill += (_, _) => raised = true;
+
+        CreateManager().DoOnPlayerKillEvents(character, character);
+
+        await Assert.That(raised).IsFalse();
+    }
+
+    [Test]
     public async Task Load_RegistersTheContributionRewardForTheCapturedGuildQuest()
     {
         var manager = CreateManager();

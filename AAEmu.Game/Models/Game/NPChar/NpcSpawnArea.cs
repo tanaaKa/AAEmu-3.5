@@ -40,6 +40,21 @@ public sealed class NpcSpawnArea
     /// </summary>
     private const float SteepestWay = 1f;
 
+    /// <summary>
+    /// How far the ground around a hill may differ from the height of the middle
+    /// </summary>
+    private const float SameHeight = 2f;
+
+    /// <summary>
+    /// The hill takes a good part of the area, so more spots are tried
+    /// </summary>
+    private const int AttemptsAroundHill = 60;
+
+    /// <summary>
+    /// Part of the area around a hill that has to be open ground
+    /// </summary>
+    private const float LeastOpenGround = 0.015f;
+
     /// <summary>Under the open sky, areas next to each other share the space between them</summary>
     public float Radius { get; private init; }
 
@@ -155,18 +170,31 @@ public sealed class NpcSpawnArea
     }
 
     /// <summary>
-    /// Turns the place of a lone monster into an area when it lies above the ground. Flying monsters belong up there.
+    /// Turns the place of a lone monster into an area when it lies above the ground or inside a hill. Flying monsters belong up there.
     /// </summary>
     public static void MakeIfHanging(NpcSpawner spawner, NpcSpawnerTemplate template, WorldInstance world, bool canFly)
     {
         var place = new Vector3(spawner.Position.X, spawner.Position.Y, spawner.Position.Z);
-        if (canFly || world.IsWater(place) || !TryGetOpenGround(world, place.X, place.Y, out var ground) ||
-            !IsHanging(place.Z - ground) || !IsHanging(place.Z - world.Template.Floor.GetFloor(place.X, place.Y, place.Z)))
+        if (canFly || !TryGetOpenGround(world, place.X, place.Y, out var ground))
+            return;
+
+        var floor = world.Template.Floor.GetFloor(place.X, place.Y, place.Z);
+        var isInsideHill = IsInsideHill(place.Z, ground, floor);
+        if (!isInsideHill && (world.IsWater(place) || !IsHanging(place.Z - ground) || !IsHanging(place.Z - floor)))
             return;
 
         var population = Math.Min(template.MaxPopulation, MostMonstersOfOneKind);
-        Create((int)population, spawner.AreaSpacing).Add(spawner, template, population);
+        var area = Create((int)population, spawner.AreaSpacing);
+        if (!isInsideHill || area.HasOpenGroundAround(world, place))
+            area.Add(spawner, template, population);
     }
+
+    /// <summary>
+    /// Whether a place lies in the ground, not deeper than a hill is high
+    /// </summary>
+    /// <param name="floor">The floor nearest to the place, that of a cave or a cellar is close to it</param>
+    internal static bool IsInsideHill(float height, float ground, float floor) =>
+        IsBelowGround(height - ground) && MathF.Abs(floor - height) > FloorQuery.SameLevel;
 
     /// <summary>
     /// Finds the height for a monster that wanders around. It can not hover some metres above the ground, unlike a cannon on a tower that the server does not know.
@@ -185,6 +213,9 @@ public sealed class NpcSpawnArea
     }
 
     internal static bool IsHanging(float height) => height is > 1f and < HighestMiddle;
+
+    /// <summary>Monsters less deep in the ground are put on top of it when they spawn</summary>
+    internal static bool IsBelowGround(float height) => height is < -FloorQuery.SameLevel and > -HighestMiddle;
 
     private void Add(NpcSpawner spawner, NpcSpawnerTemplate template, uint population)
     {
@@ -214,6 +245,10 @@ public sealed class NpcSpawnArea
         var isInWater = world.IsWater(middle);
         var isOutside = TryGetOpenGround(world, middle.X, middle.Y, out var middleGround) &&
                         middle.Z - middleGround is > -2f and < HighestMiddle;
+        if (!isOutside && !canFly && IsBelowGround(middle.Z - middleGround) &&
+            IsInsideHill(middle.Z, middleGround, world.Template.Floor.GetFloor(middle.X, middle.Y, middle.Z)))
+            return FindSpotAroundHill(world, middle, isFree);
+
         if (!isOutside)
             middleGround = world.Template.Floor.GetFloor(middle.X, middle.Y, middle.Z);
 
@@ -248,6 +283,66 @@ public sealed class NpcSpawnArea
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Looks for a spot on level ground as high as the middle, shallow water included
+    /// </summary>
+    private Vector3? FindSpotAroundHill(WorldInstance world, Vector3 middle, Func<Vector3, bool> isFree)
+    {
+        for (var attempt = 0; attempt < AttemptsAroundHill; attempt++)
+        {
+            var angle = Random.Shared.NextSingle() * MathF.Tau;
+            var distance = Radius * MathF.Sqrt(Random.Shared.NextSingle());
+            if (GetSpotAroundHill(world, middle, distance * MathF.Cos(angle), distance * MathF.Sin(angle)) is { } spot && isFree(spot))
+                return spot;
+        }
+
+        return null;
+    }
+
+    private static Vector3? GetSpotAroundHill(WorldInstance world, Vector3 middle, float offsetX, float offsetY)
+    {
+        var x = middle.X + offsetX;
+        var y = middle.Y + offsetY;
+        if (!TryGetOpenGround(world, x, y, out var ground) || MathF.Abs(ground - middle.Z) > SameHeight || !IsLevel(world, x, y, ground))
+            return null;
+        if (MathF.Abs(world.Template.Floor.GetFloor(x, y, ground) - ground) > 0.7f || world.IsWater(new Vector3(x, y, ground + 1f)))
+            return null;
+        return new Vector3(x, y, ground);
+    }
+
+    /// <summary>
+    /// A lone monster without open ground at its height lives in a cave that the server does not know
+    /// </summary>
+    private bool HasOpenGroundAround(WorldInstance world, Vector3 middle)
+    {
+        const float Step = 3f;
+        var spots = 0;
+        var all = 0;
+        for (var x = -Radius; x <= Radius; x += Step)
+        for (var y = -Radius; y <= Radius; y += Step)
+        {
+            if (x * x + y * y > Radius * Radius)
+                continue;
+            all++;
+            if (GetSpotAroundHill(world, middle, x, y) != null)
+                spots++;
+        }
+
+        return spots > all * LeastOpenGround;
+    }
+
+    private static bool IsLevel(WorldInstance world, float x, float y, float ground)
+    {
+        const float Step = 2f;
+        foreach (var (dx, dy) in ((float, float)[])[(Step, 0f), (-Step, 0f), (0f, Step), (0f, -Step)])
+        {
+            if (!TryGetOpenGround(world, x + dx, y + dy, out var next) || MathF.Abs(next - ground) > Step * SteepestWay)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>

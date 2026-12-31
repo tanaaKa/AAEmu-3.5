@@ -1,6 +1,7 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Items;
@@ -22,6 +23,11 @@ public class DropPack : ICommand
     /// Everybody can put down the own pack, helping others takes a GM
     /// </summary>
     private const int LevelForOthers = 100;
+
+    /// <summary>
+    /// The client refuses skills with "Can't use while carrying a trade pack" while a buff has one of these tags
+    /// </summary>
+    private static readonly uint[] s_packTags = [306, 367];
 
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
@@ -72,7 +78,12 @@ public class DropPack : ICommand
         var pack = owner.Inventory.GetEquippedBySlot(EquipmentItemSlot.Backpack);
         if (pack?.Template is not BackpackTemplate { BackpackType: not BackpackType.Glider })
         {
-            CommandManager.SendErrorText(this, messageOutput, $"{owner.Name} carries no trade pack.");
+            var leftovers = RemoveLeftoverBuffs(owner);
+            Logger.Info($"[PACK] {owner.Name} carries no pack, on the back {pack?.TemplateId ?? 0}, leftover buffs {string.Join(", ", leftovers)}");
+            if (leftovers.Count > 0)
+                CommandManager.SendNormalText(this, messageOutput, $"{owner.Name} carries no trade pack, but its effect was still there and is gone now ({string.Join(", ", leftovers.Select(id => $"{LocalizationManager.Instance.Get("buffs", "name", id)} {id}"))}).");
+            else
+                CommandManager.SendErrorText(this, messageOutput, $"{owner.Name} carries no trade pack, and the server knows of no effect of one.{(pack != null ? " Some skills also refuse to work while a glider is worn." : "")}");
             return;
         }
 
@@ -94,6 +105,21 @@ public class DropPack : ICommand
             CommandManager.SendNormalText(this, messageOutput, $"Put down @ITEM_NAME({pack.TemplateId}). It disappears after ten minutes.");
         else
             CommandManager.SendErrorText(this, messageOutput, "The pack cannot be put down at this place.");
+    }
+
+    /// <summary>
+    /// Removes what makes the client believe in a pack although none is worn. The effects of worn equipment stay, a glider has one of them as well.
+    /// </summary>
+    internal static List<uint> RemoveLeftoverBuffs(Character owner)
+    {
+        var worn = owner.Equipment.Items
+            .Select(item => ItemGameData.Instance.GetItemBuff(item.TemplateId, item.Grade)?.Id ?? item.Template.BuffId).ToHashSet();
+        var leftovers = s_packTags.SelectMany(tag => SkillManager.Instance.GetBuffsByTagId(tag) ?? []).Distinct()
+            .Where(id => !worn.Contains(id) && owner.Buffs.CheckBuff(id)).ToList();
+        foreach (var id in leftovers)
+            owner.Buffs.RemoveBuff(id);
+
+        return leftovers;
     }
 
     /// <summary>

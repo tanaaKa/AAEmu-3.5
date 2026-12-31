@@ -3,6 +3,7 @@ using System.Numerics;
 using AAEmu.Game.Core.Managers.Bots.Navigation;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.Game.Physics.Static;
 
 namespace AAEmu.Game.Models.Game.AI;
 
@@ -46,6 +47,14 @@ public static class RoamMovementRules
             return AppConfiguration.Instance?.World?.StaticGeometryEnabled ?? false;
         }
     }
+
+    /// <summary>
+    /// Whether a goal lies in the ground of a slope. No floor was found there, so it only has the height of the monster itself.
+    /// </summary>
+    /// <param name="footZ">The height the monster stands at</param>
+    /// <param name="terrainAtFoot">Terrain above the monster means a cave, where goals under the terrain are right</param>
+    public static bool IsInsideHill(float goalZ, float? terrainAtGoal, float footZ, float? terrainAtFoot) =>
+        goalZ == footZ && terrainAtGoal - goalZ > NpcGroundResolver.NearBandMetres && !(terrainAtFoot - footZ > NpcGroundResolver.NearBandMetres);
 
     public static float Flat(Vector3 from, Vector3 to)
     {

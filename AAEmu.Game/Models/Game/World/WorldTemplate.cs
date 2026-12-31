@@ -174,6 +174,15 @@ public class WorldTemplate
     }
 
     /// <summary>
+    /// Whether the ground is open at a position, as at the mouth of a cave. The heightmap still has a height there, but nobody can stand on it.
+    /// </summary>
+    public bool IsHole(float x, float y)
+    {
+        var cell = x >= 0f && y >= 0f ? GetCell((int)x / WorldManager.CELL_SIZE, (int)y / WorldManager.CELL_SIZE)?.VerifyCellLoaded() : null;
+        return cell?.IsHole((int)x % WorldManager.CELL_SIZE / 2, (int)y % WorldManager.CELL_SIZE / 2) == true;
+    }
+
+    /// <summary>
     /// Line linear interpolation
     /// </summary>
     /// <param name="start"></param>

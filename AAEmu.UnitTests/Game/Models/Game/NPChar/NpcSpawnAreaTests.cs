@@ -60,6 +60,19 @@ public class NpcSpawnAreaTests
     public async Task IsHanging_OnlyAFewMetresAboveTheGround(float height, bool hangs) =>
         await Assert.That(NpcSpawnArea.IsHanging(height)).IsEqualTo(hangs);
 
+    /// <summary>
+    /// Both places of the Floodplains Crayfish and the borders of the rule
+    /// </summary>
+    [Test]
+    [Arguments(101.8f, 113.5f, 113.5f, true)]
+    [Arguments(99.9f, 104.2f, 104.2f, true)]
+    [Arguments(100f, 102f, 102f, false)]
+    [Arguments(100f, 140f, 140f, false)]
+    [Arguments(100f, 108f, 99f, false)]
+    [Arguments(100f, 95f, 95f, false)]
+    public async Task IsInsideHill_OnlyInTheGroundAndWithoutAFloor(float height, float ground, float floor, bool isInside) =>
+        await Assert.That(NpcSpawnArea.IsInsideHill(height, ground, floor)).IsEqualTo(isInside);
+
     [Test]
     public async Task MakeAreas_NoSpawnerForTheseKinds_LeavesThemAlone()
     {

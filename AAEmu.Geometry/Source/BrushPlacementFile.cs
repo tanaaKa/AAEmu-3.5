@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.IO.Compression;
+using System.Numerics;
 using System.Text;
 
 using AAEmu.Geometry.Source;
@@ -19,7 +20,7 @@ namespace AAEmu.Geometry;
 /// </list>
 /// Records: type 1 brush (132 bytes: bbox at +4, <c>Matrix34</c> at +71 — rows of rotation·scale with the translation
 /// last, column-vector convention — asset index at +127), 2 vegetation (68), 4 (100), 5 (124), 8 (196), 9 decal (115),
-/// 14 (83), 27 (652), 11 water (<c>0x7B + 12 × (shape + contour points)</c>), 13 road (<c>67 + 12 × points</c>). A
+/// 14 (83), 27 (652), 6 cave rock (<see cref="Rock"/>), 11 water (<c>0x7B + 12 × (shape + contour points)</c>), 13 road (<c>67 + 12 × points</c>). A
 /// record of another type ends its block (none in the zones read so far). Positions are cell-local metres.
 /// </summary>
 public static class BrushPlacementFile
@@ -31,7 +32,42 @@ public static class BrushPlacementFile
     /// <summary>One brush: the asset path as the file names it and its placement (object frame → cell-local), row-vector form.</summary>
     public readonly record struct Brush(string AssetPath, Matrix4x4 ToCell);
 
-    public static IReadOnlyList<Brush> Read(byte[] data)
+    /// <summary>
+    /// A piece of cave rock (a CryEngine voxel object, object type 6): the walls, the roof and the floor of a tunnel in one mesh that is
+    /// stored in the record itself
+    /// </summary>
+    /// <param name="Offset">Where the record starts in the file</param>
+    /// <param name="ToCell">Its placement (object frame → cell-local), row-vector form</param>
+    public readonly record struct Rock(int Offset, Matrix4x4 ToCell);
+
+    /// <summary>The fixed part of a rock record: a 43-byte object header, 32 bytes of resolution, 198 656 bytes of voxels and materials, the placement</summary>
+    private const int RockPlacement = 198_731;
+
+    /// <summary>The number of meshes of a rock record, each with its size in front. The finest one comes first.</summary>
+    private const int RockMeshCount = RockPlacement + 48;
+
+    /// <summary>
+    /// The finest mesh of a rock in its object frame, null when it has none
+    /// </summary>
+    public static CollisionMesh? ReadRockMesh(byte[] data, Rock rock)
+    {
+        var p = rock.Offset + RockMeshCount;
+        if (p + 12 > data.Length || BitConverter.ToInt32(data, p) <= 0)
+            return null;
+        // The packed size counts the four bytes of the unpacked size
+        var packed = BitConverter.ToInt32(data, p + 4) - 4;
+        var unpacked = BitConverter.ToInt32(data, p + 8);
+        if (packed <= 0 || unpacked <= 0 || p + 12L + packed > data.Length)
+            return null;
+
+        using var stream = new ZLibStream(new MemoryStream(data, p + 12, packed), CompressionMode.Decompress);
+        var mesh = new MemoryStream(unpacked);
+        stream.CopyTo(mesh);
+        return CgfRenderReader.Read(mesh.GetBuffer().AsSpan(0, (int)mesh.Length), out _);
+    }
+
+    /// <param name="rocks">Takes the pieces of cave rock, null to pass over them</param>
+    public static IReadOnlyList<Brush> Read(byte[] data, List<Rock>? rocks = null)
     {
         if (data.Length < 8)
             return [];
@@ -50,13 +86,14 @@ public static class BrushPlacementFile
 
         // With or without the prefab list: take the layout whose node trees end exactly at the end of the file.
         var start = (int)afterAssets;
-        if (TryWalk(data, start, assets, out var brushes))
+        if (TryWalk(data, start, assets, out var brushes, rocks))
             return brushes;
+        rocks?.Clear();
         if (start + 4 <= data.Length)
         {
             var prefabs = BitConverter.ToInt32(data, start);
             var afterPrefabs = start + 4L + (long)prefabs * AssetEntrySize;
-            if (prefabs >= 0 && afterPrefabs <= data.Length && TryWalk(data, (int)afterPrefabs, assets, out brushes))
+            if (prefabs >= 0 && afterPrefabs <= data.Length && TryWalk(data, (int)afterPrefabs, assets, out brushes, rocks))
                 return brushes;
         }
 
@@ -76,7 +113,8 @@ public static class BrushPlacementFile
     /// object blocks are <c>world_server/object_indoor.x2d</c>'s trees byte for byte (backup_w_mirror_kingdom 000_000).
     /// main_world ships only this file, so its underground halls (zone 186's halls 40–75 m under the terrain) had no floor.
     /// </summary>
-    public static IReadOnlyList<Brush> ReadVisAreas(byte[] data)
+    /// <param name="rocks">Takes the pieces of cave rock, null to pass over them</param>
+    public static IReadOnlyList<Brush> ReadVisAreas(byte[] data, List<Rock>? rocks = null)
     {
         if (data.Length < 8)
             return [];
@@ -113,7 +151,7 @@ public static class BrushPlacementFile
             p += VisAreaFixedSize + 12L * points;
             if (block < 0 || points < 0 || p + block > end)
                 throw new InvalidDataException($"vis area {i} (version {version}) objects run past the file");
-            if (block > 0 && !TryWalk(data, (int)p, (int)(p + block), assets, brushes))
+            if (block > 0 && !TryWalk(data, (int)p, (int)(p + block), assets, brushes, null, rocks))
                 throw new InvalidDataException($"vis area {i} (version {version}) object trees do not parse to the end of their block");
             p += block;
             if (version >= 4)
@@ -156,19 +194,19 @@ public static class BrushPlacementFile
         throw new InvalidDataException("object trees do not parse to the end of the file");
     }
 
-    private static bool TryWalk(byte[] data, int offset, string[] assets, out List<Brush> brushes)
+    private static bool TryWalk(byte[] data, int offset, string[] assets, out List<Brush> brushes, List<Rock>? rocks)
     {
         brushes = [];
-        return TryWalk(data, offset, data.Length, assets, brushes);
+        return TryWalk(data, offset, data.Length, assets, brushes, null, rocks);
     }
 
-    private static bool TryWalk(byte[] data, int offset, int end, string[] assets, List<Brush> brushes, List<WaterVolumeRecord>? water = null)
+    private static bool TryWalk(byte[] data, int offset, int end, string[] assets, List<Brush> brushes, List<WaterVolumeRecord>? water = null, List<Rock>? rocks = null)
     {
         try
         {
             while (offset + NodeHeaderSize <= end)
             {
-                var next = Node(data, offset, assets, brushes, 0, water);
+                var next = Node(data, offset, assets, brushes, 0, water, rocks);
                 if (next <= offset)
                     return false;
                 offset = next;
@@ -182,7 +220,7 @@ public static class BrushPlacementFile
         }
     }
 
-    private static int Node(byte[] data, int offset, string[] assets, List<Brush> brushes, int depth, List<WaterVolumeRecord>? water = null)
+    private static int Node(byte[] data, int offset, string[] assets, List<Brush> brushes, int depth, List<WaterVolumeRecord>? water, List<Rock>? rocks)
     {
         if (depth > 64 || offset + NodeHeaderSize > data.Length)
             throw new InvalidDataException("bad node");
@@ -213,6 +251,9 @@ public static class BrushPlacementFile
                     brushes.Add(new Brush(assets[index], Placement(data, p + 71)));
             }
 
+            if (type == RockType)
+                rocks?.Add(new Rock(p, Placement(data, p + RockPlacement)));
+
             p += length;
         }
 
@@ -220,7 +261,7 @@ public static class BrushPlacementFile
         for (var i = 0; i < 8; i++)
         {
             if ((mask & (1 << i)) != 0)
-                p = Node(data, p, assets, brushes, depth + 1, water);
+                p = Node(data, p, assets, brushes, depth + 1, water, rocks);
         }
 
         return p;
@@ -228,6 +269,8 @@ public static class BrushPlacementFile
 
     private static int RecordSize(byte[] data, int p, int type, int end)
     {
+        if (type == RockType)
+            return RockSize(data, p, end);
         var size = type switch
         {
             1 => BrushSize,
@@ -243,6 +286,27 @@ public static class BrushPlacementFile
             _ => 0
         };
         return p + size <= end ? size : 0;
+    }
+
+    private const int RockType = 6;
+
+    /// <summary>The length of a rock record, zero when it does not fit in its block</summary>
+    private static int RockSize(byte[] data, int p, int end)
+    {
+        var next = p + (long)RockMeshCount + 4;
+        if (next > end)
+            return 0;
+        for (var meshes = BitConverter.ToInt32(data, p + RockMeshCount); meshes > 0; meshes--)
+        {
+            if (next + 4 > end)
+                return 0;
+            var size = BitConverter.ToInt32(data, (int)next);
+            if (size < 0)
+                return 0;
+            next += 4L + size;
+        }
+
+        return next <= end ? (int)(next - p) : 0;
     }
 
     /// <summary>The record's 3×4 (column-vector rows <c>R|T</c>) as a row-vector <see cref="Matrix4x4"/>.</summary>

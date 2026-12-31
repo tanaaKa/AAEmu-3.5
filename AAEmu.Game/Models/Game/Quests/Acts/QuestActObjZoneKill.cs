@@ -1,5 +1,4 @@
-﻿using AAEmu.Game.Core.Managers;
-using AAEmu.Game.Models.Game.Char;
+﻿using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Game.Units;
@@ -113,33 +112,8 @@ public class QuestActObjZoneKill(QuestComponentTemplate parentComponent) : Quest
                 valid = false;
         }
 
+        // Every member of a party gets an event of its own, so nothing is passed on from here
         if (valid)
-        {
-            // TODO: Check if this would actually need 2 objective counters or not
             AddObjective(questAct, 1);
-
-            // Handle Team sharing (if needed)
-            if (TeamShare)
-            {
-                // Delegate also to other team members
-                var myTeam = TeamManager.Instance.GetTeamByObjId(player.ObjId);
-                if (myTeam != null)
-                {
-                    foreach (var teamMember in myTeam.Members)
-                    {
-                        if (teamMember == null)
-                            continue;
-                        // Skip self
-                        if (teamMember.Character.Id == player.Id)
-                            continue;
-
-                        // TODO: Range check?
-
-                        // Directly call OnZoneKill on team members to avoid loops/duplicates
-                        teamMember.Character.Events.OnZoneKill(sender, args);
-                    }
-                }
-            }
-        }
     }
 }

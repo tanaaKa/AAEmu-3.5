@@ -130,6 +130,8 @@ public partial class Character
             if (Buffs.CheckBuff((uint)BuffConstants.Wanted))
                 AchievementManager.Instance.ReportKillWanted((Character)killer);
             AchievementManager.Instance.ReportDeathByPvp(this, deathZoneGroupId);
+            if (QuestManager.TryGetInstance(out var quests))
+                quests.DoOnPlayerKillEvents((Character)killer, this);
         }
         else if (killer is Npc)
         {

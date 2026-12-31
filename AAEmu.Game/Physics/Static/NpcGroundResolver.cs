@@ -96,6 +96,9 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
         // Выключатель — их `MovementRules.UndergroundFloorsEnabled`.
         if (onTerrain && Geometry.StaticCollision.UndergroundFloorsEnabled && terrain - reference > NearBandMetres)
             return UndergroundFloor(template, zoneKey, x, y, reference, navHeight, out onBrush);
+        // At the mouth of a tunnel the ground is cut out
+        if (Geometry.StaticCollision.UndergroundFloorsEnabled && template.IsHole(x, y))
+            return UndergroundFloor(template, zoneKey, x, y, reference, navHeight, out onBrush);
 
         // Без карты высот полосы под кистью нет: тогда нижняя граница — полоса вокруг юнита. С картой луч
         // останавливается на высоте покоя рельефа (их `terrain - GroundRestOffsetMetres`): пол ниже неё — не пол.
@@ -132,6 +135,11 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
     public float UndergroundFloor(WorldTemplate template, uint zoneKey, float x, float y, float reference, Func<float?>? navHeight, out bool onBrush)
     {
         onBrush = geometry.TryFloor(template, zoneKey, x, y, reference + StepUpMetres, reference - NearBandMetres, out var floor);
+        if (TrySteepFloor(template, zoneKey, x, y, reference, !onBrush, out var steep))
+        {
+            onBrush = true;
+            floor = steep;
+        }
         if (onBrush && IsUsableHeight(floor))
             return floor + BrushRestOffsetMetres;
         // Пол зала по structure waypoint-ам — только при включённом подземном структурном поле (их гейт).
@@ -145,7 +153,38 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
         if (template.GeoData is { } geodata && geodata.TryGroundNear(x, y, reference, out var near)
             && IsUsableHeight(near) && MathF.Abs(near - reference) <= NearBandMetres)
             return near;
+        // Some stretches of a tunnel have no surface in the client files, but the points the client walks along know their height
+        var place = new System.Numerics.Vector3(x, y, reference);
+        if (template.GeoData != null && !(TerrainHeight(template, x, y, out var terrain) && terrain - reference < DeepMetres)
+            && template.GetBaiByPos(place)?.Nav.IndoorFloor(place, IndoorPointMetres) is { } indoor
+            && IsUsableHeight(indoor) && MathF.Abs(indoor - reference) <= NearBandMetres)
+            return indoor;
         return reference;
+    }
+
+    /// <summary>A surface that leans more than this is a slope and no table, crate or bench (|n.z| / |n|, 26 degrees)</summary>
+    private const float SlopeMaxUpNormal = 0.9f;
+
+    /// <summary>How far away the nearest navigation point of a tunnel may be to give its height</summary>
+    private const float IndoorPointMetres = 5f;
+
+    /// <summary>With less ground above it a unit may only stand beside a steep hill</summary>
+    private const float DeepMetres = 10f;
+
+    /// <summary>
+    /// The rock of a tunnel can rise by more than <see cref="StepUpMetres"/> in one step
+    /// </summary>
+    /// <param name="any">Takes a level surface as well, for a unit that has nothing else to stand on</param>
+    private bool TrySteepFloor(WorldTemplate template, uint zoneKey, float x, float y, float reference, bool any, out float floor)
+    {
+        var from = new System.Numerics.Vector3(x, y, reference + LedgeMetres);
+        var to = new System.Numerics.Vector3(x, y, reference + StepUpMetres);
+        floor = reference;
+        if (!geometry.Raycast(template, zoneKey, from, to, out var fraction, out var normal, floorOnly: true)
+            || (!any && MathF.Abs(normal.Z) >= SlopeMaxUpNormal * normal.Length()))
+            return false;
+        floor = from.Z + (to.Z - from.Z) * fraction;
+        return true;
     }
 
     /// <summary>Твёрдый пол под пловцом: кисть, иначе рельеф (без навмеша — его треугольники моря не пол).</summary>
@@ -282,13 +321,13 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
     public bool TryWaterSurface(WorldTemplate template, uint zoneKey, float x, float y, float z, out float surface)
         => geometry.TryWaterSurface(template, ZoneAt(template, zoneKey, x, y), x, y, z, out surface);
 
-    /// <summary>Высота рельефа в точке (+ <see cref="GroundRestOffsetMetres"/>); <c>false</c>, если данных нет.</summary>
+    /// <summary>Высота рельефа в точке (+ <see cref="GroundRestOffsetMetres"/>); <c>false</c>, если данных нет или в земле дыра.</summary>
     public bool TerrainHeight(WorldTemplate template, float x, float y, out float z)
     {
         z = 0f;
         // The client's heightmap uses zero for "no data" (as the zone host's does): a cell without heights must not
         // read as sea level, or the unit walks at Z = 0, under the ground.
-        if (!template.TryGetHeight(x, y, out var h) || h <= 0f)
+        if (!template.TryGetHeight(x, y, out var h) || h <= 0f || template.IsHole(x, y))
             return false;
         z = h + GroundRestOffsetMetres;
         return true;

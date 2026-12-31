@@ -41,4 +41,13 @@ public sealed class RoamMovementRulesTests
         await Assert.That(RoamMovementRules.IsAcceptableRoamPath([], 2f)).IsFalse();
         await Assert.That(RoamMovementRules.IsAcceptableRoamPath([], 0.3f)).IsTrue();
     }
+
+    [Test]
+    [Arguments(101f, 113f, 101f, 101f, true)]
+    [Arguments(101f, 102f, 101f, 101f, false)]
+    [Arguments(101f, 113f, 101f, 113f, false)]
+    [Arguments(100f, 113f, 101f, 101f, false)]
+    [Arguments(101f, null, 101f, 101f, false)]
+    public async Task IsInsideHill_OnlyForAGoalWithoutAFloor(float goal, float? terrainAtGoal, float foot, float? terrainAtFoot, bool expected) =>
+        await Assert.That(RoamMovementRules.IsInsideHill(goal, terrainAtGoal, foot, terrainAtFoot)).IsEqualTo(expected);
 }

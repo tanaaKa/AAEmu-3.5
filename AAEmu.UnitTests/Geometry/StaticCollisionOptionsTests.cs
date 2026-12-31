@@ -48,6 +48,8 @@ public class StaticCollisionOptionsTests
         await Assert.That(off.UndergroundFloorsEnabled).IsFalse();
         await Assert.That(off.InlandWaterEnabled).IsFalse();
         await Assert.That(off.SeaWaterEnabled).IsTrue();
+        await Assert.That(off.CaveRockEnabled).IsTrue();
+        await Assert.That(From(("AAEMU_ZONE_CAVE_ROCK", "0")).CaveRockEnabled).IsFalse();
 
         await Assert.That(From(("AAEMU_ZONE_UNDERGROUND_FLOORS", "1")).UndergroundFloorsEnabled).IsTrue();
     }

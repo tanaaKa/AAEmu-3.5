@@ -103,6 +103,43 @@ public class StaticCollisionQueryTests
         await Assert.That(collision.StaticShapesWithin(200f, 200f, 10f).Count()).IsEqualTo(0);
     }
 
+    /// <summary>A piece of cave rock at (150, 100) with its floor at 20 m, in front of a box at (100, 100)</summary>
+    private static StaticCollision CaveAndBox() => StaticCollision.Load(new MemoryFiles(new()
+    {
+        ["game/worlds/main_world/cells/000_000/client/object.dat"] = ObjectDat.WithBoxBrushes("game/objects/test_box.cgf", [new Vector3(100f, 100f, 10f)],
+            ObjectDat.Rock(CgfFixture.TunnelFloor(0.5f), new Vector3(150f, 100f, 20f))),
+        ["game/objects/test_box.cgf"] = CgfFixture.WithBoxProxy()
+    }), [new StaticCollisionCell("main_world", 0, 0, 0f)], new CollisionAssetCache());
+
+    [Test]
+    [Arguments(150f, 20f)]
+    [Arguments(154f, 22f)]
+    [Arguments(146f, 18f)]
+    public async Task CaveRock_IsTheFloorOfTheTunnel(float x, float expected)
+    {
+        await Assert.That(CaveAndBox().TryFloor(x, 100f, above: 30f, below: 0f, out var z)).IsTrue();
+        await Assert.That(z).IsEqualTo(expected).Within(0.01f);
+    }
+
+    [Test]
+    public async Task CaveRock_DoesNotHideTheObjectsBehindIt()
+    {
+        var collision = CaveAndBox();
+
+        await Assert.That(collision.Instances).IsEqualTo(2);
+        await Assert.That(collision.TryFloor(100f, 100f, above: 50f, below: 0f, out var z)).IsTrue();
+        await Assert.That(z).IsEqualTo(11f).Within(0.01f);
+    }
+
+    [Test]
+    public async Task CaveRock_IsNoSolidBoxForThePhysics()
+    {
+        var collision = CaveAndBox();
+
+        await Assert.That(collision.StaticShapes().Count()).IsEqualTo(1);
+        await Assert.That(collision.StaticShapesWithin(150f, 100f, 5f).Count()).IsEqualTo(0);
+    }
+
     [Test]
     public async Task ObjectWithoutPhysicsShape_CarriesButDoesNotStop()
     {

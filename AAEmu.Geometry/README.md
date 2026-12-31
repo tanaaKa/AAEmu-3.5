@@ -27,7 +27,7 @@ Abstractions/
 Source/                 — bytes → geometry
   CgfPhysicsReader      — .cgf/.cga: CryPhysics proxies (box, trimesh, sphere, cylinder, capsule)
   CgfRenderReader       — .cgf/.cga: the render mesh (A/B reference, and the fallback when a proxy is absent)
-  BrushPlacementFile    — object.dat / visareas.dat / object_indoor.x2d: brush, voxel and water placement
+  BrushPlacementFile    — object.dat / visareas.dat / object_indoor.x2d: brush and water placement, cave rock with its mesh
   WaterVolumeRecord     — object type 11 record (contour, surface, depth)
 Index/                  — geometry → queries
   CollisionMesh         — triangles, raycast, BVH build

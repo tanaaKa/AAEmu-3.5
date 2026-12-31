@@ -35,6 +35,9 @@ public static class AiUtils
             var newPosition = RoamTargetRules.PickHorizontalTarget(ai, ai.IdlePosition, footZ);
             var zoneId = ResolveZoneKey(ai, newPosition.X, newPosition.Y);
             newPosition.Z = WorldManager.Instance.GetReferenceHeight(ai, newPosition.X, newPosition.Y, footZ, zoneId);
+            if (!ai.Owner.CanFly && ai.Owner.ParentWorld?.Template is { } ground
+                && RoamMovementRules.IsInsideHill(newPosition.Z, TerrainAt(ground, newPosition), footZ, TerrainAt(ground, start)))
+                continue;
             if (geo is { } navigation && navigation.CheckImpossibleWalk(newPosition))
                 continue;
             if (!RoamMovementRules.IsMeshWalkable(ai.Owner.ParentWorld?.Template, newPosition.X, newPosition.Y))
@@ -81,6 +84,9 @@ public static class AiUtils
 
         return false;
     }
+
+    private static float? TerrainAt(WorldTemplate template, Vector3 place) =>
+        template.TryGetHeight(place.X, place.Y, out var height) && height > 0f ? height : null;
 
     /// <summary>Высота точки движения по слою P4 (reference — ноги НПС).</summary>
     public static Vector3 SnapWalkTarget(NpcAi ai, Vector3 horizontal)

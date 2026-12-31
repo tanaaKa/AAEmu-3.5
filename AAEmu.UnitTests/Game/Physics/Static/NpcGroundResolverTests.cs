@@ -162,6 +162,66 @@ public class NpcGroundResolverTests
     }
 
     [Test]
+    [Arguments(100.8f)]
+    [Arguments(99.2f)]
+    public async Task Ground_InASteepTunnel_FollowsTheRock(float x)
+    {
+        // Rises 1.2 m per metre, more in one step than a step is high
+        var template = TemplateWithTerrainAt100();
+        // Meshes of rock are shared by the name of their file
+        template.Name = "steep_world";
+        var geometry = new StaticGeometryManager(new MemoryFiles(new Dictionary<string, byte[]>
+        {
+            [CellObjectDat.Replace("main_world", template.Name)] = AAEmu.UnitTests.Geometry.ObjectDat.WithBoxBrushes(BoxAsset, [],
+                AAEmu.UnitTests.Geometry.ObjectDat.Rock(AAEmu.UnitTests.Geometry.CgfFixture.TunnelFloor(1.2f), new Vector3(100f, 100f, 50f)))
+        }));
+        await geometry.EnsureZoneAsync(template, 137);
+        var resolver = new NpcGroundResolver(geometry);
+
+        var height = resolver.UndergroundFloor(template, 137, x, 100f, 50f, null, out var onBrush);
+
+        await Assert.That(onBrush).IsTrue();
+        await Assert.That(height).IsEqualTo(50f + (x - 100f) * 1.2f).Within(0.01f);
+    }
+
+    [Test]
+    public async Task UndergroundFloor_BesideATable_StaysOnTheFloor()
+    {
+        // The floor at 50 m and a box on it that reaches 51 m
+        var template = TemplateWithTerrainAt100();
+        // Meshes of rock are shared by the name of their file
+        template.Name = "table_world";
+        var geometry = new StaticGeometryManager(new MemoryFiles(new Dictionary<string, byte[]>
+        {
+            [CellObjectDat.Replace("main_world", template.Name)] = AAEmu.UnitTests.Geometry.ObjectDat.WithBoxBrushes(BoxAsset, [new Vector3(100f, 100f, 50f)],
+                AAEmu.UnitTests.Geometry.ObjectDat.Rock(AAEmu.UnitTests.Geometry.CgfFixture.TunnelFloor(0f), new Vector3(100f, 100f, 50f))),
+            [BoxAsset] = AAEmu.UnitTests.Geometry.CgfFixture.WithBoxProxy()
+        }));
+        await geometry.EnsureZoneAsync(template, 137);
+
+        var height = new NpcGroundResolver(geometry).UndergroundFloor(template, 137, 100f, 100f, 50f, null, out _);
+
+        await Assert.That(height).IsEqualTo(50f).Within(0.01f);
+    }
+
+    [Test]
+    public async Task Ground_AtAHoleInTheTerrain_StaysInTheTunnel()
+    {
+        // The floor of the tunnel lies 2 m below the heightmap, which has a hole there
+        var template = TemplateWithTerrainAt100();
+        var geometry = NewManager(centerZ: 97f);
+        await geometry.EnsureZoneAsync(template, 137);
+        var resolver = new NpcGroundResolver(geometry);
+        var before = resolver.Ground(template, 137, 100f, 100f, 98f);
+
+        typeof(WorldCell).GetField("_holes", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(template.Cells[0, 0], new HashSet<(int, int)> { (50, 50) });
+
+        await Assert.That(before).IsEqualTo(100f + NpcGroundResolver.GroundRestOffsetMetres).Within(0.01f);
+        await Assert.That(resolver.Ground(template, 137, 100f, 100f, 98f)).IsEqualTo(98f).Within(0.01f);
+        await Assert.That(new FloorQuery(template).GetFloor(100f, 100f, 98f)).IsEqualTo(98f);
+    }
+
+    [Test]
     public async Task Ground_UsesDestinationZoneGeometryAtZoneBoundary()
     {
         var template = Template();

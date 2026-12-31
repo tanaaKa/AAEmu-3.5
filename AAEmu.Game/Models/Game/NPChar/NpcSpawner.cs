@@ -268,12 +268,13 @@ public class NpcSpawner : Spawner<Npc>
     private DateTime _waitsForFloorSince;
 
     /// <summary>
-    /// True for a place above the terrain until it is known whether a floor lies in between
+    /// True for a place above or below the terrain until it is known whether a floor lies there
     /// </summary>
     private bool WaitsForFloor()
     {
         if (Placement != null || CurrentSpawnCount > 0 || ParentWorld?.Template is not { Floor: not null } world ||
-            !world.TryGetHeight(Position.X, Position.Y, out var terrain) || !NpcSpawnArea.IsHanging(Position.Z - terrain) ||
+            !world.TryGetHeight(Position.X, Position.Y, out var terrain) ||
+            !(NpcSpawnArea.IsHanging(Position.Z - terrain) || AreaIfHanging != null && NpcSpawnArea.IsBelowGround(Position.Z - terrain)) ||
             (AreaIfHanging == null && Area == null && !IsWanderer()) || world.Floor.IsLoaded(Position.X, Position.Y))
             return false;
 
@@ -2035,14 +2036,15 @@ public class NpcSpawner : Spawner<Npc>
                 {
                     if (target is Npc)
                     {
-                        npc.Ai.Owner.AddUnitAggro(AggroKind.Damage, (Unit)target, 1);
+                        npc.AddUnitAggro(AggroKind.Damage, (Unit)target, 1);
                     }
                     else
                     {
-                        npc.Ai.Owner.AddUnitAggro(AggroKind.Damage, (Unit)caster, 1);
+                        npc.AddUnitAggro(AggroKind.Damage, (Unit)caster, 1);
                     }
 
-                    npc.Ai.OnAggroTargetChanged();
+                    // Chests and trees have no AI
+                    npc.Ai?.OnAggroTargetChanged();
                 }
 
                 if (effect.LifeTime > 0)

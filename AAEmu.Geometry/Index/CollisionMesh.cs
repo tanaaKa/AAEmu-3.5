@@ -61,6 +61,11 @@ public sealed class CollisionMesh
     public bool DrawnOnly { get; internal set; }
 
     /// <summary>
+    /// A piece of cave rock. Units walk inside of it, so its box must never become a solid body.
+    /// </summary>
+    public bool Hollow { get; internal set; }
+
+    /// <summary>
     /// Builds the hierarchy over <paramref name="triangles"/> (3 indices each into <paramref name="vertices"/>). Degenerate
     /// triangles are dropped and only the vertices the rest use are kept, renumbered in leaf order: a CryPhysics trimesh
     /// carries its welded duplicates (the cave gate: 9 520 vertices, 1 244 used).

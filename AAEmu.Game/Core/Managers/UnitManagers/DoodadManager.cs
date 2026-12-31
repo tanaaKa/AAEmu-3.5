@@ -20,6 +20,8 @@ using AAEmu.Game.Models.Game.Housing;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Effects;
+using AAEmu.Game.Models.Game.Skills.Effects.Enums;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
 using AAEmu.Game.Models.Game.World.Zones;
@@ -2405,6 +2407,41 @@ public class DoodadManager(IObjectIdManager objectIdManager, IDoodadIdManager do
                             NextPhase = reader.GetInt32("next_phase", -1)
                         };
                         _phaseFuncTemplates["DoodadFuncSpawnGimmick"].Add(func.Id, func);
+                    }
+                }
+            }
+
+            // doodad_func_spawns
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT * FROM doodad_func_spawns";
+                command.Prepare();
+                using (var reader = new SQLiteWrapperReader(command.ExecuteReader()))
+                {
+                    while (reader.Read())
+                    {
+                        var func = new DoodadFuncSpawn
+                        {
+                            Id = reader.GetUInt32("id"),
+                            Summon = new SpawnEffect
+                            {
+                                OwnerTypeId = (BaseUnitType)reader.GetUInt32("owner_type_id"),
+                                SubType = reader.GetUInt32("sub_type"),
+                                PosDirId = reader.GetUInt32("pos_dir_id"),
+                                PosAngleMin = reader.GetFloat("pos_angle_min"),
+                                PosAngleMax = reader.GetFloat("pos_angle_max"),
+                                PosDistanceMin = reader.GetFloat("pos_distance_min"),
+                                PosDistanceMax = reader.GetFloat("pos_distance_max"),
+                                OriDirId = reader.GetUInt32("ori_dir_id"),
+                                OriAngle = reader.GetFloat("ori_angle"),
+                                UseSummonerFaction = reader.GetBoolean("use_summoner_faction", true),
+                                UseSummonerAggroTarget = reader.GetBoolean("use_summoner_aggro_target", true),
+                                DespawnOnCreatorDeath = reader.GetBoolean("despawn_on_creator_death", true),
+                                LifeTime = reader.GetFloat("life_time"),
+                                MateStateId = (MateState)reader.GetUInt32("mate_state_id", 0)
+                            }
+                        };
+                        _funcTemplates["DoodadFuncSpawn"].Add(func.Id, func);
                     }
                 }
             }

@@ -48,6 +48,9 @@ public class WorldCell
     internal ushort[,] HeightMap { get; private set; }
     private float MaxHeight { get; set; }
 
+    /// <summary>The samples with a hole in the ground, null for the many cells without one</summary>
+    private HashSet<(int X, int Y)> _holes;
+
     /// <summary>
     /// Bai files data to use in this cell
     /// </summary>
@@ -269,6 +272,8 @@ public class WorldCell
             var height = SectorHeight(sector, unitX, unitY);
             MaxHeight = MathF.Max(height, MaxHeight);
             rawHeights[oX, oY] = height;
+            if (sector < sortedNodes.Count && sortedNodes[sector].IsHole(unitX, unitY))
+                (_holes ??= []).Add((oX, oY));
         }
 
         HeightCoefficient = WorldTemplate.CellCoefficient(MaxHeight, Template.HeightMaxCoefficient);
@@ -324,6 +329,11 @@ public class WorldCell
         var coefficient = HeightCoefficient > 0f ? HeightCoefficient : Template.HeightMaxCoefficient;
         return (float)(HeightMap[heightMapDataX, heightMapDataY] / coefficient);
     }
+
+    /// <summary>
+    /// Whether the ground is open there, the heightmap has a height all the same
+    /// </summary>
+    internal bool IsHole(int heightMapDataX, int heightMapDataY) => _holes?.Contains((heightMapDataX, heightMapDataY)) == true;
 
     /// <summary>
     /// Gets height at target world position

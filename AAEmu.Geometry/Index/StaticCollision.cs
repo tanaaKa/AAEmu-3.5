@@ -160,13 +160,14 @@ public sealed class StaticCollision
             foreach (var file in files)
             {
                 IReadOnlyList<BrushPlacementFile.Brush> brushes;
+                var rocks = new List<BrushPlacementFile.Rock>();
                 byte[]? bytes = null;
                 try
                 {
                     bytes = source.TryReadBytes(file);
                     if (bytes == null)
                         continue;
-                    brushes = file.EndsWith(VisAreasFile, StringComparison.OrdinalIgnoreCase) ? BrushPlacementFile.ReadVisAreas(bytes) : BrushPlacementFile.Read(bytes);
+                    brushes = file.EndsWith(VisAreasFile, StringComparison.OrdinalIgnoreCase) ? BrushPlacementFile.ReadVisAreas(bytes, rocks) : BrushPlacementFile.Read(bytes, rocks);
                     // The outdoor object file also holds the cell's water volumes.
                     if (InlandWaterEnabled && file == files[^1])
                         water.AddRange(ZoneWater.FromCell(BrushPlacementFile.ReadWater(bytes), cell.CellX, cell.CellY, cell.OceanLevel));
@@ -175,6 +176,16 @@ public sealed class StaticCollision
                 {
                     GeometryLog.Warn($"cell {cell.CellFolder}: brush file {file} unreadable", ex);
                     continue;
+                }
+
+                foreach (var rock in Options.CaveRockEnabled ? rocks : [])
+                {
+                    placements++;
+                    var mesh = cache.GetRock(file, bytes, rock);
+                    meshes[$"{file}#{rock.Offset}"] = mesh;
+                    var toWorld = rock.ToCell * toContinent;
+                    if (mesh != null && Matrix4x4.Invert(toWorld, out var toLocal))
+                        instances.Add(new Instance(mesh, toWorld, toLocal, WorldBox(mesh, toWorld)));
                 }
 
                 foreach (var brush in brushes)
@@ -260,14 +271,17 @@ public sealed class StaticCollision
     public readonly record struct StaticShape(Vector3 Origin, Vector3 HalfExtents);
 
     /// <summary>
-    /// The zone's brushes as box inputs for a physics engine. Every instance is one axis-aligned box: that is the
+    /// The zone's brushes as box inputs for a physics engine, without the hollow rock of caves. Every instance is one axis-aligned box: that is the
     /// fidelity the native dedicate uses (it physicalises the brush's own box, not its trimesh), and it keeps the
     /// body count equal to the placement count.
     /// </summary>
     public IEnumerable<StaticShape> StaticShapes()
     {
         foreach (var instance in _instances)
-            yield return ShapeOf(instance);
+        {
+            if (!instance.Mesh.Hollow)
+                yield return ShapeOf(instance);
+        }
     }
 
     /// <summary>
@@ -297,6 +311,8 @@ public sealed class StaticCollision
         for (var i = 0; i < _instances.Length; i++)
         {
             var instance = _instances[i];
+            if (instance.Mesh.Hollow)
+                continue;
             var box = instance.Box;
             // WorldBox transforms directly into the game's Z-up frame: the ground plane is X/Y.
             if (box.Max.X < minimumX || box.Min.X > maximumX || box.Max.Y < minimumY || box.Min.Y > maximumY)
