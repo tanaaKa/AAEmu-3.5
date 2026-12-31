@@ -548,7 +548,7 @@ public class CharacterQuests(Character owner)
                 CompletedQuests.Add(completedQuestBlockId, completedBlock);
             }
             wasCompleted = completedBlock.Body.Get(completedQuestBlockIndex);
-            var award = contributionReward > 0 && isCompleted && !wasCompleted;
+            var award = contributionReward > 0 && isCompleted && (!wasCompleted || QuestManager.Instance.GetTemplate(questId) is { Repeatable: true });
             completedBlock.Body.Set(completedQuestBlockIndex, isCompleted);
             if (award)
             {

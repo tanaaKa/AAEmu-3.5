@@ -7,6 +7,7 @@
         },
         "NameRegex": "^[a-zA-Zа-яА-Я ]{3,32}$",
         "SendDescription": true,
+        "SendCreated": true,
         "RolePolicies": [
             {
                 "Role": 0,

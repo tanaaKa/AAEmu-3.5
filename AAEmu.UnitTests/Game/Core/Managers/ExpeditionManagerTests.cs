@@ -141,6 +141,19 @@ public class ExpeditionManagerTests
         await Assert.That(received.Count).IsEqualTo(0);
     }
 
+    [Test]
+    public async Task ChangeMemberRole_UnknownRole_ChangesNothing()
+    {
+        var (leader, _) = MakeMember(1, FactionsEnum.NuiaAlliance);
+        leader.Expedition = MakeExpedition(leader, 255);
+        leader.Expedition.Policies.Single(policy => policy.Role == 255).Promote = true;
+        leader.Expedition.AddMember(new ExpeditionMember { CharacterId = 2, Name = "Member", Memo = "" });
+
+        ExpeditionManager.ChangeMemberRole(leader.Connection, 77, 2);
+
+        await Assert.That(leader.Expedition.GetMember(2).Role).IsEqualTo((byte)0);
+    }
+
     private static (Character Character, List<GamePacket> Received) MakeMember(uint id, FactionsEnum alliance)
     {
         var received = new List<GamePacket>();

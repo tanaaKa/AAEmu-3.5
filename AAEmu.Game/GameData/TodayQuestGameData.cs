@@ -34,7 +34,8 @@ public sealed record TodayQuestStep(uint Id, uint RealStep, uint ItemId, int Ite
 /// <param name="Quests">Quests of the group</param>
 /// <param name="MinGuildLevel">Lowest level of the guild</param>
 /// <param name="MaxGuildLevel">Highest level of the guild, 0 for any</param>
-public sealed record TodayQuestGroup(uint Id, bool OrUnitReqs, IReadOnlyList<uint> Quests, uint MinGuildLevel = 0, uint MaxGuildLevel = 0);
+/// <param name="IsRepeating">Whether the mission can be accepted again on the same day after it is done</param>
+public sealed record TodayQuestGroup(uint Id, bool OrUnitReqs, IReadOnlyList<uint> Quests, uint MinGuildLevel = 0, uint MaxGuildLevel = 0, bool IsRepeating = false);
 
 /// <param name="MaxLevel">Highest character level that gets this reward</param>
 /// <param name="Goal">How many merit quests of a day it takes</param>
@@ -67,10 +68,10 @@ public class TodayQuestGameData : Singleton<TodayQuestGameData>, IGameDataLoader
     {
         var quests = Read(connection, "SELECT today_quest_group_id, quest_context_id FROM today_quest_group_quests",
             reader => (Group: reader.GetUInt32("today_quest_group_id"), Quest: reader.GetUInt32("quest_context_id"))).ToLookup(row => row.Group, row => row.Quest);
-        var groups = Read(connection, "SELECT id, step_id, or_unit_reqs, expedition_level_min, expedition_level_max FROM today_quest_groups ORDER BY id",
+        var groups = Read(connection, "SELECT id, step_id, or_unit_reqs, expedition_level_min, expedition_level_max, automatic_restart FROM today_quest_groups ORDER BY id",
             reader => (Step: reader.GetUInt32("step_id"), Id: reader.GetUInt32("id"), Or: reader.GetBoolean("or_unit_reqs"),
-                Min: reader.GetUInt32("expedition_level_min", 0), Max: reader.GetUInt32("expedition_level_max", 0)))
-            .ToLookup(row => row.Step, row => new TodayQuestGroup(row.Id, row.Or, quests[row.Id].Distinct().ToList(), row.Min, row.Max));
+                Min: reader.GetUInt32("expedition_level_min", 0), Max: reader.GetUInt32("expedition_level_max", 0), Repeating: reader.GetBoolean("automatic_restart")))
+            .ToLookup(row => row.Step, row => new TodayQuestGroup(row.Id, row.Or, quests[row.Id].Distinct().ToList(), row.Min, row.Max, row.Repeating));
         Steps = Read(connection, """
             SELECT id, real_step, item_id, item_num, or_unit_reqs, expedition_only, family_only,
                    expedition_level_min, expedition_level_max, family_level_min, family_level_max

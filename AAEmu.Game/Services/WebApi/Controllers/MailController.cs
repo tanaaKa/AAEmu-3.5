@@ -70,7 +70,7 @@ internal class MailController : BaseController
                             return BadRequestJson(new ErrorModel($"Invalid ExpeditionId: {recipient} ."));
                         }
 
-                        foreach (var expeditionMember in expedition.Members)
+                        foreach (var expeditionMember in expedition.GetMembers())
                         {
                             var character = WorldManager.Instance.GetCharacterById(expeditionMember.CharacterId) ??
                                             Character.Load(expeditionMember.CharacterId);

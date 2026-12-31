@@ -1,5 +1,7 @@
-﻿using AAEmu.Game.Models.Game.Char;
+﻿using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.StaticValues;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
 
@@ -18,7 +20,18 @@ public class AddExpeditionContributionPoint : SpecialEffectAction
         int value3,
         int value4)
     {
-        // TODO ...
-        if (caster is Character) { Logger.Debug("Special effects: AddExpeditionContributionPoint value1 {0}, value2 {1}, value3 {2}, value4 {3}", value1, value2, value3, value4); }
+        if (caster is not Character character)
+            return;
+
+        if (character.Expedition is not { } expedition || expedition.AwardContributionPoint(character.Id, value1) is not { } member)
+        {
+            // The item is kept
+            skill.Cancelled = true;
+            character.SendErrorMessage(ErrorMessageType.OnlyExpeditionMember);
+            return;
+        }
+
+        expedition.SendPacket(new SCExpeditionMemberStatusChangedPacket(member, 0));
+        character.SendGamePointChange(GamePointKind.Contribution, value1);
     }
 }

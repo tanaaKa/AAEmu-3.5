@@ -117,8 +117,9 @@ public class UnitRequirementsGameData : Singleton<UnitRequirementsGameData>, IGa
     /// </summary>
     public bool CanGetTodayQuest(TodayQuestGroup group, Character owner)
     {
-        // The general check lets everybody pass as a member of a player nation
-        if (GetRequirementsCopy("TodayQuestGroup", group.Id).Exists(r => r.KindType == UnitReqsKindType.NationMember) && !(owner.Faction?.OwnerId > 0))
+        // The general check lets everybody pass as a member of a player nation. The factions of the races have an owner in the data as well.
+        if (GetRequirementsCopy("TodayQuestGroup", group.Id).Exists(r => r.KindType == UnitReqsKindType.NationMember) &&
+            !(NationManager.TryGetInstance(out var nations) && nations.GetNationForCharacter(owner) != null))
             return false;
 
         // It lets everybody pass these two as well

@@ -48,6 +48,8 @@ public class CharacterTodayAssignments(Character owner)
 
     private static TodayQuestKind KindOf(uint stepId) => TodayQuestGameData.Instance.GetStep(stepId)?.Kind ?? TodayQuestKind.Merit;
 
+    private static TodayQuestGroup GroupOf(Entry entry) => TodayQuestGameData.Instance.GetStep(entry.StepId)?.Groups.FirstOrDefault(group => group.Id == entry.GroupId);
+
     /// <summary>
     /// The guild or family that a mission belongs to, with its level. Null when the character has none or the missions are switched off.
     /// </summary>
@@ -74,6 +76,7 @@ public class CharacterTodayAssignments(Character owner)
 
     /// <summary>
     /// Takes away the missions of a guild or family that the character does not belong to anymore and unlocks new ones.
+    /// Missions that are not accepted yet are also replaced when they no longer fit, for example after the guild went up a level.
     /// Finished missions stay, so nobody gets them twice by changing the guild.
     /// </summary>
     public void RefreshGroupMissions(bool sendPackets = true)
@@ -86,7 +89,7 @@ public class CharacterTodayAssignments(Character owner)
         lock (_lock)
         {
             lost = _entries.Values.Where(entry => entry.State != TodayAssignmentState.Done && TodayQuestGameData.Instance.GetStep(entry.StepId) is { } step &&
-                                                  step.Kind != TodayQuestKind.Merit && !CanUnlock(step)).ToList();
+                                                  step.Kind != TodayQuestKind.Merit && (!CanUnlock(step) || (entry.State == TodayAssignmentState.Ready && !IsFitting(entry)))).ToList();
             lost.ForEach(entry => _entries.Remove(entry.StepId));
         }
 
@@ -195,7 +198,8 @@ public class CharacterTodayAssignments(Character owner)
                 return false;
 
             // The same quest can belong to several steps
-            bool IsFree(uint questId) => CanStart(questId) && _entries.Values.All(other => other.QuestId != questId);
+            bool IsFree(uint questId) => CanStart(questId, step.Groups.Any(group => group.IsRepeating && group.Quests.Contains(questId))) &&
+                                         _entries.Values.All(other => other.QuestId != questId);
 
             // All members of a guild or family get the same mission on a day
             var shared = GetGroup(step.Kind);
@@ -251,10 +255,12 @@ public class CharacterTodayAssignments(Character owner)
     private static bool HasTask(uint questId) =>
         QuestManager.Instance.GetTemplate(questId) is { } template && template.GetComponents(QuestComponentKind.Progress).Length > 0;
 
-    private bool CanStart(uint questId)
+    private bool CanStart(uint questId, bool isRepeating)
     {
-        return HasTask(questId) && !Owner.Quests.HasQuest(questId) && !Owner.Quests.HasQuestCompleted(questId);
+        return HasTask(questId) && !Owner.Quests.HasQuest(questId) && (isRepeating || !Owner.Quests.HasQuestCompleted(questId));
     }
+
+    private bool IsFitting(Entry entry) => GroupOf(entry) is { } group && UnitRequirementsGameData.Instance.CanGetTodayQuest(group, Owner);
 
     public void OnQuestCompleted(uint questId)
     {
@@ -267,7 +273,7 @@ public class CharacterTodayAssignments(Character owner)
             entry = Find(questId, TodayAssignmentState.Progress);
             if (entry == null)
                 return;
-            entry.State = TodayAssignmentState.Done;
+            entry.State = GroupOf(entry) is { IsRepeating: true } ? TodayAssignmentState.Ready : TodayAssignmentState.Done;
             completed = CompletedCount;
         }
 
@@ -340,6 +346,8 @@ public class CharacterTodayAssignments(Character owner)
             SendState(entry, false);
         }
 
+        // Quests of the last day have to be open again before the new ones are picked
+        Owner.Quests.ResetDailyQuests(true);
         UnlockFree();
     }
 
@@ -352,7 +360,7 @@ public class CharacterTodayAssignments(Character owner)
         {
             foreach (var entry in _entries.Values)
                 if (entry.State == TodayAssignmentState.Progress && !Owner.Quests.HasQuest(entry.QuestId))
-                    entry.State = Owner.Quests.HasQuestCompleted(entry.QuestId) ? TodayAssignmentState.Done : TodayAssignmentState.Ready;
+                    entry.State = Owner.Quests.HasQuestCompleted(entry.QuestId) && GroupOf(entry) is not { IsRepeating: true } ? TodayAssignmentState.Done : TodayAssignmentState.Ready;
         }
 
         foreach (var questId in Owner.Quests.ActiveQuests.Keys.Where(TodayQuestGameData.Instance.IsMeritQuest).ToList())

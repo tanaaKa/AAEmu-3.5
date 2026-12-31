@@ -29,7 +29,8 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
     //private ExpeditionConfig _config;
     private Regex _nameRegex;
 
-    private Dictionary<FactionsEnum, Expedition> _expeditions;
+    // Guilds are founded while other threads look through all of them
+    private ConcurrentDictionary<FactionsEnum, Expedition> _expeditions;
 
     // The last open invitation of each invited character
     private readonly ConcurrentDictionary<uint, FactionsEnum> _invitations = new();
@@ -114,7 +115,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
 
                         expedition.Progress.Restore(reader.GetUInt32("level"), reader.GetUInt32("exp"), reader.GetUInt32("daily_exp"), reader.GetDateTime("exp_updated_at"));
 
-                        _expeditions.Add(expedition.Id, expedition);
+                        _expeditions[expedition.Id] = expedition;
                     }
                 }
             }
@@ -235,7 +236,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         }
 
         foreach (var exp in _expeditions.Values)
-            if (name.Equals(exp.Name))
+            if (name.Equals(exp.Name, StringComparison.OrdinalIgnoreCase))
             {
                 connection.ActiveChar.SendErrorMessage(ErrorMessageType.ExpeditionNameExist);
                 return;
@@ -303,13 +304,17 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         // -----------------
 
         var expedition = Create(name, owner);
-        _expeditions.Add(expedition.Id, expedition);
+        _expeditions[expedition.Id] = expedition;
 
         owner.Expedition = expedition;
 
-        owner.SendPacket(
-            new SCFactionCreatedPacket(expedition, owner.ObjId, [(owner.ObjId, owner.Id, owner.Name)])
-        );
+        if (AppConfiguration.Instance.Expedition is not { SendCreated: false })
+        {
+            owner.SendPacket(
+                new SCFactionCreatedPacket(expedition, owner.ObjId, validMembers.Where(m => m.Character.Id != owner.Id)
+                    .Take(SCFactionCreatedPacket.MaxMembers).Select(m => (m.Character.ObjId, m.Character.Id, m.Character.Name)).ToArray())
+            );
+        }
 
         worldManager.BroadcastPacketToServer(new SCSystemFactionListPacket(expedition));
         owner.BroadcastPacket(
@@ -646,6 +651,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         expedition.OwnerName = heir.Name;
         expedition.SendPacket(new SCExpeditionOwnerChangedPacket(oldOwnerId, heir.CharacterId, heir.Name));
         expedition.SendPacket(new SCExpeditionRoleChangedPacket(heir.CharacterId, heir.Role, heir.Name));
+        GroupLevelBuffs.Refresh(WorldManager.Instance.GetCharacterById(heir.CharacterId));
     }
 
     private static void Forget(Expedition expedition)
@@ -704,6 +710,7 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
         var changerMember = expedition?.GetMember(character);
         if (changerMember == null ||
             changerMember.Role <= newRole ||
+            expedition.GetPolicyByRole(newRole) == null ||
             !expedition.GetPolicyByRole(changerMember.Role).Promote)
             return;
 
@@ -750,6 +757,10 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             new SCExpeditionRoleChangedPacket(newOwnerMember.CharacterId, newOwnerMember.Role, newOwnerMember.Name)
         );
         Save(expedition);
+
+        // One of the daily missions is only for the leader
+        GroupLevelBuffs.Refresh(owner);
+        GroupLevelBuffs.Refresh(WorldManager.Instance.GetCharacterById(newOwnerId));
     }
 
     public bool Disband(Character owner)
@@ -772,17 +783,18 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
             owner.SendMessage("You cannot disband the guild during a war.");
             return false;
         }
-        for (var i = guild.Members.Count - 1; i >= 0; i--)
+        guild.SendPacket(new SCExpeditionDismissedPacket((uint)guild.Id, true));
+        foreach (var member in guild.GetMembers())
         {
-            var c = worldManager.GetCharacterById(guild.Members[i].CharacterId);
+            var c = worldManager.GetCharacterById(member.CharacterId);
             if (c != null)
             {
-                if (c.IsOnline)
-                    c.SendPacket(new SCExpeditionDismissedPacket((uint)guild.Id, true));
                 c.Expedition = null;
                 GroupLevelBuffs.Refresh(c);
+                // Players nearby would see the name of the guild until they meet the character again
+                c.BroadcastPacket(new SCUnitExpeditionChangedPacket(c.ObjId, c.Id, "", c.Name, (uint)guild.Id, 0, false), false);
             }
-            guild.RemoveMember(guild.Members[i]);
+            guild.RemoveMember(member);
         }
         Forget(guild);
         Save(guild);
@@ -793,18 +805,18 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
 
     public static void SendExpeditionInfo(Character character)
     {
-        var members = character.Expedition.Members.ToList();
+        var members = character.Expedition.GetMembers();
         var id = character.Expedition.Id;
 
         character.SendPacket(new SCExpeditionRolePolicyListPacket(character.Expedition.Policies));
 
-        for (var i = 0; i < members.Count; i += 20)
+        for (var i = 0; i < members.Length; i += 20)
         {
             var block = members.Skip(i).Take(20).ToList();
             character.SendPacket(new SCExpeditionMemberListPacket((uint)id, block));
         }
 
-        character.SendPacket(new SCExpeditionMemberListEndPacket((uint)members.Count, (uint)id));
+        character.SendPacket(new SCExpeditionMemberListEndPacket((uint)members.Length, (uint)id));
         SendExpeditionDescription(character);
     }
 
@@ -853,9 +865,9 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
 
     public void SendExpeditions(Character character)
     {
-        if (_expeditions.Values.Count > 0)
+        var expeditions = _expeditions.Values.Where(expedition => !expedition.isDisbanded).ToArray();
+        if (expeditions.Length > 0)
         {
-            var expeditions = _expeditions.Values.ToArray();
             var dividedArrays = Helpers.SplitArray(expeditions, 20); // Разделяем массив на массивы по 20 значений
             foreach (SystemFaction[] expedition in dividedArrays)
                 character.SendPacket(new SCSystemFactionListPacket(expedition));
@@ -878,6 +890,6 @@ public class ExpeditionManager(IExpeditionIdManager expeditionIdManager, ITeamMa
     
     public FactionsEnum GetExpeditionOfCharacter(uint characterId)
     {
-        return (from guild in _expeditions.Values from member in guild.Members where member.CharacterId == characterId select guild.Id).FirstOrDefault();
+        return _expeditions.Values.FirstOrDefault(guild => guild.GetMember(characterId) != null)?.Id ?? 0;
     }
 }

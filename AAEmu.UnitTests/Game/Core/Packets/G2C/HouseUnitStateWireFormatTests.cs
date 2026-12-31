@@ -24,7 +24,7 @@ public class HouseUnitStateWireFormatTests
     public void Setup()
     {
         var guilds = _managers.Install(new ExpeditionManager(null, null, null, null));
-        SingletonScope.SetField(guilds, "_expeditions", new Dictionary<FactionsEnum, Expedition>());
+        SingletonScope.SetField(guilds, "_expeditions", new System.Collections.Concurrent.ConcurrentDictionary<FactionsEnum, Expedition>());
     }
 
     [After(Test)]

@@ -11,6 +11,11 @@ public class ExpeditionConfig
     /// </summary>
     public bool SendDescription { get; set; } = true;
 
+    /// <summary>
+    /// Tells the leader's client that the guild was founded. Switch it off if leaders lose the connection when they found a guild.
+    /// </summary>
+    public bool SendCreated { get; set; } = true;
+
     public ExpeditionRolePolicy[] RolePolicies { get; set; }
 }
 

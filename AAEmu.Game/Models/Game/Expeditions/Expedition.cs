@@ -154,10 +154,11 @@ public class Expedition : SystemFaction
         SendDescription();
     }
 
-    public void SendDescription()
+    /// <param name="isLevelUp">Whether the client announces the new level</param>
+    public void SendDescription(bool isLevelUp = false)
     {
         if (AppConfiguration.Instance.Expedition is not { SendDescription: false })
-            SendPacket(new SCExpeditionDescReceivedPacket(this));
+            SendPacket(new SCExpeditionDescReceivedPacket(this, isLevelUp));
     }
 
     /// <summary>
@@ -180,7 +181,7 @@ public class Expedition : SystemFaction
         if (GroupLevelGameData.Instance.GetExpeditionLevel(level) is not { } next || !Progress.TryRaise(next, isExpNeeded))
             return false;
 
-        SendDescription();
+        SendDescription(true);
         ExpeditionMember[] members;
         lock (_membershipLock)
             members = Members.ToArray();
@@ -225,31 +226,39 @@ public class Expedition : SystemFaction
 
     public void Save(MySqlConnection connection, MySqlTransaction transaction)
     {
-        if (_removedMembers.Count > 0)
+        uint[] removed;
+        lock (_membershipLock)
         {
-            var removedMembers = string.Join(",", _removedMembers);
-
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = $"DELETE FROM expedition_members WHERE character_id IN ({removedMembers})";
-                command.Prepare();
-                command.ExecuteNonQuery();
-            }
-
-            using (var command = connection.CreateCommand())
-            {
-                command.Connection = connection;
-                command.Transaction = transaction;
-
-                command.CommandText = $"UPDATE characters SET expedition_id = 0 WHERE `characters`.`id` IN ({removedMembers})";
-                command.Prepare();
-                command.ExecuteNonQuery();
-            }
-
+            removed = [.. _removedMembers];
             _removedMembers.Clear();
+        }
+
+        if (removed.Length > 0)
+        {
+            // The guild number keeps those who joined another guild in the meantime
+            var removedMembers = string.Join(",", removed);
+
+            using (var command = connection.CreateCommand())
+            {
+                command.Connection = connection;
+                command.Transaction = transaction;
+
+                command.CommandText = $"DELETE FROM expedition_members WHERE character_id IN ({removedMembers}) AND expedition_id = @id";
+                command.Parameters.AddWithValue("@id", (uint)Id);
+                command.Prepare();
+                command.ExecuteNonQuery();
+            }
+
+            using (var command = connection.CreateCommand())
+            {
+                command.Connection = connection;
+                command.Transaction = transaction;
+
+                command.CommandText = $"UPDATE characters SET expedition_id = 0 WHERE `characters`.`id` IN ({removedMembers}) AND `expedition_id` = @id";
+                command.Parameters.AddWithValue("@id", (uint)Id);
+                command.Prepare();
+                command.ExecuteNonQuery();
+            }
         }
 
         if (isDisbanded)
@@ -306,7 +315,7 @@ public class Expedition : SystemFaction
                 command.ExecuteNonQuery();
             }
 
-            foreach (var member in Members)
+            foreach (var member in GetMembers())
                 member.Save(connection, transaction);
 
             foreach (var policy in Policies)
