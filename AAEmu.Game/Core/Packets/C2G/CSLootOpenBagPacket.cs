@@ -1,7 +1,9 @@
 ﻿using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Models.Game.DoodadObj;
+using AAEmu.Game.Models.Game.DoodadObj.Funcs;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World.Interactions;
 using AAEmu.Game.Models.Tasks.Doodads;
@@ -64,11 +66,17 @@ public class CSLootOpenBagPacket() : GamePacket(CSOffsets.CSLootOpenBagPacket, 5
                 return true;
             }
 
+            // Some can only be taken during their quest
+            if (DoodadManager.Instance.GetPhaseFunc(doodad.FuncGroupId)
+                .Any(phaseFunc => phaseFunc.FuncType == nameof(DoodadFuncRequireQuest) && phaseFunc.Use(Connection.ActiveChar, doodad)))
+                return true;
+
             // Other loot-driven doodads (e.g. ship debris with DoodadFuncLootItem/LootPack/Cutdowning):
             // legacy path is fine.
             doodad.Use(Connection.ActiveChar, 0);
             // For one-shot loot doodads, remove object when it transitions out of loot-capable funcs.
-            if (!IsFuncDrivenLootDoodad(doodad))
+            // A phase with its own functions removes the object or brings the loot back by itself.
+            if (!IsFuncDrivenLootDoodad(doodad) && DoodadManager.Instance.GetPhaseFunc(doodad.FuncGroupId).Count == 0)
                 TaskManager.Instance.Schedule(new DoodadDeleteTask(doodad));
             return true;
         }

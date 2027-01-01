@@ -83,7 +83,18 @@ public partial class Doodad : BaseUnit
     public static bool IsFuncDrivenLootFunc(string funcType) => FuncDrivenLootFuncTypes.Contains(funcType);
 
     private float _scale;
-    public byte Flag { get; set; }
+
+    /// <summary>
+    /// The lowest bit tells the client that the object can be looted. Objects without a skill have no other way to offer their pickup.
+    /// </summary>
+    public byte Flag => (byte)(IsPickupWithoutSkill(CurrentFuncs) ? 1 : 0);
+
+    /// <summary>
+    /// Tells if all a phase offers is loot that no skill belongs to
+    /// </summary>
+    internal static bool IsPickupWithoutSkill(List<DoodadFunc> funcs) =>
+        funcs is { Count: > 0 } && funcs.All(func => func.SkillId == 0 && func.FuncType != "DoodadFuncRecoverItem" && IsFuncDrivenLootFunc(func.FuncType));
+
     private int _data;
     private readonly Lock _phaseLock = new();
     private readonly object _occupancyLock = new();
