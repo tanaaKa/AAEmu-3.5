@@ -18,6 +18,10 @@ public class FeatureSet
     private const int PlayerLevelLimitIndex = 1;
     private const int MateLevelLimitIndex = 8;
 
+    // Later clients get these two with the other minimum levels, there they are called perm and others
+    private const int PermissionLevelIndex = 2;
+    private const int OthersLevelIndex = 3;
+
     public FeatureSet()
     {
         //You can set some values here or alter the default fset
@@ -87,6 +91,16 @@ public class FeatureSet
     {
         get => _fset[MateLevelLimitIndex];
         set => _fset[MateLevelLimitIndex] = value;
+    }
+
+    /// <summary>
+    /// Level needed to take crops, trees and animals of other players, the client checks it.
+    /// It is not known which of the two bytes counts for what, so both get the same level.
+    /// </summary>
+    public byte TheftLevel
+    {
+        get => Math.Max(_fset[PermissionLevelIndex], _fset[OthersLevelIndex]);
+        set => _fset[PermissionLevelIndex] = _fset[OthersLevelIndex] = value;
     }
 
     public override string ToString()

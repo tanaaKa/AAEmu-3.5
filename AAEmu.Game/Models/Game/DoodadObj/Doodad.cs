@@ -492,6 +492,7 @@ public partial class Doodad : BaseUnit
         }
 
         var player = caster as Character;
+        var hasLeftEvidence = false;
 
         while (true)
         {
@@ -565,11 +566,14 @@ public partial class Doodad : BaseUnit
             // CrimePoint > 0 as an *additional* explicit-crime signal when an actual skill is involved.
             var isExplicitCrimeSkill = startedSkillTemplate?.CrimePoint > 0;
             var isSkillLessPickup = startedSkillId == 0;
-            var shouldGenerateTheftEvidence = isDifferentCharacterOwner && (isSkillLessPickup || isExplicitCrimeSkill) &&
+            var shouldGenerateTheftEvidence = !hasLeftEvidence && isDifferentCharacterOwner && (isSkillLessPickup || isExplicitCrimeSkill) &&
                                               !IsPublicPropertyByAge(DateTime.UtcNow);
 
             if (shouldGenerateTheftEvidence)
             {
+                // The loop runs once per phase, a theft leaves a single footprint
+                hasLeftEvidence = true;
+
                 // Picking up something from a doodad that isn't owned by the player, need to check permissions
                 // TODO: Enforce theft minimum level
                 var newFootprint = GenerateTheftEvidence(casterOwningCharacter);

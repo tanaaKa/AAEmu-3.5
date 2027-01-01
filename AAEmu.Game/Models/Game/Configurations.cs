@@ -400,6 +400,11 @@ public class AccountConfig
     public byte MailLevel { get; set; } = 20;
 
     /// <summary>
+    /// Level needed to take crops, trees and animals of other players, the client checks it
+    /// </summary>
+    public byte TheftLevel { get; set; } = 20;
+
+    /// <summary>
     /// Character slots every account has on top of the basic 2, the client knows at most 2 more
     /// </summary>
     public byte ExtraCharacterSlots { get; set; } = 2;

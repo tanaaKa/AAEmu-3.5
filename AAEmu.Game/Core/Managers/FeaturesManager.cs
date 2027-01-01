@@ -14,7 +14,7 @@ public class FeaturesManager(IExperienceManager experienceManager) : Singleton<F
     public void Initialize()
     {
         Logger.Info("Initializing Features ...");
-        Fsets = new FeatureSet { PlayerLevelLimit = experienceManager.MaxPlayerLevel, MateLevelLimit = experienceManager.MaxMateLevel };
+        Fsets = new FeatureSet { PlayerLevelLimit = experienceManager.MaxPlayerLevel, MateLevelLimit = experienceManager.MaxMateLevel, TheftLevel = AppConfiguration.Instance.Account.TheftLevel };
 
         // Allow House sales
         Fsets.Set(Feature.houseSale, true);

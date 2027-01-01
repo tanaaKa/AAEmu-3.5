@@ -33,6 +33,7 @@
 		"TradeLevel": 20,
 		"AuctionLevel": 20,
 		"MailLevel": 20,
+		"TheftLevel": 20,
 		"ExtraCharacterSlots": 2 // on top of the basic 2, the client knows at most 2 more
 	},
 	"Credits": {
