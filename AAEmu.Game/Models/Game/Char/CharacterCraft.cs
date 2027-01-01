@@ -1,6 +1,7 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Managers.UnitManagers;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Crafts;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.DoodadObj.Static;
@@ -9,6 +10,7 @@ using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Actions;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Tasks.Skills;
 
 namespace AAEmu.Game.Models.Game.Char;
@@ -124,7 +126,23 @@ public class CharacterCraft(Character owner)
             }
         }
         skill.CastTimeMultiplier = speedMultiplier;
-        skill.Use(Owner, caster, target, null, false, out _);
+        var result = skill.Use(Owner, caster, target, null, false, out var errorValue);
+        if (result != SkillResult.Success)
+            RefuseCast(craft.SkillId, caster, target, result, errorValue);
+    }
+
+    /// <summary>
+    /// Tells the player why the cast was refused, the crafting window doesn't show the level a recipe needs
+    /// </summary>
+    internal void RefuseCast(uint skillId, SkillCaster caster, SkillCastTarget target, SkillResult result, uint errorValue)
+    {
+        Owner.SendPacket(new SCSkillStartedPacket(skillId, 0, caster, target, null, new SkillObject())
+            .SetSkillResult(result)
+            .SetResultUInt(errorValue));
+
+        // An earlier craft can still be in its cast and goes on
+        if (Owner.SkillTask == null)
+            CancelCraft();
     }
 
     /// <summary>
@@ -273,6 +291,7 @@ public class CharacterCraft(Character owner)
             }
         }
 
+        var madeAnything = false;
         foreach (var product in CurrentCraft.CraftProducts)
         {
             // Determine if this product should inherit grade  
@@ -317,9 +336,17 @@ public class CharacterCraft(Character owner)
 
             if (crafted)
             {
+                madeAnything = true;
                 var craftedGrade = gradeToUse >= 0 ? gradeToUse : (template?.FixedGrade ?? 0);
                 AchievementManager.Instance.ReportCrafted(Owner, product.ItemId, craftedGrade, product.Amount);
             }
+        }
+
+        // The bag can refuse an item, for example one that can only be carried once
+        if (!madeAnything && CurrentCraft.CraftProducts.Count > 0)
+        {
+            CancelCraft();
+            return;
         }
 
         foreach (var material in CurrentCraft.CraftMaterials)

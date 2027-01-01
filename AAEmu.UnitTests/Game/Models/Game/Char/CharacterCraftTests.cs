@@ -1,10 +1,17 @@
 ﻿using System.Runtime.CompilerServices;
 
+using AAEmu.Commons.Network;
+using AAEmu.Game.Core.Network.Connections;
+using AAEmu.Game.Core.Network.Game;
+using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game;
+using AAEmu.Game.Models.Game.Bots;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Crafts;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Containers;
+using AAEmu.Game.Models.Game.Skills;
+using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.UnitTests.Utils.Mocks;
 
 namespace AAEmu.UnitTests.Game.Models.Game.Char;
@@ -39,5 +46,19 @@ public class CharacterCraftTests
         var craft = new Craft { CraftMaterials = [new CraftMaterial { ItemId = 8343, Amount = 6 }] };
 
         await Assert.That(new CharacterCraft(character).MissingFor(craft)).IsEqualTo(ErrorMessageType.NotEnoughRequiredItem);
+    }
+
+    [Test]
+    public async Task RefuseCast_LevelTooLow_TellsThePlayerAndEndsTheCraft()
+    {
+        var sent = new List<GamePacket>();
+        var character = new CharacterMock { Connection = new GameConnection(new BotSession { SkipEncoding = true, PacketObserver = sent.Add }) };
+        var crafting = new CharacterCraft(character) { IsCrafting = true };
+
+        crafting.RefuseCast(8000016, new SkillCasterUnit(1), new SkillCastDoodadTarget { ObjId = 2 }, SkillResult.UrkLevel, 0);
+
+        var written = sent.OfType<SCSkillStartedPacket>().Single().Write(new PacketStream()).GetBytes();
+        await Assert.That(written[^2..]).IsEquivalentTo(new byte[] { 1, (byte)SkillResult.UrkLevel });
+        await Assert.That(crafting.IsCrafting).IsFalse();
     }
 }
