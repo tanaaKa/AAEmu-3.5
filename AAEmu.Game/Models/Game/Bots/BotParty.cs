@@ -416,19 +416,11 @@ public class BotParty(Bot bot)
         return Members(character).Exists(member => !member.IsDead && character.GetDistanceTo(member) <= range);
     }
 
-    /// <summary>A dead party member in reach of a revive</summary>
-    public Character ReviveTarget(Character character, float range)
+    /// <summary>The nearest dead party member in reach that is <paramref name="wanted"/></summary>
+    public Character ReviveTarget(Character character, float range, Func<Character, bool> wanted)
     {
-        if (!Config.PartyRevive)
-            return null;
-
-        foreach (var member in Members(character))
-        {
-            if (member.IsDead && character.GetDistanceTo(member) <= range)
-                return member;
-        }
-
-        return null;
+        return Members(character).Where(member => member.IsDead && character.GetDistanceTo(member) <= range && wanted(member))
+            .MinBy(member => character.GetDistanceTo(member));
     }
 
     /// <summary>True when a living member of the party nearby could revive the bot</summary>

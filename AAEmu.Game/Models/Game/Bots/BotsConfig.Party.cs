@@ -35,6 +35,11 @@
         public bool PartyRevive { get; set; } = true;
 
         /// <summary>
+        /// A bot with a revive skill also uses it on dead players and bots of its own side it comes across
+        /// </summary>
+        public bool ReviveStrangers { get; set; } = true;
+
+        /// <summary>
         /// A tank taunts a mob that is hitting somebody else in the party, and goes for such a mob before the leader's target
         /// </summary>
         public bool PartyTaunt { get; set; } = true;

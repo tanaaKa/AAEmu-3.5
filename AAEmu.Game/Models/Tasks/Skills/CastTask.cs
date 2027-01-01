@@ -22,6 +22,9 @@ public class CastTask(
         skill.Template is { CastingUseable: true, PlotOnly: false, Plot: null } && castTimeMs > 0;
     private bool _resolved;
 
+    /// <summary>What the skill is being cast on</summary>
+    public BaseUnit Target => target;
+
     internal bool TryFireEarly(Unit unit, ushort timelineId, long nowMs)
     {
         if (!_canReleaseEarly || timelineId == 0 || !ReferenceEquals(unit, caster))

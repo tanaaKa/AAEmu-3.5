@@ -8,6 +8,8 @@ public partial class Character
 {
     private readonly Lock _resurrectionLock = new();
     private (int Hp, int Mp)? _resurrectionOffer;
+    private uint _resurrectionOfferedBy;
+    private DateTime _resurrectionOfferedAt;
     private bool _resurrectionInProgress;
     private bool _deathInProgress;
     private bool _arenaAutoResurrection;
@@ -21,6 +23,8 @@ public partial class Character
                 return;
 
             _resurrectionOffer = (Math.Clamp(hpPercent, 0, 100), Math.Clamp(mpPercent, 0, 100));
+            _resurrectionOfferedBy = source.ObjId;
+            _resurrectionOfferedAt = DateTime.UtcNow;
             SendPacket(new SCNotifyResurrectionPacket(source));
         }
     }
@@ -32,6 +36,26 @@ public partial class Character
         {
             lock (_resurrectionLock)
                 return _resurrectionOffer?.Hp ?? 0;
+        }
+    }
+
+    /// <summary>The unit that cast the last revive</summary>
+    internal uint ReviveOfferedBy
+    {
+        get
+        {
+            lock (_resurrectionLock)
+                return _resurrectionOfferedBy;
+        }
+    }
+
+    /// <summary>True when a revive was offered a moment ago and the player has not answered yet</summary>
+    internal bool HasFreshReviveOffer
+    {
+        get
+        {
+            lock (_resurrectionLock)
+                return _resurrectionOffer is { Hp: > 1 } && DateTime.UtcNow - _resurrectionOfferedAt < TimeSpan.FromSeconds(60);
         }
     }
 

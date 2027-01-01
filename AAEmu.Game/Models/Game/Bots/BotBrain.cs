@@ -182,6 +182,7 @@ public class BotBrain(Bot bot)
     private readonly BotConsumables _consumables = new(bot);
     private readonly BotProvisions _provisions = new(bot);
     private readonly BotMusician _musician = new(bot);
+    private readonly BotReviver _reviver = new(bot);
     private readonly BotSavings _savings = new(bot);
 
     /// <summary>What the bot saves its money for</summary>
@@ -447,6 +448,7 @@ public class BotBrain(Bot bot)
         _outing.Reset();
         bot.Dungeon.Reset();
         _reviveOffered = false;
+        _reviver.Reset();
         _gearShopper.Reset();
         _levelTraveller.Reset();
         _levelGoal = null;
@@ -892,23 +894,26 @@ public class BotBrain(Bot bot)
             }
             else
             {
-                // Between fights a bot in a party heals and revives the others
+                // Between fights a bot in a party heals the others
                 if (bot.Party.IsTogether(now))
                 {
                     Step("party care");
                     CareForParty(character, now);
                 }
 
+                Step("revive");
+                var revives = !ridesAlong && ReviveOthers(character, now);
+
                 // A bot that is eating or walking up to a merchant does nothing else meanwhile
                 Step("consumables");
                 if (_musician.IsBusy && character.IsRiding)
                     _rider.Dismount(character);
                 // Meals and shopping wait until the ride is over
-                if (!_musician.Update(character, now) && (ridesAlong || (!_consumables.Update(character, now, false) && !_provisions.Update(character, now, isInside || _outing.IsUnderway)
+                if (!revives && !_musician.Update(character, now) && (ridesAlong || (!_consumables.Update(character, now, false) && !_provisions.Update(character, now, isInside || _outing.IsUnderway)
                     && (isInside || !_gearShopper.Update(character, now)))))
                     Act(character, now);
                 Step("mount and sprint");
-                var mayRide = (company == true || (!isInside && !_resting && !character.IsInBattle)) && !_musician.IsBusy && !_gatherer.IsBusy && !character.IsInDuel && !_glider.IsAirborne
+                var mayRide = (company == true || (!isInside && !_resting && !character.IsInBattle)) && !revives && !_musician.IsBusy && !_gatherer.IsBusy && !character.IsInDuel && !_glider.IsAirborne
                     && !bot.Mover.IsSwimming && !_fisher.IsBusy && !Angler.IsAtWater && !_passenger.IsBusy
                     && ((!_packRunner.IsCarrying && !_land.IsCarrying && !Angler.IsCarrying) || Config.PackRideWhileCarrying);
                 _rider.Update(character, now, bot.Mover.RemainingDistance(character), mayRide && !_cart.IsCalling && _cart.Driven == null, company);
@@ -936,6 +941,30 @@ public class BotBrain(Bot bot)
     private void CareForParty(Character character, DateTime now)
     {
         UseSkill(character, new SkillCasterUnit(character.ObjId), null, SkillObject.GetByType(SkillObjectType.None), float.MaxValue, 0f, now);
+    }
+
+    /// <summary>
+    /// A bot with a revive goes to the dead of its party and to others of its side that lie nearby
+    /// </summary>
+    /// <returns>True while it is busy with that</returns>
+    private bool ReviveOthers(Character character, DateTime now)
+    {
+        RefreshKit(character);
+        if (!CanRevive || character.IsInBattle || character.IsInDuel || bot.Arena.InGame || bot.Mover.IsSwimming || _glider.IsAirborne
+            || _musician.IsBusy || _passenger.IsBusy || _cart.Driven != null)
+            return false;
+
+        var template = _kit.Find(entry => entry.Use == BotSkillUse.Revive).Template;
+        var isBusy = _reviver.Update(character, template, bot.Party.IsTogether(now), now, dead =>
+        {
+            var caster = new SkillCasterUnit(character.ObjId);
+            return now >= _busyUntil && character.GlobalCooldown < now && !IsCasting(character, now) && IsReady(character, template, now)
+                && MeetsRequirements(character, caster, template, now)
+                && Cast(character, caster, template, new SkillCastUnitTarget(dead.ObjId), SkillObject.GetByType(SkillObjectType.None), now) == SkillResult.Success;
+        });
+        if (isBusy && character.IsRiding)
+            _rider.Dismount(character);
+        return isBusy;
     }
 
     /// <summary>True while a hurt bot is with its healer or on the way there, its leader waits for it</summary>
@@ -1372,9 +1401,7 @@ public class BotBrain(Bot bot)
         {
             _reviveOffered = false;
 
-            // Low levels are offered a free revive by the game itself. That leaves one percent of health where the bot just died,
-            // and it died there again within seconds. Only a revive cast by somebody is worth taking, and not over and over.
-            if (character.OfferedReviveHealth > 1 && !_deaths.IsLooping(now))
+            if (BotReviver.Accepts(character.OfferedReviveHealth, _deaths.IsLooping(now), BotReviver.IsOfferedByPlayer(character)))
             {
                 _diedAt = default;
                 if (bot.Send<CSResurrectCharacterPacket>(stream => stream.Write(true)))
@@ -1385,7 +1412,11 @@ public class BotBrain(Bot bot)
 
         if (now - _diedAt < TimeSpan.FromSeconds(Config.ReviveDelaySeconds))
             return;
-        if (now - _diedAt < TimeSpan.FromSeconds(Config.PartyReviveWaitSeconds) && bot.Party.HasReviver(character, ReviverRange))
+        if (now - _diedAt < TimeSpan.FromSeconds(Config.PartyReviveWaitSeconds) && !bot.Arena.InGame
+            && (bot.Party.HasReviver(character, BotReviver.Radius) || BotReviver.HasPlayerWhoRevives(character)))
+            return;
+        // A revive takes longer to cast than a bot without help waits
+        if (_reviver.IsHelpComing(character, now))
             return;
         if (_outing.StaysDown(_diedAt, now))
             return;
@@ -1438,9 +1469,6 @@ public class BotBrain(Bot bot)
         if (Grind && Config.Roam && _home.HasValue)
             bot.Mover.Goto(_home.Value);
     }
-
-    /// <summary>A healer this close to a dead bot will get to it, in meters</summary>
-    private const float ReviverRange = 40f;
 
     /// <summary>
     /// In a dungeon the dead come back at its entrance and run after the others from there
@@ -1981,7 +2009,7 @@ public class BotBrain(Bot bot)
         foreach (var entry in order)
         {
             var (template, use, heal) = (entry.Template, entry.Use, entry.Heal);
-            if (!fighting && use is not (BotSkillUse.SelfHeal or BotSkillUse.Revive) && (use != BotSkillUse.PartyBuff || !buffsParty))
+            if (use == BotSkillUse.Revive || (!fighting && use != BotSkillUse.SelfHeal && (use != BotSkillUse.PartyBuff || !buffsParty)))
                 continue;
             if (dodging && entry.Facts.CastMs > 0)
                 continue;
@@ -2018,11 +2046,6 @@ public class BotBrain(Bot bot)
                     continue;
                 case BotSkillUse.SelfBuff or BotSkillUse.Defend when BotBuilds.HasBuffOf(character, template):
                     continue;
-                case BotSkillUse.Revive:
-                    ally = !fighting && inParty ? bot.Party.ReviveTarget(character, AllyRange(template)) : null;
-                    if (ally == null)
-                        continue;
-                    break;
                 case BotSkillUse.BreakFree:
                     held ??= Config.BreakFree && IsHeld(character);
                     if (held != true)
@@ -2083,8 +2106,6 @@ public class BotBrain(Bot bot)
 
                 if (ally != null && use == BotSkillUse.SelfHeal)
                     BotParty.CountHeal();
-                else if (use == BotSkillUse.Revive)
-                    BotParty.CountRevive();
                 else if (use == BotSkillUse.Taunt && inParty)
                     BotParty.CountTaunt();
                 else if (use == BotSkillUse.BreakFree)
