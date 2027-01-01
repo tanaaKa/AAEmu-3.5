@@ -1105,7 +1105,7 @@ public class Skill
         if (Template.Id is not (2 or 3 or 4))
             return 0;
 
-        if (caster is NPChar.Npc)
+        if (caster is NPChar.Npc or Units.Mate)
         {
             // NPCs cycle between two melee attack animations (side strikes).
             // Without this, NPC auto-attacks would inherit the skill template's

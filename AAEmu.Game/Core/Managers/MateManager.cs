@@ -123,7 +123,8 @@ public class MateManager(WorldInstance parentWorldInstance)
         foreach (var mateInfo in mateInfoList)
         {
             if (mateInfo?.TlId != tlId) continue;
-            mateInfo.UserState = newState; // TODO - Maybe verify range
+            mateInfo.SetUserState(newState); // TODO - Maybe verify range
+            Logger.Info($"Pet {mateInfo.Name} ({mateInfo.ObjId}) of {owner.Name} changes to mode {newState}");
             // owner.BroadcastPacket(new SCMateStatePacket(mateInfo.ObjId), true);
         }
     }
@@ -136,13 +137,19 @@ public class MateManager(WorldInstance parentWorldInstance)
     /// <param name="objId"></param>
     public void ChangeTargetMate(GameConnection connection, uint tlId, uint objId)
     {
-        // var owner = connection.ActiveChar;
+        var owner = connection.ActiveChar;
         var mateInfo = GetActiveMateByTlId(tlId);
-        if (mateInfo == null) return;
-        mateInfo.CurrentTarget = objId > 0 ? World.GetUnit(objId) : null;
-        mateInfo.BroadcastPacket(new SCTargetChangedPacket(mateInfo.ObjId, mateInfo.CurrentTarget?.ObjId ?? 0), true);
+        if (mateInfo == null || mateInfo.OwnerObjId != owner.ObjId) return;
+        var target = objId > 0 ? World.GetUnit(objId) : null;
+        var attacks = mateInfo.OrderAttack(target);
+        if (!attacks)
+        {
+            mateInfo.StopFight();
+            mateInfo.CurrentTarget = target;
+            mateInfo.BroadcastPacket(new SCTargetChangedPacket(mateInfo.ObjId, target?.ObjId ?? 0), true);
+        }
 
-        Logger.Debug($"ChangeTargetMate. tlId: {mateInfo.TlId}, objId: {mateInfo.ObjId}, targetObjId: {objId}");
+        Logger.Info($"Pet {mateInfo.Name} ({mateInfo.ObjId}) of {owner.Name} is sent at {objId}, attacks: {attacks}, mode {mateInfo.UserState}");
     }
 
     /// <summary>
@@ -192,6 +199,8 @@ public class MateManager(WorldInstance parentWorldInstance)
                 character.BroadcastPacket(new SCUnitAttachedPacket(character.ObjId, attachPoint, reason, mateInfo.ObjId), true);
                 seatInfo._objId = character.ObjId;
                 seatInfo._reason = reason;
+                if (attachPoint == AttachPointKind.Driver)
+                    mateInfo.StopFight();
 
                 character.Transform.Parent = mateInfo.Transform;
                 character.Transform.Local.SetPosition(0, 0, 0); // correct the position of the character
@@ -335,6 +344,7 @@ public class MateManager(WorldInstance parentWorldInstance)
             return;
 
         mateInfo.StopUpdateXp();
+        mateInfo.RetireFromFighting();
         foreach (var ati in mateInfo.Passengers)
         {
             if (ati.Value._objId == 0)

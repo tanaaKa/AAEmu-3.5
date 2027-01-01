@@ -7,6 +7,9 @@ public enum FactionsEnum : uint
     Neutral = 2,
     Hostile = 3,
 
+    /// <summary>Protects the zones the client calls "Peace Zone", where nobody may fight players</summary>
+    PeaceZone = 5,
+
     Nuian = 101,
     Elf = 103,
     Andelph = 104,

@@ -19,7 +19,7 @@ public class MatePassengerInfo
     public AttachUnitReason _reason;
 }
 
-public sealed class Mate : Unit
+public sealed partial class Mate : Unit
 {
     private int _deathHandled;
 

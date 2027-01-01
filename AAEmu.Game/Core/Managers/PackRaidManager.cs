@@ -23,6 +23,7 @@ namespace AAEmu.Game.Core.Managers;
 /// <summary>
 /// Has raiders ambush players who carry trade packs, bandits on land and ghost ships at sea. How far somebody came with a
 /// pack decides when, so it does not matter how the pack travels. A pack the raiders get hold of is gone for good.
+/// Nobody is ambushed in a zone at peace, and raiders do not follow anybody into one.
 /// </summary>
 public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
 {
@@ -196,7 +197,7 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
             Trip farthest = null;
             foreach (var character in haul.People)
             {
-                var trip = Travel(character, now);
+                var trip = Travel(world, character, now);
                 if (farthest == null || trip.Travelled - trip.DueAt > farthest.Travelled - farthest.DueAt)
                     farthest = trip;
             }
@@ -245,14 +246,16 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         return trip;
     }
 
-    private Trip Travel(Character character, DateTime now)
+    /// <summary>Follows somebody with a pack. The way through a zone at peace does not count.</summary>
+    private Trip Travel(WorldInstance world, Character character, DateTime now)
     {
         var trip = TripOf(character, now);
         var position = character.Transform.World.Position;
         var seconds = (now - trip.SeenAt).TotalSeconds;
         var step = new Vector2(position.X - trip.Last.X, position.Y - trip.Last.Y);
         var travelled = PackRaidRules.Travelled(step.Length(), seconds);
-        trip.Travelled += travelled;
+        if (!IsAtPeace(world, position))
+            trip.Travelled += travelled;
         if (seconds > 0)
             trip.Velocity = travelled > 0 ? Vector2.Lerp(trip.Velocity, step / (float)seconds, 0.5f) : trip.Velocity * 0.5f;
         trip.Last = position;
@@ -367,11 +370,27 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
 
     #region Ambush
 
+    private static bool IsAtPeace(WorldInstance world, Vector3 place)
+    {
+        return ZoneManager.Instance.IsAtPeace(WorldManager.Instance.GetZoneId(world.Template, place.X, place.Y));
+    }
+
+    private static bool IsAtPeace(WorldInstance world, Unit unit)
+    {
+        return IsAtPeace(world, unit.Transform.World.Position);
+    }
+
     private bool Start(WorldInstance world, Haul haul, Trip trip, DateTime now, out string reason)
     {
         var target = haul.Vehicles.FirstOrDefault() ?? (Unit)haul.Leader;
         var from = target.Transform.World.Position;
         reason = "There is no good place for an ambush here";
+
+        if (haul.People.Exists(character => IsAtPeace(world, character)) || haul.Vehicles.Exists(vehicle => IsAtPeace(world, vehicle)))
+        {
+            reason = "Nobody is ambushed in a zone at peace";
+            return false;
+        }
 
         if (haul.People.Exists(character => character.Transform.Parent?.GameObject is Transfer))
         {
@@ -470,6 +489,9 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
 
     private static Vector3? PlaceAt(WorldInstance world, Vector2 spot, float nearHeight, bool atSea, float surface)
     {
+        if (IsAtPeace(world, new Vector3(spot, nearHeight)))
+            return null;
+
         if (atSea)
             return IsDeep(world, spot.X, spot.Y, surface) ? new Vector3(spot, surface - ShipDraught) : null;
 
@@ -552,9 +574,9 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     /// <returns>True while somebody is in reach</returns>
     private static bool Hunt(WorldInstance world, Raid raid)
     {
-        var people = raid.People.Select(id => WorldManager.Instance.GetCharacterById(id))
-            .Where(character => character is { IsOnline: true, IsDead: false } && character.ParentWorld == world).ToList();
+        var people = PeopleLeft(world, raid);
         var vehicles = raid.Vehicles.Where(vehicle => vehicle.Region != null && !vehicle.IsDead).ToList();
+        var safe = people.Cast<Unit>().Concat(vehicles).Where(unit => IsAtPeace(world, unit)).ToHashSet();
         var contact = false;
         for (var i = 0; i < raid.Raiders.Count; i++)
         {
@@ -567,9 +589,12 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
             npc.Ai.HomePosition = here;
             npc.Ai.IdlePosition = here;
 
+            foreach (var unit in safe)
+                npc.ClearAggroOfUnit(unit);
+
             // Ghost ships and every second bandit go for the vehicle, the others for the people
             var targets = people.Cast<Unit>().Concat(vehicles)
-                .Where(unit => Vector3.Distance(unit.Transform.World.Position, here) <= HuntRange)
+                .Where(unit => !safe.Contains(unit) && Vector3.Distance(unit.Transform.World.Position, here) <= HuntRange)
                 .OrderBy(unit => unit is Slave == (raid.AtSea || i % 2 == 1) ? 0 : 1)
                 .ThenBy(unit => Vector3.DistanceSquared(unit.Transform.World.Position, here))
                 .ToList();
@@ -591,6 +616,30 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         return contact;
     }
 
+    /// <summary>Everybody of an ambush who can still be attacked</summary>
+    private static List<Character> PeopleLeft(WorldInstance world, Raid raid)
+    {
+        return raid.People.Select(id => WorldManager.Instance.GetCharacterById(id))
+            .Where(character => character is { IsOnline: true, IsDead: false } && character.ParentWorld == world).ToList();
+    }
+
+    /// <summary>
+    /// Sends raiders away who stand in a zone at peace, and all of them once everybody they are after is in one
+    /// </summary>
+    /// <returns>True when that ended the ambush</returns>
+    private static bool EndsInPeace(WorldInstance world, Raid raid)
+    {
+        var people = PeopleLeft(world, raid);
+        var allSafe = people.Count > 0 && people.TrueForAll(character => IsAtPeace(world, character));
+        foreach (var npc in raid.Raiders.Where(IsAlive).Where(npc => allSafe || IsAtPeace(world, npc)).ToList())
+        {
+            SendAway(npc);
+            raid.Raiders.Remove(npc);
+        }
+
+        return !raid.Raiders.Exists(IsAlive);
+    }
+
     /// <returns>False once the ambush is over</returns>
     private bool Continue(WorldInstance world, Raid raid, DateTime now)
     {
@@ -601,9 +650,16 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
             return false;
         }
 
+        if (EndsInPeace(world, raid))
+        {
+            _escaped++;
+            End(raid, "came to a zone at peace", "The raiders do not enter a zone at peace.", Config.NextAfterEscape, Config.NextAfterEscape * 2);
+            return false;
+        }
+
         if (Hunt(world, raid))
             raid.LastContactAt = now;
-        var lying = Steal(raid, now);
+        var lying = Steal(world, raid, now);
         if (lying > 0)
             raid.LastContactAt = now;
 
@@ -627,7 +683,7 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     /// Raiders carry off packs that lie next to them for a while
     /// </summary>
     /// <returns>How many packs still lie there</returns>
-    private int Steal(Raid raid, DateTime now)
+    private int Steal(WorldInstance world, Raid raid, DateTime now)
     {
         if (Config.StealSeconds <= 0)
             return 0;
@@ -637,7 +693,7 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         {
             foreach (var doodad in WorldManager.GetAround<Doodad>(npc, raid.AtSea ? SeaStealRange : StealRange))
             {
-                if (doodad.ItemId > 0 && doodad.ParentObjId == 0 && (raid.PackIds.Contains(doodad.ItemId) || raid.People.Contains(OwnerOf(doodad))) && IsPack(ItemManager.Instance.GetItemByItemId(doodad.ItemId)))
+                if (doodad.ItemId > 0 && doodad.ParentObjId == 0 && !IsAtPeace(world, doodad.Transform.World.Position) && (raid.PackIds.Contains(doodad.ItemId) || raid.People.Contains(OwnerOf(doodad))) && IsPack(ItemManager.Instance.GetItemByItemId(doodad.ItemId)))
                     packs[doodad.ObjId] = doodad;
             }
         }
@@ -689,10 +745,13 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     private static void SendAway(Raid raid)
     {
         foreach (var npc in raid.Raiders.Where(IsAlive))
-        {
-            npc.Despawn = DateTime.UtcNow;
-            npc.ParentWorld?.SpawnManager?.AddDespawn(npc);
-        }
+            SendAway(npc);
+    }
+
+    private static void SendAway(Npc npc)
+    {
+        npc.Despawn = DateTime.UtcNow;
+        npc.ParentWorld?.SpawnManager?.AddDespawn(npc);
     }
 
     #endregion

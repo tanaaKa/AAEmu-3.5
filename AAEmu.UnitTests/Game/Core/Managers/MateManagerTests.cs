@@ -12,6 +12,7 @@ using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.Items;
+using AAEmu.Game.Models.Game.Models;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.Units.Static;
@@ -29,6 +30,9 @@ public class MateManagerTests
         .GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly FieldInfo s_taskManagerInstance = typeof(Singleton<TaskManager>)
         .GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
+    private static readonly FieldInfo s_modelManagerInstance = typeof(Singleton<ModelManager>)
+        .GetField("s_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
+    private object _previousModelManager;
     private object _previousWorldManager;
     private object _previousTaskManager;
     private bool _previousDebugInfo;
@@ -38,6 +42,12 @@ public class MateManagerTests
     {
         _previousWorldManager = s_worldManagerInstance.GetValue(null);
         s_worldManagerInstance.SetValue(null, new WorldManager(null, null, null, null, null));
+        // A manager without loaded data knows no model
+        _previousModelManager = s_modelManagerInstance.GetValue(null);
+        var models = new ModelManager();
+        typeof(ModelManager).GetField("_modelTypes", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(models, new Dictionary<uint, ModelType>());
+        s_modelManagerInstance.SetValue(null, models);
         _previousTaskManager = s_taskManagerInstance.GetValue(null);
         s_taskManagerInstance.SetValue(null, new TaskManager(Mock.Of<ITickManager>().Object));
         _previousDebugInfo = AppConfiguration.Instance.DebugInfo;
@@ -50,6 +60,7 @@ public class MateManagerTests
         AppConfiguration.Instance.DebugInfo = _previousDebugInfo;
         s_worldManagerInstance.SetValue(null, _previousWorldManager);
         s_taskManagerInstance.SetValue(null, _previousTaskManager);
+        s_modelManagerInstance.SetValue(null, _previousModelManager);
     }
 
     [Test]
@@ -61,6 +72,99 @@ public class MateManagerTests
         manager.SpawnCalledMate(mate);
 
         await Assert.That(mate.IsVisible).IsFalse();
+    }
+
+    [Test]
+    public async Task ChangeTargetMate_OrderOfTheOwner_StartsTheFight()
+    {
+        var (manager, connection, mate, enemy) = CreatePetFight();
+
+        manager.ChangeTargetMate(connection, mate.TlId, enemy.ObjId);
+
+        await Assert.That(mate.IsFighting).IsTrue();
+        await Assert.That(mate.CurrentTarget).IsEqualTo(enemy);
+    }
+
+    [Test]
+    public async Task ChangeTargetMate_OrderOfAStranger_IsRefused()
+    {
+        var (manager, _, mate, enemy) = CreatePetFight();
+        var stranger = new Character(new UnitCustomModelParams()) { Id = 2, ObjId = 12 };
+
+        manager.ChangeTargetMate(new GameConnection(null) { ActiveChar = stranger }, mate.TlId, enemy.ObjId);
+
+        await Assert.That(mate.IsFighting).IsFalse();
+        await Assert.That(mate.CurrentTarget).IsNull();
+    }
+
+    [Test]
+    public async Task ChangeTargetMate_DeadOrOwnTarget_DoesNotStartAFight()
+    {
+        var (manager, connection, mate, enemy) = CreatePetFight();
+        enemy.Hp = 0;
+
+        manager.ChangeTargetMate(connection, mate.TlId, enemy.ObjId);
+        await Assert.That(mate.IsFighting).IsFalse();
+
+        manager.ChangeTargetMate(connection, mate.TlId, mate.ObjId);
+        await Assert.That(mate.IsFighting).IsFalse();
+    }
+
+    [Test]
+    [Arguments((byte)1, false)]
+    [Arguments((byte)2, true)]
+    [Arguments((byte)3, true)]
+    [Arguments((byte)4, false)]
+    public async Task ChangeStateMate_DuringAFight_StopsItOnlyForFollowAndStandby(byte state, bool goesOn)
+    {
+        var (manager, connection, mate, enemy) = CreatePetFight();
+        manager.ChangeTargetMate(connection, mate.TlId, enemy.ObjId);
+
+        manager.ChangeStateMate(connection, mate.TlId, state);
+
+        await Assert.That(mate.UserState).IsEqualTo(state);
+        await Assert.That(mate.IsFighting).IsEqualTo(goesOn);
+    }
+
+    [Test]
+    public async Task MountMate_DuringAFight_StopsIt()
+    {
+        var (manager, connection, mate, enemy) = CreatePetFight();
+        manager.ChangeTargetMate(connection, mate.TlId, enemy.ObjId);
+
+        manager.MountMate(connection, mate.TlId, AttachPointKind.Driver, AttachUnitReason.MountMateLeft);
+        await Assert.That(mate.IsFighting).IsFalse();
+
+        manager.ChangeTargetMate(connection, mate.TlId, enemy.ObjId);
+        await Assert.That(mate.IsFighting).IsFalse();
+    }
+
+    private static (MateManager Manager, GameConnection Connection, Mate Mate, Npc Enemy) CreatePetFight()
+    {
+        var owner = new Character(new UnitCustomModelParams()) { Id = 1, ObjId = 11, Hp = 100 };
+        var world = new WorldInstance(new WorldTemplate(), 0, true, owner.Transform.InstanceId);
+        var manager = world.MateManager = new MateManager(world);
+        owner.ParentWorld = world;
+        owner.Mates = new CharacterMates(owner);
+        var mate = new Mate
+        {
+            ObjId = 21,
+            TlId = 31,
+            OwnerId = owner.Id,
+            OwnerObjId = owner.ObjId,
+            MateType = MateType.Battle,
+            UserState = 1,
+            Template = new NpcTemplate { Scale = 1f },
+            ParentWorld = world,
+            Hp = 100
+        };
+        var enemy = new Npc { ObjId = 41, Template = new NpcTemplate { Scale = 1f }, ParentWorld = world, Hp = 100, IsVisible = true, Buffs = Mock.Of<IBuffs>().Object };
+        enemy.Transform.Local.SetPosition(10f, 0f, 0f);
+        world.AddObject(owner);
+        world.AddObject(mate);
+        world.AddObject(enemy);
+        manager.AddActiveMateAndSpawn(owner, mate, new SummonMate());
+        return (manager, new GameConnection(null) { ActiveChar = owner }, mate, enemy);
     }
 
     [Test]

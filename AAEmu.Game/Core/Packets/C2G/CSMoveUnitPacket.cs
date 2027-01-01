@@ -130,6 +130,10 @@ public class CSMoveUnitPacket() : GamePacket(CSOffsets.CSMoveUnitPacket, 5)
                     // Its moving Pets, handle Pet XP for moving
                     if (targetUnit is Mate mate)
                     {
+                        // The client still lets the pet follow its owner while the server leads it into a fight
+                        if (mate.IsFighting)
+                            return;
+
                         // Pet moved
                         RemoveEffects(targetUnit, _moveType, canRaiseBuffEvents);
 

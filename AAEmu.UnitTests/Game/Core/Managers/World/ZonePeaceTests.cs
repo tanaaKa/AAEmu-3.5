@@ -1,5 +1,6 @@
 ﻿using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.World.Zones;
+using AAEmu.Game.Models.StaticValues;
 
 namespace AAEmu.UnitTests.Game.Core.Managers.World;
 
@@ -20,6 +21,16 @@ public class ZonePeaceTests
     public async Task IsAtPeace_ZoneWithoutConflict_IsFalse()
     {
         await Assert.That(ZoneManager.IsAtPeace((ZoneConflict)null)).IsFalse();
+    }
+
+    [Test]
+    [Arguments(FactionsEnum.PeaceZone, ZoneConflictType.War, true)]
+    [Arguments(FactionsEnum.NuiaAlliance, ZoneConflictType.War, false)]
+    [Arguments(FactionsEnum.Invalid, ZoneConflictType.Peace, true)]
+    [Arguments(FactionsEnum.Invalid, ZoneConflictType.Conflict, false)]
+    public async Task IsAtPeace_FactionOfTheZone_PeaceZonesAlwaysCount(FactionsEnum faction, ZoneConflictType state, bool expected)
+    {
+        await Assert.That(ZoneManager.IsAtPeace(new Zone { FactionId = faction }, new ConflictInState(state))).IsEqualTo(expected);
     }
 
     private sealed class ConflictInState : ZoneConflict

@@ -60,10 +60,15 @@ public class ZoneManager(IWorldManager worldManager) : Singleton<ZoneManager>, I
         return _groups.TryGetValue(zoneId, out var group) ? group : null;
     }
 
-    /// <summary>True while the conflict of the zone is in its time of peace</summary>
+    /// <summary>True while the conflict of the zone is in its time of peace, and always in a "Peace Zone"</summary>
     public bool IsAtPeace(uint zoneKey)
     {
-        return GetZoneByKey(zoneKey) is { } zone && IsAtPeace(GetZoneGroupById(zone.GroupId)?.Conflict);
+        return GetZoneByKey(zoneKey) is { } zone && IsAtPeace(zone, GetZoneGroupById(zone.GroupId)?.Conflict);
+    }
+
+    internal static bool IsAtPeace(Zone zone, ZoneConflict conflict)
+    {
+        return zone.FactionId == FactionsEnum.PeaceZone || IsAtPeace(conflict);
     }
 
     internal static bool IsAtPeace(ZoneConflict conflict)
