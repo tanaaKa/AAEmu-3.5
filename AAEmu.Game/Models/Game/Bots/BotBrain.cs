@@ -5,6 +5,7 @@ using AAEmu.Game.Core.Packets.C2G;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Faction;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Items.Templates;
 using AAEmu.Game.Models.Game.NPChar;
@@ -295,6 +296,9 @@ public class BotBrain(Bot bot)
 
             var template = _kit[index].Template;
             var aim = target is { IsDead: false } ? target : character;
+            // No skill goes to an enemy the bot may not fight, also none that only holds or curses it
+            if (character.GetRelationStateTo(aim) == RelationState.Hostile && !character.CanAttack(aim))
+                return BotSocial.Refusal(character, aim);
             var result = Cast(character, new SkillCasterUnit(character.ObjId), template,
                 _kit[index].Use == BotSkillUse.AttackGround ? PlaceOf(aim) : new SkillCastUnitTarget(aim.ObjId), SkillObject.GetByType(SkillObjectType.None), now);
             return result == SkillResult.Success

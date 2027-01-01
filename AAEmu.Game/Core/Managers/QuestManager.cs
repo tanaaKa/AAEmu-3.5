@@ -2,6 +2,7 @@
 
 using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.AI.Enums;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Quests;
@@ -349,6 +350,7 @@ public partial class QuestManager(ITaskManager taskManager, IZoneManager zoneMan
         var dailyCron = "0 0 0 */1 * *"; // Crontab
         // TODO: Make sure it obeys server time settings
         taskManager.CronSchedule(new QuestDailyResetTask(), dailyCron);
+        taskManager.CronSchedule(new AttendanceNewDayTask(), AttendanceRules.NewDayCron);
     }
 
     /// <summary>

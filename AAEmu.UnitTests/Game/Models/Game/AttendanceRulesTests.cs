@@ -1,7 +1,10 @@
+using AAEmu.Game.Core.Managers;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models.Game;
 
 using Microsoft.Data.Sqlite;
+
+using NCrontab;
 
 namespace AAEmu.UnitTests.Game.Models.Game;
 
@@ -25,6 +28,18 @@ public class AttendanceRulesTests
     public async Task CalendarDay_BeginsAtTheMidnightThatTheClientShows(string utcNow, string expected)
     {
         await Assert.That(AttendanceRules.CalendarDay(DateTime.Parse(utcNow))).IsEqualTo(DateTime.Parse(expected));
+    }
+
+    [Test]
+    public async Task NewDayCron_RunsRightAfterTheDayOfTheCalendarChanges()
+    {
+        var evening = new DateTime(2026, 12, 31, 20, 0, 0, DateTimeKind.Utc);
+
+        var next = CrontabSchedule.Parse(AttendanceRules.NewDayCron, TaskManager.s_crontabScheduleParseOptions).GetNextOccurrence(evening);
+
+        await Assert.That(next).IsEqualTo(new DateTime(2027, 1, 1, 5, 0, 5));
+        await Assert.That(AttendanceRules.CalendarDay(next)).IsEqualTo(new DateTime(2027, 1, 1));
+        await Assert.That(AttendanceRules.CalendarDay(next.AddSeconds(-10))).IsEqualTo(new DateTime(2026, 12, 31));
     }
 
     [Test]

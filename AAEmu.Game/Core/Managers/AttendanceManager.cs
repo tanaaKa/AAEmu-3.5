@@ -57,8 +57,25 @@ public class AttendanceManager : Singleton<AttendanceManager>
 
         // The calendar comes last because the client builds its window from it again
         character.SendPacket(new SCDbAttendanceTimePacket(isNew, attendedAt));
-        character.SendPacket(new SCAccountAttendancePacket(LoadMonth(character.AccountId, utcNow)));
+        SendCalendar(character, utcNow);
         PayRewards(character, utcNow);
+    }
+
+    public void OnEnterWorld(Character character, DateTime utcNow)
+    {
+        SendCalendar(character, utcNow);
+        PayRewards(character, utcNow);
+    }
+
+    /// <summary>
+    /// Sends the calendar. The client only looks for a new day when it gets one, so players who stay online need it after midnight.
+    /// </summary>
+    public void SendCalendar(Character character, DateTime utcNow)
+    {
+        if (character == null || BotManager.IsBot(character))
+            return;
+
+        character.SendPacket(new SCAccountAttendancePacket(LoadMonth(character.AccountId, utcNow)));
     }
 
     /// <summary>

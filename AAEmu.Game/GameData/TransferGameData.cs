@@ -235,32 +235,19 @@ public class TransferGameData : Singleton<TransferGameData>, IGameDataLoader
     /// <returns></returns>
     private void GetOwnerPaths(uint worldTemplateId = 0)
     {
-        foreach (var (id, transferTemplate) in _templates)
+        if (!_transferRoads.TryGetValue((byte)worldTemplateId, out var zones))
+            return;
+
+        var pieces = zones.Values.SelectMany(roads => roads).ToLookup(road => road.Name);
+        foreach (var transferTemplate in _templates.Values)
         {
             foreach (var transferPaths in transferTemplate.TransferAllPaths)
             {
-                foreach (var (wid, transfers) in _transferRoads)
-                {
-                    if (wid != worldTemplateId) { continue; }
-                    foreach (var (zid, transfer) in transfers)
-                    {
-                        foreach (var path in transfer.Where(path => path.Name == transferPaths.PathName))
-                        {
-                            if (transferTemplate.TransferRoads.Any(tr => tr.Name == transferPaths.PathName))
-                                continue;
+                if (transferTemplate.TransferRoads.Any(road => road.Name == transferPaths.PathName))
+                    continue;
 
-                            var tmp = new TransferRoads
-                            {
-                                Name = path.Name,
-                                Type = path.Type,
-                                CellX = path.CellX,
-                                CellY = path.CellY,
-                                Pos = path.Pos
-                            };
-                            transferTemplate.TransferRoads.Add(tmp);
-                        }
-                    }
-                }
+                if (TransferRoads.Join(pieces[transferPaths.PathName].ToList()) is { } road)
+                    transferTemplate.TransferRoads.Add(road);
             }
         }
     }

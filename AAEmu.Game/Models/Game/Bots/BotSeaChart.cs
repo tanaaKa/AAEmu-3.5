@@ -185,19 +185,19 @@ public static class BotSeaChart
         {
             var zoneKey = template.ZoneKeyByRegions[cellX * WorldManager.SECTORS_PER_CELL + WorldManager.SECTORS_PER_CELL / 2,
                 cellY * WorldManager.SECTORS_PER_CELL + WorldManager.SECTORS_PER_CELL / 2];
-            var nodes = zoneKey == 0 ? null : ReadNodes(template, cellX, cellY);
-            if (nodes == null)
+            var sectors = zoneKey == 0 ? null : ReadSectors(template, cellX, cellY);
+            if (sectors == null)
                 continue;
 
             for (var x = 0; x < SquaresPerCell; x++)
             for (var y = 0; y < SquaresPerCell; y++)
-                grid[cellX * SquaresPerCell + x, cellY * SquaresPerCell + y] = Depth(template, nodes, x, y);
+                grid[cellX * SquaresPerCell + x, cellY * SquaresPerCell + y] = Depth(template, sectors, x, y);
         }
 
         return grid;
     }
 
-    private static List<NodeCell> ReadNodes(WorldTemplate template, int cellX, int cellY)
+    private static IReadOnlyList<HeightmapSectors.Sector> ReadSectors(WorldTemplate template, int cellX, int cellY)
     {
         var file = Path.Combine("game", "worlds", template.Name, "cells", $"{cellX:000}_{cellY:000}", "client", "terrain", "heightmap.dat");
         if (!ClientFileManager.FileExists(file))
@@ -212,12 +212,12 @@ public static class BotSeaChart
         if (map.Read(reader, false) < 0)
             return null;
 
-        // The order WorldCell reads them in
-        var nodes = map.Nodes.OrderBy(node => node.BoxHeightmap.Min.X).ThenBy(node => node.BoxHeightmap.Min.Y).Where(node => node.pHMData.Length > 0).ToList();
-        return nodes.Count == WorldManager.SECTORS_PER_CELL * WorldManager.SECTORS_PER_CELL ? nodes : null;
+        // A smooth sea bed is stored with few samples, which NodeCell reads up to 6 m wrong
+        var sectors = HeightmapSectors.Read(map);
+        return sectors.Count == WorldManager.SECTORS_PER_CELL * WorldManager.SECTORS_PER_CELL ? sectors : null;
     }
 
-    private static byte Depth(WorldTemplate template, List<NodeCell> nodes, int squareX, int squareY)
+    private static byte Depth(WorldTemplate template, IReadOnlyList<HeightmapSectors.Sector> sectors, int squareX, int squareY)
     {
         const int UnitsPerSquare = (int)BotSeaGrid.SquareSize / 2;
         const int Step = UnitsPerSquare / SamplesPerSquare;
@@ -226,8 +226,8 @@ public static class BotSeaChart
         for (var j = 0; j < UnitsPerSquare; j += Step)
         {
             var (x, y) = (squareX * UnitsPerSquare + i, squareY * UnitsPerSquare + j);
-            var node = nodes[x / WorldManager.SECTOR_HMAP_RESOLUTION * WorldManager.SECTORS_PER_CELL + y / WorldManager.SECTOR_HMAP_RESOLUTION];
-            highest = MathF.Max(highest, node.GetHeight((ushort)(x % WorldManager.SECTOR_HMAP_RESOLUTION), (ushort)(y % WorldManager.SECTOR_HMAP_RESOLUTION)));
+            var sector = sectors[x / WorldManager.SECTOR_HMAP_RESOLUTION * WorldManager.SECTORS_PER_CELL + y / WorldManager.SECTOR_HMAP_RESOLUTION];
+            highest = MathF.Max(highest, sector.At(x % WorldManager.SECTOR_HMAP_RESOLUTION, y % WorldManager.SECTOR_HMAP_RESOLUTION));
         }
 
         return (byte)Math.Clamp(template.OceanLevel - highest, 0f, 255f);

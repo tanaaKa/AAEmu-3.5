@@ -19,6 +19,11 @@ public static class AttendanceRules
     /// <summary>Sender of the reward letter. The client has the texts of this letter itself.</summary>
     public const string RewardMailSender = ".accountAttendance";
 
+    /// <summary>
+    /// A few seconds after the midnight that the client shows, so its clock has passed it too
+    /// </summary>
+    public static string NewDayCron => $"5 {ClientClock.MinutesBehindUtc % 60} {ClientClock.MinutesBehindUtc / 60} */1 * *";
+
     public static long[] EmptyMonth() => new long[DaysInMonth];
 
     /// <summary>The day that a login counts for. It begins at the midnight that the client shows.</summary>

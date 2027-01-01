@@ -60,6 +60,17 @@ public class ZoneManager(IWorldManager worldManager) : Singleton<ZoneManager>, I
         return _groups.TryGetValue(zoneId, out var group) ? group : null;
     }
 
+    /// <summary>True while the conflict of the zone is in its time of peace</summary>
+    public bool IsAtPeace(uint zoneKey)
+    {
+        return GetZoneByKey(zoneKey) is { } zone && IsAtPeace(GetZoneGroupById(zone.GroupId)?.Conflict);
+    }
+
+    internal static bool IsAtPeace(ZoneConflict conflict)
+    {
+        return conflict is { Closed: false, CurrentZoneState: ZoneConflictType.Peace };
+    }
+
     /// <summary>All groups of zones, for looking one up by its name</summary>
     public IReadOnlyCollection<ZoneGroup> GetZoneGroups() => _groups.Values;
 

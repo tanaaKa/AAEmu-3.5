@@ -86,6 +86,12 @@ public class BotSocial(Bot bot)
     /// </summary>
     public Character FollowedLeader => _isFollowing ? Leader : null;
 
+    /// <summary>What a bot says when it was told to attack somebody it may not fight</summary>
+    public static string Refusal(Character character, BaseUnit target)
+    {
+        return target != null && character.IsKeptByPeace(target) ? "This zone is at peace, I cannot attack them here" : "I cannot attack that";
+    }
+
     /// <summary>
     /// Called by the connection for every packet the server sends to this bot, on whatever thread sends it.
     /// Only the few kinds the bot reacts to are kept, and they are handled later on the bot's own tick.
@@ -812,7 +818,7 @@ public class BotSocial(Bot bot)
                 if (speaker.CurrentTarget is Unit target && bot.Brain.Attack(target))
                     Answer("Attacking your target");
                 else
-                    Answer("I cannot attack that");
+                    Answer(Refusal(character, speaker.CurrentTarget));
                 break;
             case BotChatCommand.Grind:
                 _assist = false;

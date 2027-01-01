@@ -2,6 +2,7 @@
 using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj.Templates;
+using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
@@ -31,6 +32,12 @@ public class DoodadFuncClout : DoodadPhaseFuncTemplate
     public uint FxGroupId { get; set; }
     public List<uint> Effects { get; set; }
 
+    /// <summary>
+    /// The NPC whose friends this area looks after, such as the son of Prince Hieronimus under his ward
+    /// </summary>
+    internal Npc GetSheltering(BaseUnit caster) =>
+        UseOriginSource && TargetRelation == SkillTargetRelation.Friendly ? caster as Npc : null;
+
     public override bool Use(BaseUnit caster, Doodad owner)
     {
         if (caster is Character)
@@ -40,7 +47,9 @@ public class DoodadFuncClout : DoodadPhaseFuncTemplate
 
         var areaTrigger = new AreaTrigger { Shape = WorldManager.Instance.GetAreaShapeById(AoeShapeId) };
 
-        if (UseOriginSource)
+        // An object has no side of its own and would find no friends. The NPC that raised it decides who they are
+        var shelter = GetSheltering(caster);
+        if (UseOriginSource && shelter == null)
         {
             // будем проверять на дистанции 4 м от персонажа
             var doodads = WorldManager.GetAround<Doodad>(caster, 4f);
@@ -56,7 +65,7 @@ public class DoodadFuncClout : DoodadPhaseFuncTemplate
             areaTrigger.Owner = owner;
         }
 
-        areaTrigger.Caster = caster is Character ? caster : owner;
+        areaTrigger.Caster = caster is Character ? caster : (BaseUnit)shelter ?? owner;
 
         areaTrigger.InsideBuffTemplate = SkillManager.Instance.GetBuffTemplate(BuffId);
         areaTrigger.TargetRelation = TargetRelation;

@@ -59,6 +59,8 @@ public class BaseUnit : GameObject, IBaseUnit
         // A guild war counts everywhere, even where a zone protects its own side
         if (ExpeditionWars.AreEnemies(this, target))
             return true;
+        if (IsKeptByPeace(target))
+            return false;
         var relation = GetRelationStateTo(target);
         var me = this as Character;
         var targetOtherOwner = target.GetOwnerCharacter();
@@ -130,6 +132,20 @@ public class BaseUnit : GameObject, IBaseUnit
         */
 
         return relation == RelationState.Hostile;
+    }
+
+    /// <summary>
+    /// True when players of hostile sides may not fight because one of them is in a zone at peace.
+    /// Their pets and vehicles may not either. Duels and fights with monsters go on.
+    /// </summary>
+    public bool IsKeptByPeace(BaseUnit target)
+    {
+        if (GetOwnerCharacter() is not { } attacker || target?.GetOwnerCharacter() is not { } victim || attacker.ObjId == victim.ObjId)
+            return false;
+        if (attacker.IsInDuel && victim.IsInDuel)
+            return false;
+        return GetRelationStateTo(target) == RelationState.Hostile
+               && (ZoneManager.Instance.IsAtPeace(Transform.ZoneId) || ZoneManager.Instance.IsAtPeace(target.Transform.ZoneId));
     }
 
     /// <summary>

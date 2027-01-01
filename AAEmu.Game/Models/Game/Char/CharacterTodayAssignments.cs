@@ -162,7 +162,12 @@ public class CharacterTodayAssignments(Character owner)
         // The entry stays locked until the item is paid, so a second click finds it and pays nothing
         if (!TryAddEntry(step, TodayAssignmentState.Locked, out var entry))
         {
-            if (entry == null)
+            if (entry is { State: not TodayAssignmentState.Locked })
+            {
+                // The window of the client is out of date
+                SendState(entry, false);
+            }
+            else if (entry == null)
             {
                 Logger.Warn($"No merit quest of step {step.Id} fits {Owner.Name} ({Owner.Id}), level {Owner.Level}");
                 Owner.SendMessage(step.Kind == TodayQuestKind.Merit ? "There is no Merit Quest of this kind for you today." : "There is no mission of this kind for you today.");
@@ -234,12 +239,21 @@ public class CharacterTodayAssignments(Character owner)
     private void Accept(TodayQuestStep step)
     {
         Entry entry;
+        bool isReady;
         lock (_lock)
         {
-            if (!_entries.TryGetValue(step.Id, out entry) || entry.State != TodayAssignmentState.Ready)
+            if (!_entries.TryGetValue(step.Id, out entry))
                 return;
+            isReady = entry.State == TodayAssignmentState.Ready;
             // A quest can be finished at the moment it starts
-            entry.State = TodayAssignmentState.Progress;
+            if (isReady)
+                entry.State = TodayAssignmentState.Progress;
+        }
+
+        if (!isReady)
+        {
+            SendState(entry, false);
+            return;
         }
 
         if (!Owner.Quests.AddQuest(entry.QuestId))
@@ -374,13 +388,24 @@ public class CharacterTodayAssignments(Character owner)
         RefreshGroupMissions(sendPackets: false);
     }
 
+    /// <summary>
+    /// Sends the state of every merit quest. The client drops them without a word as long as it has no unit for the player,
+    /// so this has to come after the unit. Locked ones are sent too, because the client keeps the states of the last character.
+    /// </summary>
     public void SendOnLogin()
     {
-        List<Entry> entries;
-        lock (_lock)
-            entries = [.. _entries.Values.Where(entry => entry.State != TodayAssignmentState.Locked)];
-        foreach (var entry in entries)
+        foreach (var entry in GetLoginStates())
             SendState(entry, true);
+    }
+
+    private List<Entry> GetLoginStates()
+    {
+        lock (_lock)
+        {
+            return TodayQuestGameData.Instance.Steps
+                .Select(step => _entries.GetValueOrDefault(step.Id) ?? (CanUnlock(step) ? new Entry { StepId = step.Id } : null))
+                .Where(entry => entry != null).ToList();
+        }
     }
 
     private Entry Find(uint questId, TodayAssignmentState state)

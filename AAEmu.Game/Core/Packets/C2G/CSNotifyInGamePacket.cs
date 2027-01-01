@@ -45,7 +45,8 @@ public class CSNotifyInGamePacket() : GamePacket(CSOffsets.CSNotifyInGamePacket,
         // own, re-evaluate everything, then send the list the client opens its window from.
         AchievementManager.Instance.OnEnterWorld(Connection.ActiveChar);
         ScheduleItemManager.Instance.OnEnterWorld(Connection.ActiveChar);
-        AttendanceManager.Instance.PayRewards(Connection.ActiveChar, DateTime.UtcNow);
+        AttendanceManager.Instance.OnEnterWorld(Connection.ActiveChar, DateTime.UtcNow);
+        Connection.ActiveChar.TodayAssignments.SendOnLogin();
         DominionManager.Instance.SendTo(Connection.ActiveChar);
         ResidentManager.Instance.OnEnterWorld(Connection.ActiveChar);
         GameScheduleManager.Instance.SendScheduledEvents(Connection.ActiveChar);
