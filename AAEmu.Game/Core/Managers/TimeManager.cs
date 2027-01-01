@@ -5,10 +5,14 @@ using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 
+using NLog;
+
 namespace AAEmu.Game.Core.Managers;
 
 public class TimeManager : Singleton<TimeManager>, IObservable<float>, ITimeManager
 {
+    private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
+
     private readonly List<IObserver<float>> _observers = [];
     private bool _work;
 
@@ -134,11 +138,19 @@ public class TimeManager : Singleton<TimeManager>, IObservable<float>, ITimeMana
 
     private void Push()
     {
-        var time = GetTime;
-        foreach (var observer in _observers.ToList())
-            observer.OnNext(time);
-        OnTimeOfDayChange(time, _lastTime);
-        _lastTime = time;
+        // An error on a thread of its own would end the whole server
+        try
+        {
+            var time = GetTime;
+            foreach (var observer in _observers.ToList())
+                observer?.OnNext(time);
+            OnTimeOfDayChange(time, _lastTime);
+            _lastTime = time;
+        }
+        catch (Exception e)
+        {
+            Logger.Error(e, "The time of day could not be passed on");
+        }
     }
 
     /// <summary>

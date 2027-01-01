@@ -364,6 +364,9 @@ public partial class Doodad : BaseUnit
 
     private volatile bool _deleted;
 
+    /// <summary>True once the object was taken out of the world for good</summary>
+    internal bool IsDeleted => _deleted;
+
     /// <summary>
     /// Seat data for this Doodad
     /// </summary>
@@ -779,6 +782,9 @@ public partial class Doodad : BaseUnit
             Logger.Trace($"DoPhaseFuncs: TemplateId {TemplateId}, ObjId {ObjId}, nextPhase {nextPhase}");
         }
 
+        // The areas of the phase before end with it
+        AreaTriggerManager.Instance.RemoveAreaTriggersOf(this);
+
         var phaseFuncs = DoodadManager.Instance.GetPhaseFunc(FuncGroupId);
         if (phaseFuncs.Count == 0)
         {
@@ -1112,13 +1118,7 @@ public partial class Doodad : BaseUnit
         }
 
         base.Delete();
-        var triggersToRemove = new List<AreaTrigger>(AttachAreaTriggers);
-        foreach (var areaTrigger in triggersToRemove)
-        {
-            AreaTriggerManager.Instance.RemoveAreaTrigger(areaTrigger);
-        }
-
-        AttachAreaTriggers.Clear();
+        AreaTriggerManager.Instance.RemoveAreaTriggersOf(this);
 
         // Delete associated item if expired
         if (ItemId > 0)

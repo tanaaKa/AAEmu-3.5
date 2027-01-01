@@ -169,12 +169,12 @@ public class PlotTargetInfo
         if (args.HitOnce)
             filteredUnits = filteredUnits.Where(unit => unit.ObjId != PreviousTarget.ObjId);
 
-        var index = Random.Shared.Next(0, filteredUnits.Count());
-
-        if (!filteredUnits.Any())
+        // Units die and leave meanwhile, so the choice is made from one fixed list
+        var choices = filteredUnits.ToList();
+        if (choices.Count == 0)
             return null;
 
-        var randomUnit = filteredUnits.ElementAt(index);
+        var randomUnit = choices[Random.Shared.Next(choices.Count)];
 
         EffectedTargets.Add(randomUnit);
         if (state.HitObjects.TryGetValue(plotEvent.Id, out var o))

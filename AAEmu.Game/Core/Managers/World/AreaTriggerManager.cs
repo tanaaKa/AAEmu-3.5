@@ -1,4 +1,5 @@
 ﻿using AAEmu.Commons.Utils;
+using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.World;
 using NLog;
 
@@ -8,12 +9,16 @@ public class AreaTriggerManager : Singleton<AreaTriggerManager>, IAreaTriggerMan
 {
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
 
-    private readonly List<AreaTrigger> _areaTriggers = [];
+    private static readonly TimeSpan s_countInterval = TimeSpan.FromMinutes(30);
+
+    private readonly HashSet<AreaTrigger> _areaTriggers = [];
     private List<AreaTrigger> _addQueue = [];
     private List<AreaTrigger> _removeQueue = [];
 
     private readonly object _addLock = new();
     private readonly object _remLock = new();
+    private readonly object _attachLock = new();
+    private DateTime _nextCountAt = DateTime.UtcNow + s_countInterval;
 
     public void Initialize()
     {
@@ -22,7 +27,13 @@ public class AreaTriggerManager : Singleton<AreaTriggerManager>, IAreaTriggerMan
 
     public void AddAreaTrigger(AreaTrigger trigger)
     {
-        trigger.Owner?.AttachAreaTriggers.Add(trigger);
+        // Several threads give areas to the same object, an unguarded list ends up with empty places
+        if ((trigger.Source ?? trigger.Owner) is { } source)
+        {
+            lock (_attachLock)
+                source.AttachAreaTriggers.Add(trigger);
+        }
+
         lock (_addLock)
         {
             _addQueue.Add(trigger);
@@ -31,11 +42,38 @@ public class AreaTriggerManager : Singleton<AreaTriggerManager>, IAreaTriggerMan
 
     public void RemoveAreaTrigger(AreaTrigger trigger)
     {
-        trigger.OnDelete();
+        if (trigger == null || !trigger.TryClose())
+            return;
+
+        if ((trigger.Source ?? trigger.Owner) is { } source)
+        {
+            lock (_attachLock)
+                source.AttachAreaTriggers.Remove(trigger);
+        }
+
         lock (_remLock)
         {
             _removeQueue.Add(trigger);
         }
+
+        trigger.OnDelete();
+    }
+
+    /// <summary>
+    /// Ends all areas an object has made, for when it leaves the phase they belong to or is deleted
+    /// </summary>
+    public void RemoveAreaTriggersOf(Doodad source)
+    {
+        List<AreaTrigger> triggers;
+        lock (_attachLock)
+        {
+            if (source.AttachAreaTriggers.Count == 0)
+                return;
+            triggers = [.. source.AttachAreaTriggers];
+        }
+
+        foreach (var trigger in triggers)
+            RemoveAreaTrigger(trigger);
     }
 
     public void Tick(TimeSpan delta)
@@ -44,8 +82,8 @@ public class AreaTriggerManager : Singleton<AreaTriggerManager>, IAreaTriggerMan
         {
             lock (_addLock)
             {
-                if (_addQueue?.Count > 0)
-                    _areaTriggers.AddRange(_addQueue);
+                if (_addQueue.Count > 0)
+                    _areaTriggers.UnionWith(_addQueue);
                 _addQueue = [];
             }
 
@@ -54,24 +92,32 @@ public class AreaTriggerManager : Singleton<AreaTriggerManager>, IAreaTriggerMan
                 // One that fails must not keep the others from running
                 try
                 {
-                    // if (trigger.Owner.Position)
-                    if (trigger?.Owner?.Region?.HasPlayerActivity() ?? false)
-                        trigger?.Tick(delta);
+                    // The object that made the area can go without anybody near to see it
+                    if (trigger.IsAbandoned)
+                        RemoveAreaTrigger(trigger);
+                    else if (trigger.Owner?.Region?.HasPlayerActivity() ?? false)
+                        trigger.Tick(delta);
                 }
                 catch (Exception e)
                 {
-                    Logger.Error(e, $"Error in area trigger of doodad {trigger?.Owner?.TemplateId}, skill {trigger?.SkillId}");
+                    Logger.Error(e, $"Error in area trigger of doodad {trigger.Owner?.TemplateId}, skill {trigger.SkillId}");
                 }
             }
 
+            // Taken out of the queue first, so that nobody who deletes an object waits for the rest of this
+            List<AreaTrigger> removed;
             lock (_remLock)
             {
-                foreach (var triggerToRemove in _removeQueue)
-                {
-                    _areaTriggers.Remove(triggerToRemove);
-                }
-
+                removed = _removeQueue;
                 _removeQueue = [];
+            }
+
+            _areaTriggers.ExceptWith(removed);
+
+            if (DateTime.UtcNow >= _nextCountAt)
+            {
+                _nextCountAt = DateTime.UtcNow + s_countInterval;
+                Logger.Info($"{_areaTriggers.Count} area triggers are in use");
             }
         }
         catch (Exception e)

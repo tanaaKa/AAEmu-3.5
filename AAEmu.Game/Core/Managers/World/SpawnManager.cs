@@ -1288,6 +1288,9 @@ public class SpawnManager(WorldInstance parentWorld)
         return res;
     }
 
+    /// <summary>An object that could not be handled is tried again after this time</summary>
+    private static readonly TimeSpan s_retryAfterError = TimeSpan.FromSeconds(30);
+
     /// <summary>
     /// Handles timed re-spawning and de-spawning tick
     /// </summary>
@@ -1295,10 +1298,28 @@ public class SpawnManager(WorldInstance parentWorld)
     {
         while (_work)
         {
-            var respawns = GetRespawnsReady();
-            if (respawns.Count > 0)
+            // An error that leaves this thread would end the whole server
+            try
             {
-                foreach (var obj in respawns)
+                CheckRespawnsOnce();
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, $"Respawn check failed in world {World}");
+            }
+
+            Thread.Sleep(1000);
+        }
+    }
+
+    private void CheckRespawnsOnce()
+    {
+        var respawns = GetRespawnsReady();
+        if (respawns.Count > 0)
+        {
+            foreach (var obj in respawns)
+            {
+                try
                 {
                     if (obj.Respawn >= DateTime.UtcNow)
                         continue;
@@ -1332,12 +1353,21 @@ public class SpawnManager(WorldInstance parentWorld)
                         gimmick.Spawner.Respawn(gimmick);
                     RemoveRespawn(obj);
                 }
+                catch (Exception e)
+                {
+                    // One object that fails must not keep the others waiting
+                    obj.Respawn = DateTime.UtcNow + s_retryAfterError;
+                    Logger.Error(e, $"Respawn failed for {obj.DebugName()}");
+                }
             }
+        }
 
-            var deSpawns = GetDespawnsReady();
-            if (deSpawns.Count > 0)
+        var deSpawns = GetDespawnsReady();
+        if (deSpawns.Count > 0)
+        {
+            foreach (var obj in deSpawns)
             {
-                foreach (var obj in deSpawns)
+                try
                 {
                     if (obj.Despawn >= DateTime.UtcNow)
                         continue;
@@ -1371,19 +1401,29 @@ public class SpawnManager(WorldInstance parentWorld)
                     obj.ReleaseObjId();
                     RemoveDespawn(obj);
                 }
+                catch (Exception e)
+                {
+                    obj.Despawn = DateTime.UtcNow + s_retryAfterError;
+                    Logger.Error(e, $"Despawn failed for {obj.DebugName()}");
+                }
             }
+        }
 
-            // Check if any Npcs with loot need to be made public
-            var makePublic = World.GetNpcsToMakePublicLooting();
-            if (makePublic.Count > 0)
+        // Check if any Npcs with loot need to be made public
+        var makePublic = World.GetNpcsToMakePublicLooting();
+        if (makePublic.Count > 0)
+        {
+            foreach (var npc in makePublic)
             {
-                foreach (var npc in makePublic)
+                try
                 {
                     npc.LootingContainer.MakeLootPublic();
                 }
+                catch (Exception e)
+                {
+                    Logger.Error(e, $"Loot of {npc.DebugName()} could not be made public");
+                }
             }
-
-            Thread.Sleep(1000);
         }
     }
     

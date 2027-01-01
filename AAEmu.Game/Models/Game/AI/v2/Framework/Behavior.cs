@@ -102,6 +102,9 @@ public abstract class Behavior
             return SkillResult.TooFarRange;
         }
         var skillTemplate = SkillManager.Instance.GetSkillTemplate(pickedSkillId);
+        // The target can be gone by now
+        if (skillTemplate == null || target == null)
+            return res;
         var skill = new Skill(skillTemplate);
 
         SetWeaponRange(skill, target); // set the maximum distance for the skill attack

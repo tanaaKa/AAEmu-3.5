@@ -15,6 +15,12 @@ public class AreaTrigger
     private static Logger Logger { get; } = LogManager.GetCurrentClassLogger();
     public AreaShape Shape { get; set; }
     public Doodad Owner { get; set; }
+
+    /// <summary>
+    /// The object whose phase made this area and with which it ends. The owner can be another object that only marks the place.
+    /// </summary>
+    public Doodad Source { get; set; }
+
     public BaseUnit Caster { get; set; }
 
     /// <summary>
@@ -29,6 +35,14 @@ public class AreaTrigger
     public List<EffectTemplate> PeriodicEffects { get; } = [];
     public int TickRate { get; set; }
     private DateTime _lastTick = DateTime.MinValue;
+    private int _isClosed;
+
+    /// <summary>True once the object that made the area or the one that marks its place was deleted</summary>
+    internal bool IsAbandoned => Owner is { IsDeleted: true } || Source is { IsDeleted: true };
+
+    /// <summary>Ends the area</summary>
+    /// <returns>False when it was ended before</returns>
+    internal bool TryClose() => Interlocked.Exchange(ref _isClosed, 1) == 0;
 
     private void UpdateUnits()
     {
@@ -138,6 +152,9 @@ public class AreaTrigger
     // Called every 50ms
     public void Tick(TimeSpan delta)
     {
+        if (Volatile.Read(ref _isClosed) != 0)
+            return;
+
         UpdateUnits();
         if (TickRate > 0)
         {
