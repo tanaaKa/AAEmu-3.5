@@ -1,5 +1,6 @@
 ﻿using AAEmu.Commons.Network;
 using AAEmu.Game.Core.Managers;
+using AAEmu.Game.Core.Managers.World;
 using AAEmu.Game.Core.Network.Game;
 using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Chat;
@@ -47,6 +48,8 @@ public class CSNotifyInGamePacket() : GamePacket(CSOffsets.CSNotifyInGamePacket,
         ScheduleItemManager.Instance.OnEnterWorld(Connection.ActiveChar);
         AttendanceManager.Instance.OnEnterWorld(Connection.ActiveChar, DateTime.UtcNow);
         Connection.ActiveChar.TodayAssignments.SendOnLogin();
+        // The states sent with the character selection come before the client has a character to show them for
+        ZoneManager.Instance.SendConflictStates(Connection.ActiveChar);
         DominionManager.Instance.SendTo(Connection.ActiveChar);
         ResidentManager.Instance.OnEnterWorld(Connection.ActiveChar);
         GameScheduleManager.Instance.SendScheduledEvents(Connection.ActiveChar);

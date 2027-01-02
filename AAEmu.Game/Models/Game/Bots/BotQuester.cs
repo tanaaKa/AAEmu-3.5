@@ -446,7 +446,7 @@ public class BotQuester(Bot bot)
     {
         if (IsSkipped(template.Id, now))
             return false;
-        if (!BotQuestRules.IsLevelFit(template.Level, character.Level, Config.QuestMaxLevelsBelow))
+        if (!template.IsForLevel(character.Level) || !BotQuestRules.IsLevelFit(template.Level, character.Level, Config.QuestMaxLevelsBelow))
             return false;
         if (character.Quests.HasQuest(template.Id) || character.Quests.HasQuestCompleted(template.Id))
             return false;

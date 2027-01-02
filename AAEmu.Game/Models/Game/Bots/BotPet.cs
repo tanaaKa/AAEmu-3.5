@@ -426,10 +426,10 @@ public class BotPet(Bot bot)
     /// </summary>
     private static SkillTemplate AttackSkill(Units.Mate mate)
     {
-        var candidates = new List<uint>(mate.Skills ?? []);
-        candidates.AddRange(MateGameData.Instance.GetMateSkills(mate.TemplateId) ?? []);
-        foreach (var skillId in candidates)
+        foreach (var skillId in MateGameData.Instance.GetSkillsOfMate(mate.TemplateId))
         {
+            if (mate.Cooldowns.CheckCooldown(skillId))
+                continue;
             var template = SkillManager.Instance.GetSkillTemplate(skillId);
             if (template?.Effects != null && template.Effects.Any(effect => effect.Template is DamageEffect))
                 return template;

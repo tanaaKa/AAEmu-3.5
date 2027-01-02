@@ -16,8 +16,9 @@ public class MateGameDataTests
             CREATE TABLE mate_equip_slot_packs (id INT PRIMARY KEY, mate_type_id INT);
             INSERT INTO mate_equip_slot_packs VALUES (4, 1), (5, 2);
             CREATE TABLE npc_mount_skills (npc_id INT, mount_skill_id INT);
-            INSERT INTO npc_mount_skills VALUES (5430, 12);
+            INSERT INTO npc_mount_skills VALUES (5430, 12), (5430, 13), (5430, 14);
             CREATE TABLE mount_skills (id INT, skill_id INT);
+            INSERT INTO mount_skills VALUES (12, 17701), (13, 17702);
             CREATE TABLE mount_attached_skills (id INT, mount_skill_id INT, attach_point_id INT, skill_id INT);
             CREATE TABLE model_bindings (owner_type TEXT, owner_id INT, attach_point_id INT);
             """;
@@ -29,7 +30,8 @@ public class MateGameDataTests
         await Assert.That(mateData.GetMateType(4)).IsEqualTo(MateType.Ride);
         await Assert.That(mateData.GetMateType(5)).IsEqualTo(MateType.Battle);
         await Assert.That(mateData.GetMateType(0)).IsEqualTo(MateType.None);
-        await Assert.That(mateData.GetMateSkills(5430)).IsEquivalentTo(new uint[] { 12 });
+        await Assert.That(mateData.GetMateSkills(5430)).IsEquivalentTo(new uint[] { 12, 13, 14 });
+        await Assert.That(mateData.GetSkillsOfMate(5430)).IsEquivalentTo(new uint[] { 17701, 17702 });
         await Assert.That(mateData.GetMateSkills(17667)).IsEmpty();
     }
 }

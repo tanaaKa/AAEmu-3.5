@@ -74,6 +74,7 @@ public class BotOutlaw(Bot bot)
     private static int s_calledOff;
 
     private uint _foeObjId;
+    private uint _startedObjId;
     private DateTime _nextScan;
     private DateTime _nextCrime;
     private DateTime _nextBystanderLook;
@@ -84,10 +85,14 @@ public class BotOutlaw(Bot bot)
     public static string Diagnostics =>
         $"{s_assaults} attacks on bots of the same side, {s_hunts} hunts for the wanted, {s_resisted} resisted arrest, {s_calledOff} called off with a player near";
 
+    /// <summary>Somebody of its own side the bot attacked first, 0 for nobody</summary>
+    public uint StartedOn => _startedObjId;
+
     /// <summary>Forgets who the bot was after</summary>
     public void Reset()
     {
         _foeObjId = 0;
+        _startedObjId = 0;
     }
 
     /// <summary>
@@ -99,6 +104,7 @@ public class BotOutlaw(Bot bot)
             return;
 
         _foeObjId = 0;
+        _startedObjId = 0;
         SetForceAttack(false);
     }
 
@@ -139,10 +145,13 @@ public class BotOutlaw(Bot bot)
             if (Config.HuntWanted && free && character.Hpp >= Config.PvpMinHealthPercent
                 && BotOutlawRules.IsHunter(bot.Name, Config.HunterPercent, Config.OutlawPercent))
             {
-                var quarry = Nearest(character, other => BotOutlawRules.IsQuarry(IsWanted(other), BotManager.IsBot(other), Config.HuntWantedPlayers,
+                var quarry = Nearest(character, other => !BotPvp.IsLeftAlone(other) && BotOutlawRules.IsQuarry(IsWanted(other), BotManager.IsBot(other), Config.HuntWantedPlayers,
                     other.Level - character.Level, Config.PvpAssistMaxLevelsAbove));
                 if (Attack(character, quarry, now) != null)
+                {
+                    _startedObjId = quarry.ObjId;
                     return Count(ref s_hunts, quarry);
+                }
             }
 
             return FindVictim(character, free, now);
@@ -170,12 +179,13 @@ public class BotOutlaw(Bot bot)
         var victim = Nearest(character, other =>
         {
             BotPvp.ReadZone(character, other, out var zone, out var isProtected, out _);
-            return BotOutlawRules.IsVictim(BotManager.IsBot(other), Config.OutlawsAttackPlayers, other.Level - character.Level,
+            return !BotPvp.IsLeftAlone(other) && BotOutlawRules.IsVictim(BotManager.IsBot(other), Config.OutlawsAttackPlayers, other.Level - character.Level,
                 Config.PvpMaxLevelsBelow, other.IsOutlaw, zone, isProtected);
         });
         if (Attack(character, victim, now) == null)
             return null;
 
+        _startedObjId = victim.ObjId;
         PlanNextCrime(now);
         Logger.Info($"Bot {bot.Name} attacks {victim.Name} of its own side");
         return Count(ref s_assaults, victim);

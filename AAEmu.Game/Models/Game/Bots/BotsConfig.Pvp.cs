@@ -146,6 +146,12 @@
         public int PvpMinHealthPercent { get; set; } = 60;
 
         /// <summary>
+        /// Once a fight that a bot started is decided, no bot starts another one with that player for this many minutes.
+        /// Bots still fight back and help each other. 0 switches the pause off. Ambushes on trade packs have their own rest.
+        /// </summary>
+        public int PvpPauseMinutes { get; set; } = 10;
+
+        /// <summary>
         /// How often a bot says something after a fight with a player, in percent. Needs Chatter and ChatEvents.
         /// </summary>
         public int PvpChatPercent { get; set; } = 35;

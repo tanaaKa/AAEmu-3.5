@@ -32,6 +32,13 @@ public class QuestTemplate : IQuestTemplate
     public bool UseAcceptMessage { get; set; }
     public bool UseCompleteMessage { get; set; }
     public uint GradeId { get; set; }
+
+    /// <summary>
+    /// Whether a character of this level may start the quest. The client uses the same limits.
+    /// Quests that are switched off have a minimum level nobody can reach.
+    /// </summary>
+    public bool IsForLevel(int level) => level >= MinLevel && (MaxLevel == 0 || level <= MaxLevel);
+
     public IDictionary<uint, QuestComponentTemplate> Components { get; set; } = new Dictionary<uint, QuestComponentTemplate>();
 
     public QuestComponentTemplate GetFirstComponent(QuestComponentKind step)

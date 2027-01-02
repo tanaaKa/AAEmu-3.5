@@ -34,6 +34,12 @@ public class MateGameData : Singleton<MateGameData>, IGameDataLoader
         _npcMountSkills.TryGetValue(id, out var skills) ? skills : [];
 
     /// <summary>
+    /// The skills themselves, <see cref="GetMateSkills"/> gives the numbers the client knows them by on the pet bar
+    /// </summary>
+    public IEnumerable<uint> GetSkillsOfMate(uint npcId) =>
+        GetMateSkills(npcId).Select(id => _mountSkills.GetValueOrDefault(id)?.SkillId ?? 0).Where(skillId => skillId > 0).Distinct();
+
+    /// <summary>
     /// Get the associated rider skill for a given mountSkill
     /// </summary>
     /// <param name="mateSkill">The skill the mate used</param>

@@ -9,6 +9,7 @@ using AAEmu.Game.Models.Game.Models;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Effects.Enums;
+using AAEmu.Game.Models.Game.Skills.SkillControllers;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Units.Movements;
 using AAEmu.Game.Models.StaticValues;
@@ -84,6 +85,7 @@ public sealed partial class Mate
     /// <returns>False when the pet may not attack this target</returns>
     public bool OrderAttack(Unit target)
     {
+        LetGoOfObject();
         if (!MayFight(GetOwnerCharacter(), target))
             return false;
 
@@ -218,6 +220,8 @@ public sealed partial class Mate
         _closestDistance = float.MaxValue;
         _nextRoute = DateTime.MinValue;
         _lastProgress = _lastFightStep = DateTime.UtcNow;
+        LearnFightSkills();
+        StartWatchingOwnerView();
         ShowTarget(target);
     }
 
@@ -227,6 +231,7 @@ public sealed partial class Mate
             return;
 
         _prey = null;
+        ReportFight();
         ShowTarget(null);
         if (!IsDead)
             Stand(null);
@@ -317,6 +322,15 @@ public sealed partial class Mate
         if (IsStunned())
             return;
 
+        CorrectOwnerView(now);
+
+        // Nothing interrupts a skill that is being cast or a leap that is under way
+        if (SkillTask != null || ActiveSkillController is { State: SkillController.SCState.Running })
+            return;
+
+        if (UseNextSkill(prey, distance, now))
+            return;
+
         // A walking pet comes a little closer than it has to, so that a small step of the target does not start the next walk
         if (distance > SwingRange * (_isWalkingToPrey ? 0.7f : 0.95f))
         {
@@ -328,7 +342,7 @@ public sealed partial class Mate
         if (_isWalkingToPrey)
             Stand(prey);
 
-        if (now >= _nextSwing && SkillTask == null && GlobalCooldown < now)
+        if (now >= _nextSwing && GlobalCooldown < now)
             Swing(prey, now);
     }
 
@@ -360,6 +374,7 @@ public sealed partial class Mate
     private void StepTowards(Unit prey, float distance, float seconds)
     {
         // Positions on a ship or a carriage belong to that vehicle, a pet does not leave it on its own
+        LetGoOfObject();
         if (Transform.Parent != null)
             return;
 
@@ -471,7 +486,7 @@ public sealed partial class Mate
         moveType.ActorFlags = (ushort)MoveTypeActorFlags.StandingOnSolid;
         moveType.Stance = GameStanceType.Combat;
         moveType.Alertness = MoveTypeAlertness.Combat;
-        moveType.Time = (uint)(DateTime.UtcNow - DateTime.UtcNow.Date).TotalMilliseconds;
+        moveType.Time = GetMoveTime(DateTime.UtcNow);
         return moveType;
     }
 }

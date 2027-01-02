@@ -50,6 +50,25 @@ public static class PackRaidRules
     }
 
     /// <summary>
+    /// Tells packs apart. The number of an item is given out again after the item is gone, so the time it was made counts too.
+    /// </summary>
+    public static ulong PackKey(ulong itemId, DateTime createdAt)
+    {
+        return unchecked(itemId * 0x9E3779B97F4A7C15UL ^ (ulong)createdAt.Ticks);
+    }
+
+    /// <summary>
+    /// True when somebody is out with other packs than before, most of them have to be new.
+    /// A pack that was dropped and picked up again does not begin a new trip.
+    /// </summary>
+    /// <param name="known">The packs of the trip that was already decided on</param>
+    /// <param name="packs">The packs that are carried now</param>
+    public static bool IsNewTrip(IReadOnlySet<ulong> known, IReadOnlySet<ulong> packs)
+    {
+        return packs.Count(id => !known.Contains(id)) * 2 > packs.Count;
+    }
+
+    /// <summary>
     /// How many raiders come
     /// </summary>
     /// <param name="packs">The packs that are carried</param>

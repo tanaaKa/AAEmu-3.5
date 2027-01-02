@@ -799,7 +799,7 @@ public class BotBrain(Bot bot)
                     else if (Config.PartyLootDelaySeconds >= 0)
                         _lootQueue.Add((_target, now + TimeSpan.FromSeconds(Config.PartyLootDelaySeconds) + s_lootDelay));
                 }
-                _pvp.FightEnded(character, _target);
+                _pvp.FightEnded(character, _target, _outlaw.StartedOn, false);
                 ClearTarget(character);
             }
 
@@ -825,7 +825,7 @@ public class BotBrain(Bot bot)
             {
                 if (_target != null)
                 {
-                    _pvp.FightEnded(character, _target);
+                    _pvp.FightEnded(character, _target, _outlaw.StartedOn, true);
                     ClearTarget(character);
                 }
 
@@ -1383,7 +1383,7 @@ public class BotBrain(Bot bot)
             _diedAt = now;
             _outing.Task?.Died();
             _flee.Reset();
-            _pvp.Died(character);
+            _pvp.Died(character, _outlaw.StartedOn);
             _sailor.LetGo(character);
             _rower.LetGo(character);
             _packRunner.OnDeath(character, now);

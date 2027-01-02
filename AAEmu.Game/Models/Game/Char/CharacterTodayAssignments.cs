@@ -271,7 +271,7 @@ public class CharacterTodayAssignments(Character owner)
 
     private bool CanStart(uint questId, bool isRepeating)
     {
-        return HasTask(questId) && !Owner.Quests.HasQuest(questId) && (isRepeating || !Owner.Quests.HasQuestCompleted(questId));
+        return HasTask(questId) && QuestManager.Instance.GetTemplate(questId).IsForLevel(Owner.Level) && !Owner.Quests.HasQuest(questId) && (isRepeating || !Owner.Quests.HasQuestCompleted(questId));
     }
 
     private bool IsFitting(Entry entry) => GroupOf(entry) is { } group && UnitRequirementsGameData.Instance.CanGetTodayQuest(group, Owner);

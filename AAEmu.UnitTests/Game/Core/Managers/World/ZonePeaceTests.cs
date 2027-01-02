@@ -33,6 +33,14 @@ public class ZonePeaceTests
         await Assert.That(ZoneManager.IsAtPeace(new Zone { FactionId = faction }, new ConflictInState(state))).IsEqualTo(expected);
     }
 
+    [Test]
+    public async Task Describe_TimeOfPeace_NamesZoneAndMinutesLeft()
+    {
+        await Assert.That(ZonePeaceNotice.Describe("Ynystere", TimeSpan.FromSeconds(61))).IsEqualTo("Ynystere is at peace for another 2 minutes, players cannot fight there.");
+        await Assert.That(ZonePeaceNotice.Describe("Ynystere", TimeSpan.FromSeconds(-5))).Contains("another 1 minutes");
+        await Assert.That(ZonePeaceNotice.Describe(null, null)).IsEqualTo("This zone is a peace zone, players cannot fight there.");
+    }
+
     private sealed class ConflictInState : ZoneConflict
     {
         public ConflictInState(ZoneConflictType state) : base(null)

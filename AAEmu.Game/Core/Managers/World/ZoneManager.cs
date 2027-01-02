@@ -1,6 +1,8 @@
 ﻿using System.Numerics;
 
 using AAEmu.Commons.Utils;
+using AAEmu.Game.Core.Packets.G2C;
+using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.World.Zones;
 using AAEmu.Game.Models.StaticValues;
@@ -69,6 +71,18 @@ public class ZoneManager(IWorldManager worldManager) : Singleton<ZoneManager>, I
     internal static bool IsAtPeace(Zone zone, ZoneConflict conflict)
     {
         return zone.FactionId == FactionsEnum.PeaceZone || IsAtPeace(conflict);
+    }
+
+    /// <summary>True in the zones where players can never fight each other, whatever the time</summary>
+    public bool IsPeaceZone(uint zoneKey) => GetZoneByKey(zoneKey)?.FactionId == FactionsEnum.PeaceZone;
+
+    /// <summary>
+    /// Tells a client the state of every conflict zone. A client that was not told shows the lowest state everywhere.
+    /// </summary>
+    public void SendConflictStates(Character character)
+    {
+        foreach (var conflict in _conflicts.Values)
+            character.SendPacket(new SCConflictZoneStatePacket(conflict.ZoneGroupId, conflict.CurrentZoneState, conflict.NextStateTime));
     }
 
     internal static bool IsAtPeace(ZoneConflict conflict)

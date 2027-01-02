@@ -90,6 +90,11 @@ public class BotPvp(Bot bot)
     private static long s_lastErrorTicks;
 
     private static int s_assists;
+    private static int s_pauses;
+
+    /// <summary>Players no bot starts a fight with for now</summary>
+    private static readonly PlayerCooldown s_pause = new();
+
     private uint _preyObjId;
     private uint _defendingObjId;
     private uint _assistObjId;
@@ -101,7 +106,25 @@ public class BotPvp(Bot bot)
     public static string Diagnostics =>
         $"{(Config.Pvp ? "on" : "off")}, {s_scans} searches, {s_attacks} fights started, {s_defended} fought back, " +
         $"{s_cannotDefend} could not fight back, {s_ruleRefused} players left alone, {s_serverRefused} refused by the server, " +
-        $"{s_kills} kills, {s_deaths} deaths, {s_assists} times helped someone of its side";
+        $"{s_kills} kills, {s_deaths} deaths, {s_assists} times helped someone of its side, " +
+        $"{s_pauses} players left in peace after a fight";
+
+    /// <summary>
+    /// True while bots do not start a fight with a player, because one that a bot started was decided a while ago
+    /// </summary>
+    public static bool IsLeftAlone(Character player) => player != null && s_pause.IsActive(player.Id, DateTime.UtcNow);
+
+    /// <summary>
+    /// Whether the end of a fight gives the player a pause
+    /// </summary>
+    /// <param name="startedByBot">The bot attacked first</param>
+    /// <param name="botLost">The bot died or ran away</param>
+    /// <param name="playerDied">The player died</param>
+    /// <param name="playerIsBot">The player is a bot too</param>
+    public static bool EarnsPause(bool startedByBot, bool botLost, bool playerDied, bool playerIsBot)
+    {
+        return startedByBot && !playerIsBot && (botLost || playerDied);
+    }
 
     /// <summary>
     /// A number from 0 to 99 that says how keen a bot is on fighting players, lower is keener. Decided by its name,
@@ -436,6 +459,8 @@ public class BotPvp(Bot bot)
                 var distance = character.GetDistanceTo(player);
                 if (distance >= bestDistance)
                     continue;
+                if (IsLeftAlone(player))
+                    continue;
 
                 var hostile = character.GetRelationStateTo(player) == RelationState.Hostile;
                 if (!hostile)
@@ -497,6 +522,9 @@ public class BotPvp(Bot bot)
                 return true;
             if (!Config.Pvp)
                 return false;
+            // A bot that is still on its way turns around when another one just lost to the player
+            if (!character.IsInBattle && IsLeftAlone(player))
+                return false;
 
             ReadZone(character, player, out var zone, out var playerProtected, out var botInOwnZone);
             return !playerProtected && ZoneAllows(zone, botInOwnZone && Config.PvpHomeZones, Config.PvpInTensionZones);
@@ -511,10 +539,17 @@ public class BotPvp(Bot bot)
     /// <summary>
     /// Tells the helper that the bot's fight is over. A dead player was most likely the bot's kill.
     /// </summary>
-    public void FightEnded(Character character, Unit target)
+    /// <param name="character">The bot's character</param>
+    /// <param name="target">Whom it fought</param>
+    /// <param name="outlawPrey">Somebody of its own side the bot attacked first, 0 for nobody</param>
+    /// <param name="hasFled">The bot runs away</param>
+    public void FightEnded(Character character, Unit target, uint outlawPrey, bool hasFled)
     {
         if (target is not Character player)
             return;
+
+        if (EarnsPause(player.ObjId == _preyObjId || player.ObjId == outlawPrey, hasFled, player.IsDead, BotManager.IsBot(player)))
+            Pause(player);
 
         if (player.IsDead)
         {
@@ -531,11 +566,16 @@ public class BotPvp(Bot bot)
     /// Tells the helper that the bot died. When a player had a hand in it the bot has something to say about that,
     /// which it gets to once it is back on its feet.
     /// </summary>
-    public void Died(Character character)
+    /// <param name="character">The bot's character</param>
+    /// <param name="outlawPrey">Somebody of its own side the bot attacked first, 0 for nobody</param>
+    public void Died(Character character, uint outlawPrey)
     {
         try
         {
+            var prey = _preyObjId != 0 ? _preyObjId : outlawPrey;
             Reset();
+            if (prey != 0)
+                PauseWinners(character, prey);
             foreach (var player in WorldManager.GetAround<Character>(character, DefendRadius))
             {
                 if (player == null || player.ObjId == character.ObjId || !character.IsActivelyHostile(player))
@@ -552,6 +592,36 @@ public class BotPvp(Bot bot)
         {
             LogError(e, "death");
         }
+    }
+
+    /// <summary>Everybody who had a part in beating the bot is left alone, not only the one it was after</summary>
+    private static void PauseWinners(Character character, uint prey)
+    {
+        var target = WorldManager.Instance.GetCharacterByObjId(prey);
+        // The fight the bot died in may have been another one
+        if (target == null || !character.IsActivelyHostile(target) && !TeamHits(character, target))
+            return;
+
+        foreach (var player in WorldManager.GetAround<Character>(character, DefendRadius).Append(target).Distinct())
+        {
+            if (EarnsPause(player.ObjId == prey || character.IsActivelyHostile(player), true, player.IsDead, BotManager.IsBot(player)))
+                Pause(player);
+        }
+    }
+
+    /// <summary>Somebody in the player's party hit the bot</summary>
+    private static bool TeamHits(Character character, Character target)
+    {
+        return WorldManager.GetAround<Character>(character, DefendRadius).Any(player => character.IsActivelyHostile(player) && SameTeam(target, player));
+    }
+
+    private static void Pause(Character player)
+    {
+        if (!s_pause.Begin(player.Id, DateTime.UtcNow, Config.PvpPauseMinutes))
+            return;
+
+        Interlocked.Increment(ref s_pauses);
+        Logger.Info($"Bot pvp: bots start no fight with {player.Name} for {Config.PvpPauseMinutes} minutes");
     }
 
     /// <summary>

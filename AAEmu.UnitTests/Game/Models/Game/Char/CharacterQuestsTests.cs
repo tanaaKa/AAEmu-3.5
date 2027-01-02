@@ -19,6 +19,7 @@ using AAEmu.Game.Models.Game.Quests;
 using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Quests.Templates;
+using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.UnitTests.Utils;
 using AAEmu.UnitTests.Utils.Mocks;
 
@@ -79,6 +80,67 @@ public class CharacterQuestsTests
         await Assert.That(received.Count).IsEqualTo(1);
         await Assert.That(received[0]).IsTypeOf<SCQuestContextFailedPacket>();
         await Assert.That(Convert.ToHexString(received[0].Write(new PacketStream()).GetBytes())).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(29, 30, 100, false)]
+    [Arguments(30, 30, 100, true)]
+    [Arguments(24, 8, 24, true)]
+    [Arguments(25, 8, 24, false)]
+    [Arguments(55, 99, 100, false)] // Switched off
+    [Arguments(1, 0, 0, true)]
+    public async Task AddQuest_LevelOfTheCharacter_HasToFitTheQuest(int level, int minLevel, int maxLevel, bool expected)
+    {
+        using var managers = new SingletonScope();
+        var owner = OwnerOfQuestTen(managers, _ => { });
+        owner.Level = (byte)level;
+        var template = (QuestTemplate)QuestManager.Instance.GetTemplate(10);
+        template.MinLevel = (byte)minLevel;
+        template.MaxLevel = (byte)maxLevel;
+
+        await Assert.That(owner.Quests.AddQuest(10)).IsEqualTo(expected);
+        await Assert.That(owner.Quests.HasQuest(10)).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task StartingAQuest_LevelTooLow_GetsTheAnswerOfTheClientsOwnCheck(bool fromItem)
+    {
+        using var managers = new SingletonScope();
+        var received = new List<GamePacket>();
+        var owner = OwnerOfQuestTen(managers, received.Add);
+        owner.Level = 29;
+        ((QuestTemplate)QuestManager.Instance.GetTemplate(10)).MinLevel = 30;
+
+        var accepted = fromItem ? owner.Quests.AddQuestFromItem(10, Letter) : owner.Quests.AcceptRequestedQuest(10, 0, 0, 0);
+
+        await Assert.That(accepted).IsFalse();
+        await Assert.That(received.Count).IsEqualTo(1);
+        await Assert.That(Convert.ToHexString(received[0].Write(new PacketStream()).GetBytes())).IsEqualTo("0A00000009");
+    }
+
+    [Test]
+    [Arguments(29, false, SkillResult.UrkLevel, 0)]
+    [Arguments(30, false, SkillResult.Success, 0)]
+    [Arguments(41, false, SkillResult.Failure, 1)]
+    [Arguments(30, true, SkillResult.Failure, 1)]
+    public async Task CheckStartFromItem_QuestCannotStart_RefusesTheItemBeforeItIsUsed(int level, bool hasQuest, SkillResult expected, int messages)
+    {
+        using var managers = new SingletonScope();
+        var received = new List<GamePacket>();
+        var owner = OwnerOfQuestTen(managers, received.Add);
+        var template = (QuestTemplate)QuestManager.Instance.GetTemplate(10);
+        template.MinLevel = 30;
+        template.MaxLevel = 40;
+        owner.Level = (byte)level;
+        if (hasQuest)
+            owner.Quests.AddQuest(10);
+        received.Clear();
+
+        await Assert.That(owner.Quests.CheckStartFromItem(10)).IsEqualTo(expected);
+        await Assert.That(received.OfType<SCQuestContextFailedPacket>().Count()).IsEqualTo(messages);
+        await Assert.That(owner.Quests.HasQuest(10)).IsEqualTo(hasQuest);
     }
 
     [Test]

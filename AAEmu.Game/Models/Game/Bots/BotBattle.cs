@@ -313,7 +313,7 @@ public sealed class BotBattleSide(BotBattle battle, Vector3 meeting)
         {
             if (player == null || player.ObjId == character.ObjId || player.IsDead || player.Hp <= 0 || player.IsInDuel || !character.CanSeeTarget(player))
                 continue;
-            if (!BotBattleRules.IsFoe(other.Includes(player), BotManager.IsBot(player), Config.Pvp, zoneAllows, character.Level - player.Level, Config.PvpMaxLevelsBelow))
+            if (!BotBattleRules.IsFoe(other.Includes(player), BotManager.IsBot(player), Config.Pvp && !BotPvp.IsLeftAlone(player), zoneAllows, character.Level - player.Level, Config.PvpMaxLevelsBelow))
                 continue;
             if (!IsOnField(player) || !character.CanAttack(player))
                 continue;

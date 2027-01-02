@@ -14,6 +14,7 @@ using AAEmu.Game.Models.Game.Quests.Acts;
 using AAEmu.Game.Models.Game.Quests.Static;
 using AAEmu.Game.Models.Game.Quests.Templates;
 using AAEmu.Game.Models.Game.Skills.Effects;
+using AAEmu.Game.Models.Game.Skills.Static;
 using MySql.Data.MySqlClient;
 
 using NLog;
@@ -162,6 +163,11 @@ public class CharacterQuests(Character owner)
         else
             result = TryAddQuest(questId, false, QuestAcceptorType.Unknown, 0);
 
+        return TellWhenRefused(questId, result);
+    }
+
+    private bool TellWhenRefused(uint questId, QuestStatusFailed result)
+    {
         if (result == QuestStatusFailed.Succssed)
             return true;
 
@@ -186,22 +192,60 @@ public class CharacterQuests(Character owner)
         }
     }
 
-    private QuestStatusFailed StartNewQuest(uint questId, bool forcibly, QuestAcceptorType questAcceptorType, uint acceptorId)
+    /// <summary>
+    /// Whether the character may start a quest now, without starting it
+    /// </summary>
+    private QuestStatusFailed CheckStart(QuestTemplate template)
     {
-        if (ActiveQuests.ContainsKey(questId))
+        if (ActiveQuests.ContainsKey(template.Id))
         {
-            if (forcibly)
-            {
-                Logger.Info($"[GM] quest {questId}, added!");
-                DropQuest(questId, true);
-            }
-            else
-            {
-                Logger.Info($"Duplicate quest {questId}, not added!");
-                return QuestStatusFailed.AlreadyHave;
-            }
+            Logger.Info($"Duplicate quest {template.Id}, not added!");
+            return QuestStatusFailed.AlreadyHave;
         }
 
+        if (!template.IsForLevel(Owner.Level))
+        {
+            Logger.Trace($"User {Owner.Name} ({Owner.Id}) has level {Owner.Level}, Quest {template.Id} is for level {template.MinLevel} to {template.MaxLevel}");
+            return QuestStatusFailed.UnitRequirementCheck;
+        }
+
+        if (!CanAcceptSupplyItems(template))
+            return QuestStatusFailed.BackpackOccupied;
+
+        // Check if start step components are active
+        foreach (var component in template.GetComponents(QuestComponentKind.Start))
+        {
+            if (UnitRequirementsGameData.Instance.CanComponentRun(component, Owner))
+                continue;
+
+            Logger.Trace($"User {Owner.Name} ({Owner.Id}) does not meet requirements to start new Quest {template.Id}, ComponentId {component.Id}");
+            return QuestStatusFailed.UnitRequirementCheck;
+        }
+
+        if (HasQuestCompleted(template.Id) && !template.Repeatable)
+        {
+            Logger.Warn($"Quest {template.Id} already completed for {Owner.Name}, not added!");
+            return QuestStatusFailed.AlreadyCompleted;
+        }
+
+        return QuestStatusFailed.Succssed;
+    }
+
+    /// <summary>
+    /// Checks the quest of an item before the item is used, because some of these items are used up
+    /// </summary>
+    internal SkillResult CheckStartFromItem(uint questId)
+    {
+        if (QuestManager.Instance.GetTemplate(questId) is not { } template)
+            return SkillResult.Success;
+        if (Owner.Level < template.MinLevel)
+            return SkillResult.UrkLevel;
+
+        return TellWhenRefused(questId, CheckStart(template)) ? SkillResult.Success : SkillResult.Failure;
+    }
+
+    private QuestStatusFailed StartNewQuest(uint questId, bool forcibly, QuestAcceptorType questAcceptorType, uint acceptorId)
+    {
         var template = QuestManager.Instance.GetTemplate(questId);
         if (template == null)
         {
@@ -209,33 +253,16 @@ public class CharacterQuests(Character owner)
             return QuestStatusFailed.InvalidQuest;
         }
 
-        if (!forcibly && !CanAcceptSupplyItems(template))
-            return QuestStatusFailed.BackpackOccupied;
-
-        // Check if start step components are active
-        var startComponentTemplate = template.GetComponents(QuestComponentKind.Start);
-        foreach (var questComponentTemplate in startComponentTemplate)
+        if (!forcibly)
         {
-            if (!UnitRequirementsGameData.Instance.CanComponentRun(questComponentTemplate, Owner))
-            {
-                Logger.Trace($"User {Owner.Name} ({Owner.Id}) does not meet requirements to start new Quest {questId}, ComponentId {questComponentTemplate.Id}");
-                if (!forcibly)
-                    return QuestStatusFailed.UnitRequirementCheck;
-            }
+            var refusal = CheckStart(template);
+            if (refusal != QuestStatusFailed.Succssed)
+                return refusal;
         }
-
-        if (HasQuestCompleted(questId))
+        else if (ActiveQuests.ContainsKey(questId) || HasQuestCompleted(questId))
         {
-            if (forcibly)
-            {
-                Logger.Info($"[GM] quest {questId}, added!");
-                DropQuest(questId, true);
-            }
-            else if (template.Repeatable == false)
-            {
-                Logger.Warn($"Quest {questId} already completed for {Owner.Name}, not added!");
-                return QuestStatusFailed.AlreadyCompleted;
-            }
+            Logger.Info($"[GM] quest {questId}, added!");
+            DropQuest(questId, true);
         }
 
         // Create new Quest Object
@@ -334,14 +361,14 @@ public class CharacterQuests(Character owner)
     }
 
     /// <summary>
-    /// Starts a Quest from a given Item
+    /// Starts a Quest from a given Item and tells the client when it is refused
     /// </summary>
     /// <param name="questId"></param>
     /// <param name="itemTemplateId"></param>
     /// <returns></returns>
     public bool AddQuestFromItem(uint questId, uint itemTemplateId)
     {
-        return AddQuest(questId, false, QuestAcceptorType.Item, itemTemplateId);
+        return TellWhenRefused(questId, TryAddQuest(questId, false, QuestAcceptorType.Item, itemTemplateId));
     }
 
     /// <summary>

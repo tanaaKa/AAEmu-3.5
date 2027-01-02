@@ -22,7 +22,8 @@ namespace AAEmu.Game.Core.Managers;
 
 /// <summary>
 /// Has raiders ambush players who carry trade packs, bandits on land and ghost ships at sea. How far somebody came with a
-/// pack decides when, so it does not matter how the pack travels. A pack the raiders get hold of is gone for good.
+/// pack decides when, so it does not matter how the pack travels. Whether they come at all is decided once for a trip.
+/// A pack the raiders get hold of is gone for good.
 /// Nobody is ambushed in a zone at peace, and raiders do not follow anybody into one.
 /// </summary>
 public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
@@ -67,9 +68,21 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     /// <summary>Raiders give up when they saw nobody for this long</summary>
     private static readonly TimeSpan s_patience = TimeSpan.FromSeconds(25);
 
+    private enum Fate
+    {
+        Undecided,
+        /// <summary>Raiders come at the next good place</summary>
+        Ambushed,
+        /// <summary>Nobody comes before the end of the trip</summary>
+        Spared
+    }
+
     /// <summary>How far somebody came with a pack</summary>
     private sealed class Trip
     {
+        public Fate Fate;
+        /// <summary>The packs the fate was decided for, by <see cref="KeyOf"/></summary>
+        public HashSet<ulong> Packs = [];
         public Vector3 Last;
         public DateTime SeenAt;
         public Vector2 Velocity;
@@ -83,6 +96,8 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         public List<Character> People { get; } = [];
         public List<Slave> Vehicles { get; } = [];
         public HashSet<ulong> PackIds { get; } = [];
+        /// <summary>The packs of each traveller by <see cref="KeyOf"/>, those on a vehicle belong to everybody on it</summary>
+        public Dictionary<uint, HashSet<ulong>> PacksOf { get; } = [];
         public int Packs => Math.Max(1, PackIds.Count);
         public Character Leader => People[0];
     }
@@ -105,6 +120,8 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     private readonly object _lock = new();
     private readonly Dictionary<uint, Trip> _trips = [];
     private readonly List<Raid> _raids = [];
+    /// <summary>Those who beat raiders a while ago</summary>
+    private readonly PlayerCooldown _rest = new();
     private uint _nextRaidId = 1;
     private int _started;
     private int _won;
@@ -117,7 +134,7 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     public void Initialize()
     {
         TickManager.Instance.OnTick.Subscribe(Tick, s_tick, true);
-        Logger.Info(Config.Enabled ? $"[RAID] Trade packs are ambushed after {Config.FirstAfterMin} to {Config.FirstAfterMax} m, {Config.Chance}% of the time" : "[RAID] Ambushes on trade packs are off");
+        Logger.Info(Config.Enabled ? $"[RAID] Trade packs are ambushed after {Config.FirstAfterMin} to {Config.FirstAfterMax} m, {Config.Chance}% of the trips" : "[RAID] Ambushes on trade packs are off");
     }
 
     public string RaidNow(Character character)
@@ -159,10 +176,18 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
                 $"{(Config.Enabled ? "on" : "off")}, {_started} ambushes, {_won} beaten, {_escaped} escaped from, {_stolen} packs stolen"
             };
             lines.AddRange(_raids.Select(raid => $"{raid.LeaderName}: {raid.Raiders.Count(IsAlive)} of {raid.Raiders.Count} raiders {(raid.AtSea ? "at sea" : "on land")}, {raid.Stolen} packs stolen"));
-            lines.AddRange(_trips.Select(trip => $"{WorldManager.Instance.GetCharacterById(trip.Key)?.Name ?? trip.Key.ToString()}: {trip.Value.Travelled:F0} m with a pack, next ambush due at {trip.Value.DueAt:F0} m"));
+            lines.AddRange(_trips.Select(trip => $"{WorldManager.Instance.GetCharacterById(trip.Key)?.Name ?? trip.Key.ToString()}: {trip.Value.Travelled:F0} m with a pack, {Describe(trip.Value)}"));
+            lines.AddRange(_rest.All(DateTime.UtcNow).Select(rest => $"{WorldManager.Instance.GetCharacterById(rest.CharacterId)?.Name ?? rest.CharacterId.ToString()}: no ambush for another {Math.Ceiling(rest.Left.TotalMinutes):F0} minutes after beating raiders"));
             return lines;
         }
     }
+
+    private static string Describe(Trip trip) => trip.Fate switch
+    {
+        Fate.Spared => "no ambush on this trip",
+        Fate.Ambushed => "ambushed or about to be",
+        _ => $"decided at {trip.DueAt:F0} m"
+    };
 
     internal void Tick(TimeSpan delta)
     {
@@ -198,6 +223,9 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
             foreach (var character in haul.People)
             {
                 var trip = Travel(world, character, now);
+                BeginTripWithNewPacks(trip, haul.PacksOf[character.Id]);
+                if (trip.Fate == Fate.Spared)
+                    continue;
                 if (farthest == null || trip.Travelled - trip.DueAt > farthest.Travelled - farthest.DueAt)
                     farthest = trip;
             }
@@ -205,12 +233,14 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
             if (farthest == null || farthest.Travelled < farthest.DueAt || _raids.Exists(raid => haul.People.Exists(character => raid.People.Contains(character.Id))))
                 continue;
 
-            if (Random.Shared.Next(100) >= Config.Chance)
-            {
-                foreach (var character in haul.People)
-                    Postpone(character.Id, Config.FirstAfterMin, Config.FirstAfterMax);
+            // One who beat raiders a while ago keeps the whole group safe
+            if (haul.People.Exists(character => _rest.IsActive(character.Id, now)))
                 continue;
-            }
+
+            if (farthest.Fate == Fate.Undecided)
+                Decide(haul);
+            if (farthest.Fate == Fate.Spared)
+                continue;
 
             // Without a good place the raiders try again a moment later
             Start(world, haul, farthest, now, out _);
@@ -263,10 +293,40 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         return trip;
     }
 
-    private void Postpone(uint characterId, int from, int to)
+    /// <summary>Somebody who already knows its fate takes the chance again with the next packs</summary>
+    private static void BeginTripWithNewPacks(Trip trip, HashSet<ulong> packs)
     {
-        if (_trips.TryGetValue(characterId, out var trip))
-            trip.DueAt = trip.Travelled + PackRaidRules.Between(from, to, Random.Shared.NextDouble());
+        if (trip.Fate == Fate.Undecided || !PackRaidRules.IsNewTrip(trip.Packs, packs))
+            return;
+
+        trip.Fate = Fate.Undecided;
+        Postpone(trip, Config.FirstAfterMin, Config.FirstAfterMax);
+    }
+
+    /// <summary>Those who travel together take the chance together, otherwise a large group would hardly ever be lucky</summary>
+    private void Decide(Haul haul)
+    {
+        var fate = Random.Shared.Next(100) < Config.Chance ? Fate.Ambushed : Fate.Spared;
+        foreach (var character in haul.People)
+        {
+            if (!_trips.TryGetValue(character.Id, out var trip) || trip.Fate != Fate.Undecided)
+                continue;
+
+            trip.Fate = fate;
+            trip.Packs = [.. haul.PacksOf[character.Id]];
+        }
+
+        Logger.Info($"[RAID] {haul.Leader.Name} with {haul.People.Count} players and {haul.Packs} packs {(fate == Fate.Ambushed ? "will be ambushed" : "is left alone on this trip")}");
+    }
+
+    private static void Postpone(Trip trip, int from, int to)
+    {
+        trip.DueAt = trip.Travelled + PackRaidRules.Between(from, to, Random.Shared.NextDouble());
+    }
+
+    private static ulong KeyOf(Item item)
+    {
+        return item == null ? 0 : PackRaidRules.PackKey(item.Id, item.CreateTime);
     }
 
     private static bool IsPack(Item item)
@@ -328,6 +388,9 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
             haul.PackIds.UnionWith(packs);
             haul.Vehicles.Add(vehicle);
             haul.People.AddRange(crew);
+            var carried = packs.Select(id => KeyOf(ItemManager.Instance.GetItemByItemId(id))).Concat(crew.Where(WearsPack).Select(character => KeyOf(WornBack(character)))).ToHashSet();
+            foreach (var character in crew)
+                haul.PacksOf[character.Id] = carried;
             hauls.Add(haul);
         }
 
@@ -338,6 +401,7 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
 
             var haul = new Haul();
             haul.People.Add(character);
+            haul.PacksOf[character.Id] = WearsPack(character) ? [KeyOf(WornBack(character))] : [];
             hauls.Add(haul);
         }
 
@@ -352,6 +416,8 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
                 hauls[i].People.AddRange(hauls[j].People.Except(hauls[i].People));
                 hauls[i].Vehicles.AddRange(hauls[j].Vehicles.Except(hauls[i].Vehicles));
                 hauls[i].PackIds.UnionWith(hauls[j].PackIds);
+                foreach (var (id, packs) in hauls[j].PacksOf)
+                    hauls[i].PacksOf.TryAdd(id, packs);
                 hauls.RemoveAt(j);
             }
 
@@ -646,7 +712,9 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         if (!raid.Raiders.Exists(IsAlive))
         {
             _won++;
-            End(raid, "beat the raiders", "You fought off the raiders.", Config.NextAfterMin, Config.NextAfterMax);
+            foreach (var id in raid.People)
+                _rest.Begin(id, now, Config.RestMinutes);
+            End(raid, "beat the raiders", "You fought off the raiders. They will not be back for a while.", Config.NextAfterMin, Config.NextAfterMax);
             return false;
         }
 
@@ -673,7 +741,7 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
         else
         {
             _escaped++;
-            End(raid, "got away", "The raiders lost your trail, but there are more of them.", Config.NextAfterEscape, Config.NextAfterEscape * 2);
+            End(raid, "got away", "The raiders lost your trail, but there may be more of them.", Config.NextAfterEscape, Config.NextAfterEscape * 2);
         }
 
         return false;
@@ -732,7 +800,12 @@ public class PackRaidManager : Singleton<PackRaidManager>, IPackRaidManager
     {
         Tell(raid, message);
         foreach (var id in raid.People)
-            Postpone(id, from, to);
+        {
+            if (!_trips.TryGetValue(id, out var trip) || trip.Fate == Fate.Spared)
+                continue;
+            trip.Fate = Fate.Undecided;
+            Postpone(trip, from, to);
+        }
         Logger.Info($"[RAID] {raid.LeaderName} and company {outcome} after {(DateTime.UtcNow - raid.StartedAt).TotalSeconds:F0} seconds, {raid.Raiders.Count(IsAlive)} of {raid.Raiders.Count} raiders left, {raid.Stolen} packs stolen");
     }
 

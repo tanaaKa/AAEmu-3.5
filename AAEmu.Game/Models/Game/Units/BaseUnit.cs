@@ -137,6 +137,7 @@ public class BaseUnit : GameObject, IBaseUnit
     /// <summary>
     /// True when players of hostile sides may not fight because one of them is in a zone at peace.
     /// Their pets and vehicles may not either. Duels and fights with monsters go on.
+    /// A time of peace does not cover pirates, a zone that always has peace does.
     /// </summary>
     public bool IsKeptByPeace(BaseUnit target)
     {
@@ -144,8 +145,11 @@ public class BaseUnit : GameObject, IBaseUnit
             return false;
         if (attacker.IsInDuel && victim.IsInDuel)
             return false;
-        return GetRelationStateTo(target) == RelationState.Hostile
-               && (ZoneManager.Instance.IsAtPeace(Transform.ZoneId) || ZoneManager.Instance.IsAtPeace(target.Transform.ZoneId));
+        if (GetRelationStateTo(target) != RelationState.Hostile)
+            return false;
+        if (attacker.Faction?.Id == FactionsEnum.Pirate || victim.Faction?.Id == FactionsEnum.Pirate)
+            return ZoneManager.Instance.IsPeaceZone(Transform.ZoneId) || ZoneManager.Instance.IsPeaceZone(target.Transform.ZoneId);
+        return ZoneManager.Instance.IsAtPeace(Transform.ZoneId) || ZoneManager.Instance.IsAtPeace(target.Transform.ZoneId);
     }
 
     /// <summary>

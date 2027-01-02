@@ -14,6 +14,7 @@ using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.SkillControllers;
 using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Units;
+using AAEmu.Game.Models.Game.World.Zones;
 using AAEmu.Game.Models.StaticValues;
 using AAEmu.Game.Physics.Debug;
 
@@ -94,6 +95,14 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
         {
             player.SendErrorMessage(ErrorMessageType.CannotUseSiegeItem);
             Refuse(player, skillId, skillCaster, skillCastTarget, skillObject, SkillResult.NoPerm);
+            return;
+        }
+
+        if (template.TargetType == SkillTargetType.Hostile && skillCastTarget is SkillCastUnitTarget &&
+            player.ParentWorld?.GetBaseUnit(skillCastTarget.ObjId) is { } enemy && player.IsKeptByPeace(enemy))
+        {
+            ZonePeaceNotice.Tell(player, enemy);
+            Refuse(player, skillId, skillCaster, skillCastTarget, skillObject, SkillResult.InvalidTarget);
             return;
         }
 

@@ -1,6 +1,7 @@
 ﻿using AAEmu.Game.Core.Managers;
 using AAEmu.Game.Core.Packets;
 using AAEmu.Game.Models.Game.Char;
+using AAEmu.Game.Models.Game.Skills.Static;
 using AAEmu.Game.Models.Game.Skills.Templates;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.StaticValues;
@@ -12,6 +13,19 @@ public class AcceptQuestEffect : EffectTemplate
     public uint QuestId { get; set; }
 
     public override bool OnActionTime => false;
+
+    /// <summary>
+    /// Checks the quest of an item before the item is used, so that it is not lost when the quest cannot start
+    /// </summary>
+    internal static SkillResult CheckUse(Character character, SkillTemplate skill, SkillItem item)
+    {
+        if (!skill.Effects.Any(effect => effect.Template is AcceptQuestEffect) ||
+            ItemManager.Instance.GetTemplate(item.ItemTemplateId)?.ImplId != ItemImplEnum.AcceptQuest)
+            return SkillResult.Success;
+
+        var questId = QuestManager.Instance.GetQuestIdFromStarterItemNew(item.ItemTemplateId);
+        return questId == 0 ? SkillResult.Success : character.Quests.CheckStartFromItem(questId);
+    }
 
     public override void Apply(BaseUnit caster, SkillCaster casterObj, BaseUnit target, SkillCastTarget targetObj,
         CastAction castObj, EffectSource source, SkillObject skillObject, DateTime time,

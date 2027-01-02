@@ -23,6 +23,16 @@ public class BotPvpTests
     }
 
     [Test]
+    public async Task EarnsPause_OnlyForPlayersABotAttackedFirst()
+    {
+        await Assert.That(BotPvp.EarnsPause(true, true, false, false)).IsTrue();
+        await Assert.That(BotPvp.EarnsPause(true, false, true, false)).IsTrue();
+        await Assert.That(BotPvp.EarnsPause(true, false, false, false)).IsFalse();
+        await Assert.That(BotPvp.EarnsPause(false, true, false, false)).IsFalse();
+        await Assert.That(BotPvp.EarnsPause(true, true, false, true)).IsFalse();
+    }
+
+    [Test]
     public async Task MayAttackPlayer_SwitchedOff_NeverAttacks()
     {
         await Assert.That(May(s_rules with { Enabled = false })).IsFalse();

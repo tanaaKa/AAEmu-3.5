@@ -165,6 +165,8 @@ public class Skill
             var result = GainLootPackItemEffect.CheckUse(character, Template, box);
             if (result == SkillResult.Success)
                 result = Return.CheckUse(character, Template, box);
+            if (result == SkillResult.Success)
+                result = AcceptQuestEffect.CheckUse(character, Template, box);
             if (result != SkillResult.Success)
                 return result;
         }

@@ -1,11 +1,12 @@
 {
 	"PackRaids": {
 		"Enabled": true,
-		"Chance": 95,
+		"Chance": 50,
 		"FirstAfterMin": 250,
 		"FirstAfterMax": 700,
 		"NextAfterMin": 1200,
 		"NextAfterMax": 2500,
+		"RestMinutes": 15,
 		"NextAfterEscape": 350,
 		"Raiders": 2,
 		"RaidersPerPlayer": 2,

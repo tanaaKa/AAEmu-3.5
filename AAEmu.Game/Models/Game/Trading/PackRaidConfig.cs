@@ -8,8 +8,11 @@ public class PackRaidConfig
     /// <summary>Turns the ambushes on or off</summary>
     public bool Enabled { get; set; } = true;
 
-    /// <summary>How likely an ambush is each time one is due, in percent</summary>
-    public int Chance { get; set; } = 95;
+    /// <summary>
+    /// How likely somebody is ambushed on a trip with trade packs, in percent. Whoever is lucky has peace until the end
+    /// of the trip. Whoever is ambushed takes the same chance again once the next ambush is due.
+    /// </summary>
+    public int Chance { get; set; } = 50;
 
     /// <summary>The first ambush is due after at least this many meters with a pack</summary>
     public int FirstAfterMin { get; set; } = 250;
@@ -22,6 +25,12 @@ public class PackRaidConfig
 
     /// <summary>After a won ambush the next one is due at most this many meters later</summary>
     public int NextAfterMax { get; set; } = 2500;
+
+    /// <summary>
+    /// After beaten raiders nobody ambushes the players for this many minutes, whatever they carry. 0 switches the rest off.
+    /// Bots that attack players have their own rest, see <see cref="BotsConfig.PvpPauseMinutes"/>.
+    /// </summary>
+    public int RestMinutes { get; set; } = 15;
 
     /// <summary>Whoever only ran away meets the next raiders this many meters later</summary>
     public int NextAfterEscape { get; set; } = 350;

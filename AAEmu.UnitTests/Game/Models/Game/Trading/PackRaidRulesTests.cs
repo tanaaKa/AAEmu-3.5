@@ -80,6 +80,26 @@ public class PackRaidRulesTests
     }
 
     [Test]
+    [Arguments(new ulong[] { 1 }, new ulong[] { 1 }, false)]
+    [Arguments(new ulong[] { 1 }, new ulong[] { 2 }, true)]
+    [Arguments(new ulong[] { 1, 2, 3 }, new ulong[] { 3 }, false)]
+    [Arguments(new ulong[] { 1 }, new ulong[] { 1, 2 }, false)]
+    [Arguments(new ulong[] { 1 }, new ulong[] { 1, 2, 3 }, true)]
+    [Arguments(new ulong[] { 1 }, new ulong[0], false)]
+    public async Task IsNewTrip_OnlyWhenMostPacksAreNew(ulong[] known, ulong[] packs, bool expected)
+    {
+        await Assert.That(PackRaidRules.IsNewTrip(known.ToHashSet(), packs.ToHashSet())).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task PackKey_SameNumberButMadeLater_IsAnotherPack()
+    {
+        await Assert.That(PackRaidRules.PackKey(7, s_now)).IsEqualTo(PackRaidRules.PackKey(7, s_now));
+        await Assert.That(PackRaidRules.PackKey(7, s_now)).IsNotEqualTo(PackRaidRules.PackKey(7, s_now.AddSeconds(1)));
+        await Assert.That(PackRaidRules.PackKey(7, s_now)).IsNotEqualTo(PackRaidRules.PackKey(8, s_now));
+    }
+
+    [Test]
     public async Task IsStolen_OnlyAfterTheTimeAndWhenTurnedOn()
     {
         await Assert.That(PackRaidRules.IsStolen(s_now.AddSeconds(-44), s_now, 45)).IsFalse();
