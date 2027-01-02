@@ -85,9 +85,16 @@ public partial class Doodad : BaseUnit
     private float _scale;
 
     /// <summary>
-    /// The lowest bit tells the client that the object can be looted. Objects without a skill have no other way to offer their pickup.
+    /// The bit that puts an object on the loot list of the 3.5 client. The lowest bit only plays the effect of an appearing object.
     /// </summary>
-    public byte Flag => (byte)(IsPickupWithoutSkill(CurrentFuncs) ? 1 : 0);
+    internal const byte LootableFlag = 1 << 2;
+
+    /// <summary>
+    /// Objects without a skill have no other way to offer their pickup than the loot list of the client
+    /// </summary>
+    public byte Flag => FlagFor(CurrentFuncs);
+
+    internal static byte FlagFor(List<DoodadFunc> funcs) => IsPickupWithoutSkill(funcs) ? LootableFlag : (byte)0;
 
     /// <summary>
     /// Tells if all a phase offers is loot that no skill belongs to

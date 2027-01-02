@@ -23,4 +23,15 @@ public class DoodadPickupFlagTests
         await Assert.That(Doodad.IsPickupWithoutSkill(mixed)).IsFalse();
         await Assert.That(Doodad.IsPickupWithoutSkill([])).IsFalse();
     }
+
+    /// <summary>
+    /// The record reader of the 3.5 client (x2game.dll, 0x39AE07C0) takes the third bit for its loot list
+    /// </summary>
+    [Test]
+    [Arguments("DoodadFuncLootItem", (byte)4)]
+    [Arguments("DoodadFuncFakeUse", (byte)0)]
+    public async Task FlagFor_PhaseOfAnObject_SetsOnlyTheLootBit(string type, byte expected)
+    {
+        await Assert.That(Doodad.FlagFor([new DoodadFunc { FuncType = type }])).IsEqualTo(expected);
+    }
 }
