@@ -322,8 +322,6 @@ public sealed partial class Mate
         if (IsStunned())
             return;
 
-        CorrectOwnerView(now);
-
         // Nothing interrupts a skill that is being cast or a leap that is under way
         if (SkillTask != null || ActiveSkillController is { State: SkillController.SCState.Running })
             return;

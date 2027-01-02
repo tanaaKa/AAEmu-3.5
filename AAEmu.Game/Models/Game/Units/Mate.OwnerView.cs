@@ -1,29 +1,21 @@
 ﻿using System.Numerics;
 using AAEmu.Game.Core.Managers;
-using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.Models.Game.Units.Movements;
 using AAEmu.Game.Models.StaticValues;
 
 namespace AAEmu.Game.Models.Game.Units;
 
 /// <summary>
-/// What the client of the owner shows of the pet. That client moves the pet itself outside of fights,
-/// so during a fight it has to be told where the server has led it.
+/// What the client of the owner reports about the pet. That client moves the pet itself outside of fights.
+/// Do not correct that with a blink packet. In game the owner jumped back to the place of the fight while those were sent.
 /// </summary>
 public sealed partial class Mate
 {
-    /// <summary>How far the owner may see the pet from its real place</summary>
-    private const float ViewTolerance = 2.5f;
-
-    private static readonly TimeSpan s_viewInterval = TimeSpan.FromMilliseconds(500);
-
     private readonly Lock _viewLock = new();
     private uint _clientTime;
     private DateTime _clientTimeAt;
-    private Vector3? _shownPlace;
-    private DateTime _nextViewCorrection;
-    private int _viewCorrections;
     private int _viewReports;
+    private float _viewDistance;
 
     /// <summary>
     /// Takes note of a movement the client of the owner sent for this pet
@@ -37,7 +29,7 @@ public sealed partial class Mate
             _viewReports++;
             // Positions on an object count from that object
             if (!move.Flags.HasFlag(MoveTypeFlags.StandingOnObject) || move.GcId <= 1)
-                _shownPlace = new Vector3(move.X, move.Y, move.Z);
+                _viewDistance = MathF.Max(_viewDistance, Vector3.Distance(new Vector3(move.X, move.Y, move.Z), Transform.World.Position));
         }
     }
 
@@ -59,30 +51,9 @@ public sealed partial class Mate
     {
         lock (_viewLock)
         {
-            _shownPlace = Transform.World.Position;
-            _nextViewCorrection = DateTime.UtcNow + s_viewInterval;
-            _viewCorrections = _viewReports = 0;
+            _viewReports = 0;
+            _viewDistance = 0f;
         }
-    }
-
-    /// <summary>
-    /// Places the pet for its owner when the owner still sees it somewhere else
-    /// </summary>
-    private void CorrectOwnerView(DateTime now)
-    {
-        if (Transform.Parent != null || GetOwnerCharacter() is not { } owner)
-            return;
-
-        var place = Transform.World.Position;
-        lock (_viewLock)
-        {
-            if (now < _nextViewCorrection || _shownPlace is { } shown && Vector3.Distance(shown, place) <= ViewTolerance)
-                return;
-            _nextViewCorrection = now + s_viewInterval;
-            _shownPlace = place;
-            _viewCorrections++;
-        }
-        owner.SendPacket(new SCBlinkUnitPacket(ObjId, 0f, 0f, place.X, place.Y, place.Z));
     }
 
     /// <summary>
@@ -101,6 +72,6 @@ public sealed partial class Mate
             return;
 
         lock (_viewLock)
-            Logger.Info($"Pet {Name} ({ObjId}) of {owner.Name} ends its fight, skills used: {DescribeUsedSkills()}, movements from the client meanwhile: {_viewReports}, places corrected for the owner: {_viewCorrections}");
+            Logger.Info($"Pet {Name} ({ObjId}) of {owner.Name} ends its fight, skills used: {DescribeUsedSkills()}, movements from the client meanwhile: {_viewReports}, farthest from its real place there: {_viewDistance:F1} m");
     }
 }
