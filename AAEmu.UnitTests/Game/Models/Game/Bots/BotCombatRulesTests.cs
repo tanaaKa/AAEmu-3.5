@@ -88,6 +88,16 @@ public class BotCombatRulesTests
     }
 
     [Test]
+    [Arguments(true, false, false)]
+    [Arguments(true, true, true)]
+    [Arguments(false, false, true)]
+    [Arguments(false, true, true)]
+    public async Task SuitsEnemy_SkillForPlayersOnly_IsNotUsedOnMonsters(bool playersOnly, bool enemyIsPlayer, bool expected)
+    {
+        await Assert.That(BotCombatRules.SuitsEnemy(playersOnly, enemyIsPlayer)).IsEqualTo(expected);
+    }
+
+    [Test]
     [Arguments(0f, 4f)]
     [Arguments(3f, 4f)]
     [Arguments(10f, 9f)]

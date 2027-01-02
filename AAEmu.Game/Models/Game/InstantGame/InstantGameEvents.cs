@@ -67,6 +67,8 @@ public partial class InstantGame
             if (_resultsSent)
                 return visitors;
 
+            GiveMissingRoles();
+
             if (TracksVisits && !_openingVisitsRecorded && Environment.TickCount64 >= _roundOpensAt)
             {
                 _openingVisitsRecorded = true;
@@ -226,6 +228,7 @@ public partial class InstantGame
             if (restoreBoth && !startNextRound)
                 RestoreKiller();
             _restoringRound = false;
+            SendBalanceLevels();
             if (OpeningSkillId != 0 && startNextRound)
                 foreach (var member in _members.Values)
                     UpdateOpeningSkillOffer(member);

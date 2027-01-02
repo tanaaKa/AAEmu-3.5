@@ -70,7 +70,11 @@ public class SpawnDoodad : SpecialEffectAction
                 break;
         }
         var (xx, yy) = MathUtil.AddDistanceToFrontDeg(1f, doodad.Transform.World.Position.X, doodad.Transform.World.Position.Y, rpy.Z + 90f); //  + 90f to Front
-        var zz = doodad.ParentWorld.Template.GeoData.GetHeight(doodad.Transform.World.Position); // WorldManager.Instance.GetHeight(doodad.Transform);
+        // The floor of a dungeon lies far above the terrain
+        var place = doodad.Transform.World.Position;
+        var zz = doodad.ParentWorld.Template is { IsMainWorld: false, Floor: { } floor }
+            ? floor.GetFloor(place.X, place.Y, place.Z)
+            : doodad.ParentWorld.Template.GeoData.GetHeight(place);
         doodad.SetPosition(xx, yy, zz, rpy.X, rpy.Y, rpy.Z);
         doodad.InitDoodad();
         if (delay > 0)

@@ -11,14 +11,11 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
     public override void Read(PacketStream stream)
     {
         var npcObjId = stream.ReadBc();
-        var npc = Connection.ActiveChar.ParentWorld.GetNpc(npcObjId);
-        if (npc == null || !npc.Template.Merchant)
-            return;
-
         var unkObjId = stream.ReadBc();
 
         var num = stream.ReadByte();
         var items = new List<Item>();
+        var locked = new HashSet<(SlotType Type, byte Slot)>();
         var missing = 0;
 
         for (var i = 0; i < num; i++)
@@ -32,6 +29,7 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
             _ = stream.ReadUInt32(); // type
             _ = stream.ReadUInt32(); // dbSlaveId
             _ = stream.ReadUInt32(); // type
+            locked.Add((slotType, slot));
 
             Item item = null;
             if (slotType == SlotType.Equipment)
@@ -46,6 +44,13 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
                 items.Add(item);
         }
 
+        var npc = Connection.ActiveChar.ParentWorld.GetNpc(npcObjId);
+        if (npc == null || !npc.Template.Merchant)
+        {
+            SlotLocks.Release(Connection.ActiveChar, locked);
+            return;
+        }
+
         if (missing > 0)
             Logger.Warn($"{missing} of {num} items {Connection.ActiveChar.Name} wants to sell are not in their slots, packet {Convert.ToHexString(stream.GetBytes())}");
 
@@ -56,12 +61,14 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
             if (!item.Template.Sellable)
                 continue;
 
+            var slot = (item.SlotType, (byte)item.Slot);
             if (!Connection.ActiveChar.BuyBackItems.AddOrMoveExistingItem(ItemTaskType.StoreSell, item))
             {
                 Logger.Warn($"Failed to move sold itemId {item.Id} ({item.TemplateId}) to BuyBack ItemContainer for {Connection.ActiveChar.Name}");
                 continue;
             }
 
+            locked.Remove(slot);
             // The buyback container is never saved, so the old row would bring the item back at the next login
             ItemManager.Instance.MarkItemForDbDeletion(item.Id);
             money += (int)(item.Template.Refund * ItemManager.Instance.GetGradeTemplate(item.Grade).RefundMultiplier / 100f) *
@@ -69,6 +76,8 @@ public class CSSellItemsPacket() : GamePacket(CSOffsets.CSSellItemsPacket, 5)
         }
 
         Connection.ActiveChar.ChangeMoney(SlotType.Inventory, money);
+        // The client waits for an answer about every slot, also about those that were not sold
+        SlotLocks.Release(Connection.ActiveChar, locked);
         /*
         Connection.ActiveChar.Money += money;
         tasks.Add(new MoneyChange(money));

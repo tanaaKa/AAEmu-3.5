@@ -33,6 +33,9 @@ public sealed class BotSkillFacts
     /// <summary>Whether it hurts anybody</summary>
     public bool DealsDamage { get; }
 
+    /// <summary>Damage that does not depend on who uses it, 0 for a skill without any</summary>
+    public int FixedDamage { get; }
+
     /// <summary>How long its user stands still for it, in milliseconds</summary>
     public int CastMs { get; }
 
@@ -55,6 +58,7 @@ public sealed class BotSkillFacts
 
         var damage = effects.OfType<DamageEffect>().ToList();
         DealsDamage = damage.Count > 0;
+        FixedDamage = damage.Where(effect => effect.UseFixedDamage).Select(effect => effect.FixedMin).DefaultIfEmpty().Max();
         BonusTags = damage.Where(effect => effect.TargetBuffTagId > 0 && effect.TargetBuffBonusMul > WorthwhileBonus)
             .Select(effect => effect.TargetBuffTagId).Distinct().ToList();
         var refusals = template.Effects.Where(effect => effect.Template is BuffEffect).Select(effect => effect.TargetNoBuffTagId).Distinct().ToList();

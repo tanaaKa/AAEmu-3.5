@@ -5,6 +5,7 @@ using AAEmu.Game.Models.Game.DoodadObj.Static;
 using AAEmu.Game.Models.Game.NPChar;
 using AAEmu.Game.Models.Game.Units;
 using AAEmu.Game.Models.Game.World;
+using AAEmu.Game.Physics.Static;
 
 namespace AAEmu.Game.Models.Game.Skills.Effects.SpecialEffects;
 
@@ -71,6 +72,15 @@ public class MoveToGround : SpecialEffectAction
         if (terrain.GeoData?.TryGroundNear(landing.X, landing.Y, landing.Z, out var height) == true)
         {
             landing.Z = height;
+            return true;
+        }
+
+        // The floor of a dungeon lies far above the terrain
+        if (terrain is { IsMainWorld: false, Floor: { } floor })
+        {
+            landing.Z = floor.GetLanding(landing.X, landing.Y, landing.Z) is { } ground && landing.Z - ground <= NpcGroundResolver.FarBelowMetres
+                ? ground
+                : floor.GetFloor(landing.X, landing.Y, landing.Z);
             return true;
         }
 

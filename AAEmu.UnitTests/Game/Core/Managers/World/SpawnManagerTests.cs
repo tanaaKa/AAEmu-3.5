@@ -186,4 +186,30 @@ public class SpawnManagerTests
         await Assert.That(manager.GetPlayerDoodads(3).Count).IsEqualTo(500);
         await Assert.That(manager.GetPlayerDoodads(99).Count).IsEqualTo(0);
     }
+
+    [Test]
+    public async Task PickNpc_TwoNpcsWithWeights_BothComeInTheirShare()
+    {
+        var template = new NpcSpawnerTemplate
+        {
+            Npcs =
+            [
+                new NpcSpawnerNpc { MemberId = Guard, MemberType = "Npc", Weight = 80f },
+                new NpcSpawnerNpc { MemberId = Smith, MemberType = "Npc", Weight = 20f },
+                new NpcSpawnerNpc { MemberId = Unknown, MemberType = "Npc", Weight = 0f }
+            ]
+        };
+
+        var picks = Enumerable.Range(0, 4000).Select(_ => SpawnManager.PickNpc(template, Unknown)).ToList();
+
+        await Assert.That(picks).DoesNotContain(Unknown);
+        await Assert.That(picks.Count(id => id == Guard)).IsBetween(3000, 3400);
+    }
+
+    [Test]
+    public async Task PickNpc_NoSpawner_TakesTheOneOfTheFile()
+    {
+        await Assert.That(SpawnManager.PickNpc(null, Guard)).IsEqualTo(Guard);
+        await Assert.That(SpawnManager.PickNpc(new NpcSpawnerTemplate { Npcs = [] }, Guard)).IsEqualTo(Guard);
+    }
 }

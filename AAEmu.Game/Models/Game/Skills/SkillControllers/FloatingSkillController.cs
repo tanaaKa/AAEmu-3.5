@@ -335,6 +335,13 @@ public class FloatingSkillController : SkillController
             return NpcGroundResolver.IsUsableHeight(z) ? z : _start.Z;
         }
 
+        // The floor of a dungeon lies far above the terrain
+        if (Owner.ParentWorld.Template is { IsMainWorld: false, Floor: { } floor })
+        {
+            var place = Owner.Transform.World.Position;
+            return floor.GetFloor(place.X, place.Y, _start.Z);
+        }
+
         var geoZ = Owner.ParentWorld.Template.GeoData.GetHeight(Owner.Transform.World.Position);
         return geoZ > 0 ? geoZ : _start.Z;
     }

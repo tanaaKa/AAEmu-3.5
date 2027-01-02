@@ -369,10 +369,10 @@ public partial class Character : Unit, ICharacter
         get
         {
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Str);
-            var parameters = new Dictionary<string, double> { ["level"] = Level };
+            var parameters = new Dictionary<string, double> { ["level"] = StatLevel };
             var result = formula.Evaluate(parameters);
             var res = result;
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
                 if (item is EquipItem equip)
                     res += equip.Str;
             res = CalculateWithBonuses(res, UnitAttribute.Str);
@@ -387,9 +387,9 @@ public partial class Character : Unit, ICharacter
         get
         {
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Dex);
-            var parameters = new Dictionary<string, double> { ["level"] = Level };
+            var parameters = new Dictionary<string, double> { ["level"] = StatLevel };
             var res = formula.Evaluate(parameters);
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
                 if (item is EquipItem equip)
                     res += equip.Dex;
             res = CalculateWithBonuses(res, UnitAttribute.Dex);
@@ -404,9 +404,9 @@ public partial class Character : Unit, ICharacter
         get
         {
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Sta);
-            var parameters = new Dictionary<string, double> { ["level"] = Level };
+            var parameters = new Dictionary<string, double> { ["level"] = StatLevel };
             var res = formula.Evaluate(parameters);
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
                 if (item is EquipItem equip)
                     res += equip.Sta;
             res = CalculateWithBonuses(res, UnitAttribute.Sta);
@@ -421,9 +421,9 @@ public partial class Character : Unit, ICharacter
         get
         {
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Int);
-            var parameters = new Dictionary<string, double> { ["level"] = Level };
+            var parameters = new Dictionary<string, double> { ["level"] = StatLevel };
             var res = formula.Evaluate(parameters);
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
                 if (item is EquipItem equip)
                     res += equip.Int;
             res = CalculateWithBonuses(res, UnitAttribute.Int);
@@ -438,9 +438,9 @@ public partial class Character : Unit, ICharacter
         get
         {
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Spi);
-            var parameters = new Dictionary<string, double> { ["level"] = Level };
+            var parameters = new Dictionary<string, double> { ["level"] = StatLevel };
             var res = formula.Evaluate(parameters);
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
                 if (item is EquipItem equip)
                     res += equip.Spi;
             res = CalculateWithBonuses(res, UnitAttribute.Spi);
@@ -455,7 +455,7 @@ public partial class Character : Unit, ICharacter
         get
         {
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Fai);
-            var parameters = new Dictionary<string, double> { ["level"] = Level };
+            var parameters = new Dictionary<string, double> { ["level"] = StatLevel };
             var res = formula.Evaluate(parameters);
             res = CalculateWithBonuses(res, UnitAttribute.Fai);
 
@@ -472,7 +472,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.MaxHealth);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -496,7 +496,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.HealthRegen);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -521,7 +521,7 @@ public partial class Character : Unit, ICharacter
                 UnitFormulaKind.PersistentHealthRegen);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -546,7 +546,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.MaxMana);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -570,7 +570,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.ManaRegen);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -595,7 +595,7 @@ public partial class Character : Unit, ICharacter
                 UnitFormulaKind.PersistentManaRegen);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -738,7 +738,7 @@ public partial class Character : Unit, ICharacter
         }
     }
 
-    public override float LevelDps => GetLevelDps(Level);
+    public override float LevelDps => GetLevelDps(StatLevel);
 
     internal override float GetLevelDps(int level)
     {
@@ -764,7 +764,7 @@ public partial class Character : Unit, ICharacter
     {
         get
         {
-            var weapon = (Weapon)Inventory.Equipment.GetItemBySlot((int)EquipmentItemSlot.Mainhand);
+            var weapon = StatWeapon(EquipmentItemSlot.Mainhand);
             var res = (weapon?.Dps ?? 0) * 1000f;
             res += Str / 5f * 1000f;
             res = (float)CalculateWithBonuses(res, UnitAttribute.MainhandDps);
@@ -782,7 +782,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.MeleeDpsInc);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -802,7 +802,7 @@ public partial class Character : Unit, ICharacter
     {
         get
         {
-            var weapon = (Weapon)Inventory.Equipment.GetItemBySlot((int)EquipmentItemSlot.Offhand);
+            var weapon = StatWeapon(EquipmentItemSlot.Offhand);
             var res = weapon?.Dps ?? 0;
             // res += Str / 10f;
             res = (float)CalculateWithBonuses(res, UnitAttribute.OffhandDps);
@@ -816,7 +816,7 @@ public partial class Character : Unit, ICharacter
     {
         get
         {
-            var weapon = (Weapon)Inventory.Equipment.GetItemBySlot((int)EquipmentItemSlot.Ranged);
+            var weapon = StatWeapon(EquipmentItemSlot.Ranged);
             var res = (weapon?.Dps ?? 0) * 1000f;
             res += Dex / 5f * 1000f;
             res = (float)CalculateWithBonuses(res, UnitAttribute.RangedDps);
@@ -834,7 +834,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.RangedDpsInc);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -854,7 +854,7 @@ public partial class Character : Unit, ICharacter
     {
         get
         {
-            var weapon = (Weapon)Inventory.Equipment.GetItemBySlot((int)EquipmentItemSlot.Mainhand);
+            var weapon = StatWeapon(EquipmentItemSlot.Mainhand);
             var res = (weapon?.MDps ?? 0) * 1000f;
             res += Int / 5f * 1000f;
             res = (float)CalculateWithBonuses(res, UnitAttribute.SpellDps);
@@ -872,7 +872,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.SpellDpsInc);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -892,7 +892,7 @@ public partial class Character : Unit, ICharacter
     {
         get
         {
-            var weapon = (Weapon)Inventory.Equipment.GetItemBySlot((int)EquipmentItemSlot.Mainhand);
+            var weapon = StatWeapon(EquipmentItemSlot.Mainhand);
             var res = (weapon?.HDps ?? 0) * 1000;
             res += Spi / 5f * 1000f;
             res = CalculateWithBonuses(res, UnitAttribute.HealDps);
@@ -909,7 +909,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.HealDpsInc);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["spi"] = Spi
             };
             var res = formula.Evaluate(parameters);
@@ -1158,7 +1158,7 @@ public partial class Character : Unit, ICharacter
             var formula = FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Armor);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -1167,7 +1167,7 @@ public partial class Character : Unit, ICharacter
                 ["fai"] = Fai
             };
             var res = (int)formula.Evaluate(parameters);
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
             {
                 switch (item)
                 {
@@ -1198,7 +1198,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.MagicResist);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level,
+                ["level"] = StatLevel,
                 ["str"] = Str,
                 ["dex"] = Dex,
                 ["sta"] = Sta,
@@ -1207,7 +1207,7 @@ public partial class Character : Unit, ICharacter
                 ["fai"] = Fai
             };
             var res = (int)formula.Evaluate(parameters);
-            foreach (var item in Equipment.Items)
+            foreach (var item in StatGear)
             {
                 switch (item)
                 {
@@ -1285,7 +1285,7 @@ public partial class Character : Unit, ICharacter
                 FormulaManager.Instance.GetUnitFormula(FormulaOwnerType.Character, UnitFormulaKind.Facet);
             var parameters = new Dictionary<string, double>
             {
-                ["level"] = Level
+                ["level"] = StatLevel
             };
             var res = formula.Evaluate(parameters);
             res = CalculateWithBonuses(res, UnitAttribute.Facets);
@@ -1741,7 +1741,10 @@ public partial class Character : Unit, ICharacter
         SendPacket(new SCGamePointChangedPacket(points));
     }
 
-    public override int GetAbLevel(AbilityType type)
+    public override int GetAbLevel(AbilityType type) => BalanceLevel > 0 ? BalanceLevel : GetTrainedAbLevel(type);
+
+    /// <summary>The level a skill tree has reached, whatever level a match lends the character</summary>
+    internal int GetTrainedAbLevel(AbilityType type)
     {
         if (type == AbilityType.General) return Level;
         return ExperienceManager.Instance.GetLevelFromExp(Abilities.Abilities[type].Exp, out _);
@@ -2167,10 +2170,14 @@ public partial class Character : Unit, ICharacter
         base.ReduceCurrentHp(attacker, value, killReason, damageType);
     }
 
+    /// <summary>When the client was last told to free all slots that are not in use</summary>
+    internal DateTime SlotLocksReleasedAt { get; set; }
+
     public void DoRepair(List<Item> items)
     {
         var tasks = new List<ItemTask>();
         var repairCost = 0;
+        var repaired = new HashSet<Item>();
 
         foreach (var item in items)
         {
@@ -2231,14 +2238,21 @@ public partial class Character : Unit, ICharacter
             repairCost += currentRepairCost;
 
             tasks.Add(new ItemUpdate(item));
+            repaired.Add(item);
         }
 
         if (repairCost > 0)
         {
             ChangeMoney(SlotType.Inventory, -repairCost);
         }
+        else
+        {
+            // The client locks the money for every repair
+            SlotLocks.ReleaseMoney(this);
+        }
 
         Connection.SendPacket(new SCItemTaskSuccessPacket(ItemTaskType.Repair, tasks, []));
+        SlotLocks.Release(this, items.Where(item => item != null && !repaired.Contains(item)).Select(item => (item.SlotType, (byte)item.Slot)));
 
         if (tasks.Count > 0)
             AchievementManager.Instance.ReportItemFixed(this, tasks.Count);

@@ -574,7 +574,7 @@ public partial class Npc : Unit
                 if (bonus.Template.ModifierType == UnitModifierType.Percent)
                     res += (int)(res * bonus.Value / 100f);
                 else
-                    res += bonus.Value;
+                    res += bonus.Value / 1000f; // Stored in thousandths like the result
             }
 
             return (int)(res * 1000);
@@ -631,7 +631,7 @@ public partial class Npc : Unit
                 if (bonus.Template.ModifierType == UnitModifierType.Percent)
                     res += (int)(res * bonus.Value / 100f);
                 else
-                    res += bonus.Value;
+                    res += bonus.Value / 1000f; // Stored in thousandths like the result
             }
 
             return (int)(res * 1000);
@@ -651,7 +651,7 @@ public partial class Npc : Unit
                 if (bonus.Template.ModifierType == UnitModifierType.Percent)
                     res += (int)(res * bonus.Value / 100f);
                 else
-                    res += bonus.Value;
+                    res += bonus.Value / 1000f; // Stored in thousandths like the result
             }
 
             return (int)(res * 1000);
@@ -708,7 +708,7 @@ public partial class Npc : Unit
                 if (bonus.Template.ModifierType == UnitModifierType.Percent)
                     res += (int)(res * bonus.Value / 100f);
                 else
-                    res += bonus.Value;
+                    res += bonus.Value / 1000f; // Stored in thousandths like the result
             }
 
             return (int)(res * 1000);

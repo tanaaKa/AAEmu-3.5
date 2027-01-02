@@ -9,7 +9,8 @@
     }
   },
   {
-    "UnitId": 12190,
+    "UnitId": 8843,
+    "PickFromSpawnerId": 11738,
     "Position": {
       "X": 288.5,
       "Y": 236.3,

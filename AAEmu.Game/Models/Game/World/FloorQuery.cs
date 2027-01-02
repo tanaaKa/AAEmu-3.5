@@ -34,6 +34,10 @@ public sealed class FloorQuery(WorldTemplate template, StaticGeometryManager geo
         if (terrain is { } ground && MathF.Abs(ground - near) <= SameLevel)
             return built > ground ? built.Value : ground;
 
+        // The rooms of a dungeon hang high above the terrain, which is no floor there
+        if (!template.IsMainWorld && terrain < near - NpcGroundResolver.FarBelowMetres)
+            terrain = null;
+
         return Nearest(near, built, NavigationFloor(x, y, near), terrain) ?? terrain ?? near;
     }
 

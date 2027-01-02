@@ -104,6 +104,27 @@ public class SkillEffectConsumptionTests
     }
 
     [Test]
+    [Arguments(25817u, 1)]
+    [Arguments(25818u, 0)]
+    public async Task CountReagents_PackOnTheBack_CountsForItsSkill(uint asked, int expected)
+    {
+        var back = new ItemContainer(0, SlotType.Equipment, false, null);
+        var pack = new Item(0, 77, new ItemTemplate { Id = 25817 }, 1) { SlotType = SlotType.Equipment, Slot = (int)EquipmentItemSlot.Backpack, HoldingContainer = back };
+        back.Items.Add(pack);
+        SetField(_caster.Inventory, "<Equipment>k__BackingField", back);
+
+        await Assert.That(Skill.CountReagents(_caster, asked)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task CountReagents_ItemsInTheBag_AreStillCounted()
+    {
+        AddItem(210, 4);
+
+        await Assert.That(Skill.CountReagents(_caster, 210)).IsEqualTo(4);
+    }
+
+    [Test]
     public async Task LaterEffectDoesNotHideSourceItemCost()
     {
         var source = AddItem(201, 12);

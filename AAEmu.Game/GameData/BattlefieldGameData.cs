@@ -40,7 +40,8 @@ public class BattlefieldGameData : Singleton<BattlefieldGameData>, IGameDataLoad
                     var bf = new Battlefield
                     {
                         Id = reader.GetUInt32("id"),
-                        ZoneKey = reader.GetUInt32("zone_key")
+                        ZoneKey = reader.GetUInt32("zone_key"),
+                        BalanceLevel = reader.GetByte("balance_level", 0)
                     };
 
                     _battlefields.Add(bf.Id, bf);

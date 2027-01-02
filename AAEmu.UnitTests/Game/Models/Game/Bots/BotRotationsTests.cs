@@ -67,6 +67,15 @@ public class BotRotationsTests
     }
 
     [Test]
+    public async Task Rules_SkillsThatBuildAWall_AreNotUsedOnMonsters()
+    {
+        await Assert.That(BotRotations.TryFind("Boneyard", out var boneyard)).IsTrue();
+        await Assert.That(boneyard.PlayersOnly).IsTrue();
+        await Assert.That(BotRotations.TryFind("Imprison", out var imprison)).IsTrue();
+        await Assert.That(imprison.Use).IsEqualTo(BotSkillUse.Avoid);
+    }
+
+    [Test]
     public async Task Rules_EveryAttackThatHitsAPlace_IsAnAttack()
     {
         foreach (var use in Enum.GetValues<BotSkillUse>())

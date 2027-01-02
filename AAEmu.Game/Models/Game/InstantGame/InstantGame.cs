@@ -105,8 +105,9 @@ public partial class InstantGame
 
             if (_members.TryGetValue(character, out var member))
             {
-                if (_battlefield.RuleSet.UsesSoloRounds)
+                if (_battlefield.RuleSet.UsesSoloRounds || HasOpeningBuffSelection)
                     RemoveMatchEffects(member);
+                SetBalanceLevel(character, 0);
                 if (!character.IsOnline && character.OriginFaction is { } faction)
                 {
                     character.Faction = faction;
@@ -244,7 +245,7 @@ public partial class InstantGame
     }
 
     public uint BattlefieldId => _battlefield.Id;
-    private bool HasOpeningBuffSelection => _battlefield.RuleSet.UsesSoloRounds && _battlefield.PickBuffIds.Count > 0;
+    private bool HasOpeningBuffSelection => _battlefield.PickBuffIds.Count > 0;
 
     internal void PickBuff(Character character, uint buffId, ulong qualifiedId)
     {
@@ -256,9 +257,57 @@ public partial class InstantGame
                 member.HasPickedBuff || !_battlefield.PickBuffIds.Contains(buffId))
                 return;
 
-            if (character.Buffs is Buffs buffs)
-                member.HasPickedBuff = buffs.TryAddBuff(buffId, character, member);
+            GiveRole(member, buffId);
         }
+    }
+
+    private static void GiveRole(InstantGameTeamMember member, uint buffId)
+    {
+        var character = member.Character;
+        if (character.Buffs is not Buffs buffs)
+            return;
+
+        member.HasPickedBuff = buffs.TryAddBuff(buffId, character, member);
+        _log.Info($"Arena role {buffId} for {character.Name}, accepted {member.HasPickedBuff}");
+    }
+
+    /// <summary>Whoever did not choose a role in time gets one that fits</summary>
+    private void GiveMissingRoles()
+    {
+        if (!HasOpeningBuffSelection)
+            return;
+
+        foreach (var member in _members.Values)
+            if (!member.HasPickedBuff && member.Character.IsOnline && _characterCorps.ContainsKey(member.Character))
+                GiveRole(member, ArenaRoles.ChooseFor(member.Character, _battlefield.PickBuffIds));
+        SendBalanceLevels();
+    }
+
+    private void SetBalanceLevel(Character character, byte level)
+    {
+        if (character.BalanceLevel == level)
+            return;
+
+        character.SetBalanceLevel(level);
+        var packet = new SCBalanceLevelChangedPacket(character.ObjId, level);
+        BroadcastPacket(packet);
+        if (!_players.Contains(character) && character.IsOnline)
+            character.SendPacket(packet);
+        if (level != 0)
+            return;
+
+        // The role can give more health than the own gear
+        character.Hp = Math.Min(character.Hp, character.MaxHp);
+        character.Mp = Math.Min(character.Mp, character.MaxMp);
+        character.BroadcastPacket(new SCUnitPointsPacket(character.ObjId, character.Hp, character.Mp, character.HighAbilityRsc), true);
+    }
+
+    /// <summary>A client forgets the level of an opponent it did not see when it was sent</summary>
+    private void SendBalanceLevels()
+    {
+        foreach (var character in _players)
+            if (character.BalanceLevel > 0)
+                BroadcastPacket(new SCBalanceLevelChangedPacket(character.ObjId, character.BalanceLevel));
     }
 
     public InstantCorps GetCorps()
@@ -340,7 +389,7 @@ public partial class InstantGame
         var now = PacketTime();
         BroadcastPacket(new SCInstantGameStartPacket(_zoneInstanceId, now + OpeningCountdownMs, now));
 
-        if (TracksVisits || OpeningSkillId != 0 || _battlefield.RuleSet.OpeningDoodadPhases.Count > 0)
+        if (TracksVisits || HasOpeningBuffSelection || OpeningSkillId != 0 || _battlefield.RuleSet.OpeningDoodadPhases.Count > 0)
             After(TimeSpan.FromMilliseconds(OpeningCountdownMs), () =>
             {
                 var now = DateTime.UtcNow;
@@ -381,6 +430,7 @@ public partial class InstantGame
                 if (!character.IsOnline)
                     continue;
 
+                SetBalanceLevel(character, _battlefield.BalanceLevel);
                 ResetCharacter(character);
                 if (HasOpeningBuffSelection && _members.TryGetValue(character, out var member) && character.Buffs is Buffs buffs)
                     buffs.TryAddBuff((uint)BuffConstants.BattlefieldParticipant, character, member);
@@ -423,6 +473,9 @@ public partial class InstantGame
         if (HasOpeningBuffSelection)
             foreach (var member in _members.Values)
                 RemoveMatchEffects(member);
+        // Whoever left can already be in the next match
+        foreach (var character in _players.ToArray())
+            SetBalanceLevel(character, 0);
         After(TimeSpan.FromMinutes(_battlefield.RuleSet.TimeEnding), DestroyInstantGame);
 
         if (_battlefield.ParticipationRewardItemId is > 0 and var rewardId)
@@ -562,6 +615,7 @@ public partial class InstantGame
                 character.SetFaction(faction.Id);
             // The arena removes every buff when it starts. The client gets this one before it loads.
             character.GivePatronBuff();
+            GroupLevelBuffs.Refresh(character);
             if (character.MainWorldPosition is not { } returnPosition)
             {
                 _log.Warn($"Character {character.Name} ({character.Id}) does not have MainWorldPosition when leaving instant game!");
@@ -613,21 +667,20 @@ public partial class InstantGame
     {
         character.Hp = character.MaxHp;
         character.Mp = character.MaxMp;
-        var points = new SCUnitPointsPacket(character.ObjId, character.Hp, character.Mp, character.HighAbilityRsc);
-        if (!protectResurrection)
-            character.BroadcastPacket(points, true);
 
-        if (preserveEffectsOf != null && character.Buffs is Buffs buffs)
-            buffs.RemoveEffects(effect => !ReferenceEquals(effect.LifetimeScope, preserveEffectsOf));
+        // Learned passives and race traits belong to the character and nothing would bring them back
+        if (character.Buffs is Buffs buffs)
+            buffs.RemoveEffects(effect => !effect.Passive &&
+                (preserveEffectsOf == null || !ReferenceEquals(effect.LifetimeScope, preserveEffectsOf)));
         else
             character.Buffs.RemoveAllEffects();
+        character.UpdateGearBonuses(null, null);
 
-        if (protectResurrection)
-        {
-            if (character.Buffs is Buffs revivalBuffs)
-                revivalBuffs.TryAddBuff((uint)BuffConstants.TeleportProtection, character, preserveEffectsOf);
-            character.BroadcastPacket(points, true);
-        }
+        character.Hp = character.MaxHp;
+        character.Mp = character.MaxMp;
+        if (protectResurrection && character.Buffs is Buffs revivalBuffs)
+            revivalBuffs.TryAddBuff((uint)BuffConstants.TeleportProtection, character, preserveEffectsOf);
+        character.BroadcastPacket(new SCUnitPointsPacket(character.ObjId, character.Hp, character.Mp, character.HighAbilityRsc), true);
 
         character.ResetAllSkillCooldowns(false);
     }

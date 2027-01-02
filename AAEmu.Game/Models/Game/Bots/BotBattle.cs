@@ -289,6 +289,13 @@ public sealed class BotBattleSide(BotBattle battle, Vector3 meeting)
 
     public bool IsBeaten => IsGone || BotBattleRules.IsBeaten(Standing, _size);
 
+    /// <summary>A raid that has not set off yet does not go any more</summary>
+    public void CallOff(string why)
+    {
+        if (Outing is { Stage: BotOutingStage.Gathering } outing)
+            outing.End(why);
+    }
+
     /// <summary>Counts who is there when the fight begins</summary>
     public void Begin()
     {
@@ -330,12 +337,13 @@ public sealed class BotBattleSide(BotBattle battle, Vector3 meeting)
     }
 
     /// <summary>
-    /// Whether a fighter stays on somebody. Whoever keeps hitting it is always fought, others only on the field and until the battle is over.
+    /// Whether a fighter stays on somebody. Whoever keeps hitting it is always fought, and so are enemies it meets on its way.
+    /// Once the battle is on, others are only fought on the field and until it is over.
     /// </summary>
     public bool MayKeep(Character character, Unit target)
     {
         return target is not Character player || character.IsInDuel || character.IsActivelyHostile(player)
-            || (battle.Stage == BotBattleStage.Fighting && IsOnField(player));
+            || battle.Stage == BotBattleStage.Gathering || (battle.Stage == BotBattleStage.Fighting && IsOnField(player));
     }
 
     /// <summary>
@@ -415,6 +423,11 @@ public sealed class BotBattle
     {
         switch (Stage)
         {
+            // Nobody can be attacked any more, the raids would only stand among each other
+            case BotBattleStage.Gathering or BotBattleStage.Fighting when !BotBattleRules.MayMeet(ZoneState):
+                End(null, "there is peace now");
+                break;
+
             case BotBattleStage.Gathering when First.IsGone || Second.IsGone:
                 End(null, "one side did not come");
                 break;
@@ -444,6 +457,8 @@ public sealed class BotBattle
         if (winner != null)
             Interlocked.Increment(ref s_won);
         Stage = BotBattleStage.Over;
+        First.CallOff(why);
+        Second.CallOff(why);
         Logger.Info($"Battle in {BotChatter.ZoneName(Ground.ZoneGroupId)} is over, {why}, {First.Standing} against {Second.Standing} left");
     }
 }

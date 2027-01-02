@@ -534,6 +534,8 @@ public class SpawnManager(WorldInstance parentWorld)
                 {
                     entry++;
                     npcSpawnerFromFile.ParentWorld = World;
+                    if (npcSpawnerFromFile.PickFromSpawnerId > 0)
+                        npcSpawnerFromFile.UnitId = PickNpc(NpcGameData.Instance.GetNpcSpawnerTemplate(npcSpawnerFromFile.PickFromSpawnerId), npcSpawnerFromFile.UnitId);
 
                     // Fallback only: designer patrols and placements already registered from npc_spawners.g.
                     if (PathWalkerRules.JsonPatrolSupersededByClient(npcSpawnerFromFile.FollowPath,
@@ -580,6 +582,17 @@ public class SpawnManager(WorldInstance parentWorld)
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// One of the NPCs a spawner of the game data lists, by their weights
+    /// </summary>
+    /// <param name="template">The spawner</param>
+    /// <param name="otherwise">The NPC for a spawner that is missing or lists none</param>
+    internal static uint PickNpc(NpcSpawnerTemplate template, uint otherwise)
+    {
+        var npcs = template?.Npcs?.Where(npc => npc is { MemberType: "Npc", Weight: > 0f }).ToList();
+        return npcs is { Count: > 0 } ? npcs.RandomElementByWeight(npc => npc.Weight)?.MemberId ?? otherwise : otherwise;
     }
 
     private static string[] ReverseSpawnFiles(string[] spawnFiles)

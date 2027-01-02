@@ -877,12 +877,14 @@ public class Skill
                 if (useItem == null)
                 {
                     Logger.Warn("SkillItem does not exists {0} (templateId: {1})", castItem.ItemId, castItem.ItemTemplateId);
+                    FinishStoppedCast(unit);
                     return; // Item does not exists
                 }
 
                 if (useItem.HoldingContainer.OwnerId != player.Id)
                 {
                     Logger.Warn("SkillItem {0} (itemId:{1}) is not owned by player {2} ({3})", useItem.Template.Name, useItem.Id, player.Name, player.Id);
+                    FinishStoppedCast(unit);
                     return; // Item is not in the player's possessions
                 }
 
@@ -891,6 +893,7 @@ public class Skill
                 if (itemCount < itemsRequired)
                 {
                     Logger.Warn("SkillItem, player does not own enough of {0} (count: {1}/{2}, templateId: {3})", useItem.Id, itemCount, itemsRequired, castItem.ItemTemplateId);
+                    FinishStoppedCast(unit);
                     return; // not enough of item
                 }
             }
@@ -1064,6 +1067,19 @@ public class Skill
     }
 
     /// <summary>
+    /// Tells the clients that a skill is over whose effects failed. The item it came from stays locked without this.
+    /// </summary>
+    private void EndFailedEffects(BaseUnit caster)
+    {
+        if (TlId == 0)
+            return;
+
+        caster?.BroadcastPacket(new SCSkillEndedPacket(TlId), true);
+        SkillTlIdManager.ReleaseId(TlId);
+        TlId = 0;
+    }
+
+    /// <summary>
     /// Applies the effects and ends the skill.
     /// Effects that wait get a thread of their own. A monster uses its skills in the loop that moves all monsters,
     /// which stood still for as long as one of them spoke.
@@ -1072,8 +1088,16 @@ public class Skill
     {
         if (!Template.EffectsTakeTime)
         {
-            ApplyEffects(caster, casterCaster, target, targetCaster, skillObject);
-            EndSkill(caster);
+            try
+            {
+                ApplyEffects(caster, casterCaster, target, targetCaster, skillObject);
+                EndSkill(caster);
+            }
+            catch
+            {
+                EndFailedEffects(caster);
+                throw;
+            }
             return;
         }
 
@@ -1089,6 +1113,7 @@ public class Skill
             catch (Exception e)
             {
                 Logger.Error(e, $"Effects of skill {Template.Id} failed for {caster?.Name} ({caster?.ObjId})");
+                EndFailedEffects(caster);
             }
             finally
             {
@@ -1416,8 +1441,7 @@ public class Skill
                     var foundValidReagents = false;
                     foreach (var reagent in reagents)
                     {
-                        player.Inventory.Bag.GetAllItemsByTemplate(reagent.ItemId, -1, out _, out var totalCount);
-                        if (totalCount >= reagent.Amount)
+                        if (CountReagents(player, reagent.ItemId) >= reagent.Amount)
                         {
                             consumedItemTemplates.Add((reagent.ItemId, reagent.Amount));
                             foundValidReagents = true;
@@ -1590,6 +1614,17 @@ public class Skill
         }
 
         effects.RemoveRange(kept, effects.Count - kept);
+    }
+
+    /// <summary>
+    /// How many items of a kind a player has for a skill, in the bag and carried on the back
+    /// </summary>
+    internal static int CountReagents(Character player, uint itemId)
+    {
+        player.Inventory.Bag.GetAllItemsByTemplate(itemId, -1, out _, out var count);
+        // A trade pack is never in the bag
+        var carried = player.Inventory.Equipment?.GetItemBySlot((int)EquipmentItemSlot.Backpack);
+        return carried?.TemplateId == itemId ? count + carried.Count : count;
     }
 
     private bool TryQueueEffectItemConsumption(Character player, SkillCaster caster, List<(BaseUnit target, SkillEffect effect)> effects,

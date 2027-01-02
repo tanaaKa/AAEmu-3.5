@@ -35,6 +35,7 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
 - Defend themselves, attack a target on command, and hunt on their own (verified).
 - Auto attack, skill use, rest at low health, revive after death (verified).
 - Skill rotations per skill tree: heals when hurt, buffs, attacks in a set order (untested).
+- Boneyard, the ring of bones of the Archery tree, is only cast on players and other bots. Around a monster it blocks the view of the party (untested in game).
 - **Builds** (`RoleBuilds`): the three skill trees of a bot fit together and make a tank, a healer or a damage dealer. About one new bot in five is a tank and one in five a healer. Bots from before get matching second and third trees at login, their first tree stays. A tank carries a sword and a shield (untested in game).
 - Classes and rotations follow the AA Classic wiki (wiki.aa-classic.com), 21 classes in all. `SkillChains` lets bots follow a skill with one that profits from its effect, `GroundSkills` has them aim area skills at a place, `Leaps` allows skills that move the bot. All three are on by default (tested offline).
 - New bots only start near quest givers that have monsters of a fitting level around them. Trade packs whose craft asks for a higher level are bought instead of made.
@@ -111,6 +112,7 @@ On the files of a 3.5 client the routes, the ground heights and the dungeon maps
   - An order such as `follow` brings a bot over at once.
   - In a group called for PvP the bots help each other and the player against everybody who attacks one of them, also against bots. They only start fights themselves with `Pvp` on.
 - **Fight tactics** (`InterruptCasts`, `DodgeCasts`). A bot uses a stun, trip or silence on an enemy in a long cast. In a party everyone but the tank steps away from an enemy casting a skill that hits around itself. `BossRules` names, per NPC, the skills to run from and the skills to interrupt.
+- **Safe zones** (`DodgeCasts`). When an enemy casts something that kills everybody around it, bots break off their own cast and run into the area a friendly NPC protects, such as the ward against the howl of Prince Hieronimus (played through on the test bench, not yet in game).
 - **Parties of bots** (`BotGroups`). Bots that hunt near each other, of one faction and close in level, form a party for 20 to 45 minutes. One leads and keeps hunting, the others follow and fight what it fights. Players can join when they answer the call or whisper the leader.
 
 ## Outings (untested)
@@ -121,7 +123,7 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - **Dungeons** (`Dungeons`, `DungeonRuns`, `DungeonRunMinutes`, `DungeonMaxMinutes`, `DungeonMaxDeaths`, `DungeonRadius`). Five bots enter a dungeon through its portal like players and clear it up to its boss. They know Palace Cellar and Sharpwind Mines (level 20 to 30), Hadir Farm (45 to 50) and Howling Abyss (46 to 50).
 - **World bosses** (`BossHunts`, `BossHuntMinutes`, `BossMaxMinutes`, `BossMaxDeaths`, `BossRadius`). A raid goes after a boss of the open world. A boss they kill stays away for hours, for players too. `BossHunts` 0 turns the hunts off.
 - **Rifts** (`RiftGroups`, `RiftMaxDeaths`, `RiftRadius`). Raids go to a rift that is about to open and fight its waves. They win some and lose the harder ones. Two groups go at a time, since the Crimson Rift opens in two zones at once. With a higher `RiftGroups` the other side sends a raid as well, and 0 keeps bots away.
-- **Battles** (`WarRaids`, `WarRaidMinutes`, `WarRaidSize`, `WarRaidMinSize`, `WarRaidMaxMinutes`). A raid of each side meets on a road in a contested zone and fights until one of them is down to a third. Bots from the other continent come by portal and go home afterwards. A bot that falls and is not revived is out of it. Zones in open war come first, then the one with the most kills, and nobody fights in a zone at peace. It takes `WarRaidMinSize` free bots on each side at the level of the zone, which is 30 or more. `WarRaids` 0 turns battles off.
+- **Battles** (`WarRaids`, `WarRaidMinutes`, `WarRaidSize`, `WarRaidMinSize`, `WarRaidMaxMinutes`). A raid of each side meets on a road in a contested zone and fights until one of them is down to a third. Bots from the other continent come by portal and go home afterwards. A bot that falls and is not revived is out of it. Zones in open war come first, then the one with the most kills, and nobody fights in a zone at peace. A battle ends when the peace begins. It takes `WarRaidMinSize` free bots on each side at the level of the zone, which is 30 or more. `WarRaids` 0 turns battles off.
 - Raids leave other players alone unless those join the enemy raid, attack first, or `Pvp` is on. An area spell can still hit somebody who stands in the middle.
 - **Players can come along** to rifts, world bosses and battles. Whisper "inv" or "can i join" to a bot that calls for one. It says where the group meets and sends an invite when it sets off, or at once when it is under way.
 - `/bot battle` makes the next battle happen in the zone you are in, and `/bot info warzones` shows where one is going on. `/zonestate 6` puts your zone at war.
@@ -213,9 +215,9 @@ A group of bots that fit together, a tank and healers first, meets, travels to t
 - A bot that achieves nothing and does not leave its surroundings for `StandstillMinutes` drops what it is doing and travels to a place of its level. If it gets nowhere again, it is put at another one. The log names what it was doing, `/bot info travel` counts both cases.
 - A mob fighting next to a dead bot more than `StrayMobDistance` meters from where it belongs is sent home (`SendStrayMobsHome`).
 - Ranged bots can step back from a melee enemy (`Kite`, off by default).
-- Defend themselves against players (`PvpDefend`). Attack enemy-faction players in conflict zones only with `Pvp` on (off by default).
+- Defend themselves against players (`PvpDefend`). Attack enemy-faction players in conflict zones only with `Pvp` on (off by default). While a zone is in conflict or at war they also stop for enemies on the way to something else.
 - Help someone of their own side nearby who is attacked by a hostile player (`PvpAssist`). Every bot that helps goes for the same attacker, the weakest one. Not against attackers more than `PvpAssistMaxLevelsAbove` levels above the bot, and not against other bots unless `PvpBotsFightBots` is on.
-- Arena (`Arena`). When a player waits in an arena queue, bots of a fitting level join it until the match is full, accept the invitation, fight whoever they may attack inside and come back when it ends. With `ArenaBotsAlone` they also fill matches among themselves.
+- Arena (`Arena`). When a player waits in an arena queue, bots of a fitting level join it until the match is full, accept the invitation, fight whoever they may attack inside and come back when it ends. With `ArenaBotsAlone` they also fill matches among themselves. In the Sparring and Skirmish Arena they get the role that fits their trees and weapons when the gates open.
 
 ## Crime, trials and war zones (untested)
 

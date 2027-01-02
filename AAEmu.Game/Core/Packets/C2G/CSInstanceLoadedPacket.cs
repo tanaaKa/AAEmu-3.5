@@ -16,6 +16,10 @@ public class CSInstanceLoadedPacket() : GamePacket(CSOffsets.CSInstanceLoadedPac
         Connection.SendPacket(new SCCooldownsPacket(Connection.ActiveChar));
         Connection.SendPacket(new SCDetailedTimeOfDayPacket(TimeManager.Instance.GetTime));
 
+        // The new unit of the client starts without them
+        Connection.ActiveChar.SendArenaVisitCounts();
+        IndunManager.Instance.SendVisitCounts(Connection.ActiveChar);
+
         Connection.ActiveChar.DisabledSetPosition = false;
 
         Logger.Debug("InstanceLoaded.");

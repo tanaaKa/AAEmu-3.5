@@ -378,9 +378,6 @@ public class IndunGameData : Singleton<IndunGameData>, IGameDataLoader
                         Duel = reader.GetBoolean("duel", true)
                     };
 
-                    // Hack for earlier versions
-                    // Exception for Mirage and Library
-                    indunZone.EnterCount = indunZone.ZoneGroupId == 49 || indunZone.SelectChannel ? 1000u : 3u;
                     indunZone.LocalizedName = LocalizationManager.Instance.Get("indun_zones", "name", indunZone.ZoneGroupId);
                     // Newer dungeons only have a translated name in the list of zone groups
                     if (string.IsNullOrEmpty(indunZone.LocalizedName))

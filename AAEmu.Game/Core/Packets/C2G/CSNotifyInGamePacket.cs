@@ -50,6 +50,8 @@ public class CSNotifyInGamePacket() : GamePacket(CSOffsets.CSNotifyInGamePacket,
         Connection.ActiveChar.TodayAssignments.SendOnLogin();
         // The states sent with the character selection come before the client has a character to show them for
         ZoneManager.Instance.SendConflictStates(Connection.ActiveChar);
+        Connection.ActiveChar.SendArenaVisitCounts();
+        IndunManager.Instance.SendVisitCounts(Connection.ActiveChar);
         DominionManager.Instance.SendTo(Connection.ActiveChar);
         ResidentManager.Instance.OnEnterWorld(Connection.ActiveChar);
         GameScheduleManager.Instance.SendScheduledEvents(Connection.ActiveChar);

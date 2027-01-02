@@ -1,10 +1,12 @@
 ﻿using AAEmu.Commons.Utils;
 using AAEmu.Game.Core.Managers.World;
+using AAEmu.Game.Core.Packets.G2C;
 using AAEmu.Game.GameData;
 using AAEmu.Game.Models;
 using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.Indun;
+using AAEmu.Game.Models.Game.InstantGame;
 using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Team;
 using AAEmu.Game.Models.Game.World;
@@ -19,6 +21,8 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
     // ReSharper disable once InconsistentNaming
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+    private static readonly TimeSpan s_entryLifetime = TimeSpan.FromHours(4);
+
     private Dictionary<uint, Dictionary<uint, List<DateTime>>> EntryHistory { get; } = []; // <ownerId, <zoneGroupId, entry time>> - dungeon attempts used
     // ReSharper disable once ChangeFieldTypeToSystemThreadingLock
     private readonly object _lock = new();
@@ -30,6 +34,8 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
 
     private void IndunInfoTick(TimeSpan delta)
     {
+        ForgetOldEntries(DateTime.UtcNow);
+
         var sysInstanceCount = 0;
         var dungeonInstanceCount = 0;
         var worldList = worldManager.GetWorlds().ToList();
@@ -366,12 +372,66 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
     {
         lock (_lock)
         {
-            if (!EntryHistory.TryGetValue(characterId, out var zoneAndEntries))
-                return true;
-            if (!zoneAndEntries.TryGetValue(zoneGroupId, out var entriesList))
-                return true;
-            var thresholdTime = DateTime.UtcNow.AddHours(-4);
-            return entriesList.Count(x => x >= thresholdTime) < Math.Max(1, indunZone.EnterCount);
+            return CountEntries(characterId, zoneGroupId) < Math.Max(1, indunZone.EnterCount);
+        }
+    }
+
+    /// <summary>
+    /// Entries of the last hours, call it inside the lock
+    /// </summary>
+    private int CountEntries(uint characterId, uint zoneGroupId)
+    {
+        if (!EntryHistory.TryGetValue(characterId, out var zoneAndEntries) || !zoneAndEntries.TryGetValue(zoneGroupId, out var entriesList))
+            return 0;
+
+        // Can customize this to your start of the day to make this daily entry count
+        var thresholdTime = DateTime.UtcNow - s_entryLifetime;
+        return entriesList.Count(x => x >= thresholdTime);
+    }
+
+    /// <summary>
+    /// Sends the used entries of all dungeons, the client loses them with every new world
+    /// </summary>
+    public void SendVisitCounts(Character character)
+    {
+        lock (_lock)
+        {
+            if (!EntryHistory.TryGetValue(character.Id, out var zoneAndEntries))
+                return;
+            foreach (var zoneGroupId in zoneAndEntries.Keys)
+                SendVisitCount(character, zoneGroupId);
+        }
+    }
+
+    /// <summary>
+    /// Sends the used entries the client shows at the door and in the list of dungeons
+    /// </summary>
+    private void SendVisitCount(Character character, uint zoneGroupId)
+    {
+        if (character == null)
+            return;
+
+        var count = CountEntries(character.Id, zoneGroupId);
+        // The client looks for the zone key, the second number is only used by battlefields
+        foreach (var zoneKey in zoneManager.GetZoneKeysInZoneGroupById(zoneGroupId))
+            character.SendPacket(new SCInstanceVisitCountChangePacket(new VisitCountItem { ZoneId = (int)zoneKey, Count = count }));
+    }
+
+    /// <summary>
+    /// Removes the entries that no longer count and tells the players about it
+    /// </summary>
+    internal void ForgetOldEntries(DateTime utcNow)
+    {
+        lock (_lock)
+        {
+            foreach (var (characterId, zoneAndEntries) in EntryHistory)
+            {
+                foreach (var (zoneGroupId, entriesList) in zoneAndEntries)
+                {
+                    if (entriesList.RemoveAll(x => x < utcNow - s_entryLifetime) > 0)
+                        SendVisitCount(worldManager.GetCharacterById(characterId), zoneGroupId);
+                }
+            }
         }
     }
 
@@ -385,6 +445,7 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
                 return;
             entriesList.Sort();
             entriesList.RemoveAt(0);
+            SendVisitCount(worldManager.GetCharacterById(characterId), zoneGroupId);
         }
     }
 
@@ -652,24 +713,11 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
     {
         lock (_lock)
         {
-            if (!EntryHistory.ContainsKey(characterId))
-                EntryHistory.Add(characterId, []);
-
-            var zoneAndEntries = EntryHistory.GetValueOrDefault(characterId);
-
-            if (!zoneAndEntries.ContainsKey(zoneGroupId))
-                zoneAndEntries.Add(zoneGroupId, []);
-
-            var entriesList = zoneAndEntries.GetValueOrDefault(zoneGroupId);
-
-            // Can customize this to your start of the day to make this daily entry count
-            var thresholdTime = DateTime.UtcNow.AddHours(-4);
-            var lastEntriesQuery = entriesList.Where(x => x >= thresholdTime).ToList();
-
-            if (lastEntriesQuery.Count >= indunZone.EnterCount)
+            var count = CountEntries(characterId, zoneGroupId);
+            if (count >= Math.Max(1, indunZone.EnterCount))
             {
                 // Max entries reached
-                Logger.Warn($"Requesting instance too many daily entries ({lastEntriesQuery.Count} / {indunZone.EnterCount}), characterId: {characterId}, zoneGroupId: {zoneGroupId}");
+                Logger.Warn($"Requesting instance too many daily entries ({count} / {indunZone.EnterCount}), characterId: {characterId}, zoneGroupId: {zoneGroupId}");
                 return false;
             }
 
@@ -691,6 +739,7 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
 
             entriesList.Add(DateTime.UtcNow);
             Logger.Debug($"Added entry for player {characterId} in zone {zoneGroupId}, Count is now {entriesList.Count}");
+            SendVisitCount(worldManager.GetCharacterById(characterId), zoneGroupId);
         }
     }
 
@@ -702,7 +751,11 @@ public class IndunManager(ITickManager tickManager, IWorldManager worldManager, 
     {
         lock (_lock)
         {
-            EntryHistory.Remove(characterId);
+            if (!EntryHistory.Remove(characterId, out var zoneAndEntries))
+                return;
+            var character = worldManager.GetCharacterById(characterId);
+            foreach (var zoneGroupId in zoneAndEntries.Keys)
+                SendVisitCount(character, zoneGroupId);
         }
     }
 

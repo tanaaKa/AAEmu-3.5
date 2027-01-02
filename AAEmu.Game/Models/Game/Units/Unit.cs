@@ -1204,9 +1204,17 @@ public class Unit : BaseUnit, IUnit
         return WeaponWieldKind.None;
     }
 
+    /// <summary>True while the gear gives no stats and no effects</summary>
+    internal virtual bool IgnoresGear => false;
+
     public void UpdateGearBonuses(Item itemAdded, Item itemRemoved)
     {
         RebuildGearBonuses(itemRemoved);
+        if (IgnoresGear)
+        {
+            Procs?.SetActiveProcs([]);
+            return;
+        }
 
         ApplyEquipEffects(itemAdded, itemRemoved);
         ApplyWeaponWieldBuff();
@@ -1224,7 +1232,7 @@ public class Unit : BaseUnit, IUnit
         ItemGameData.TryGetInstance(out var itemData);
         var now = DateTime.UtcNow;
 
-        foreach (var item in Equipment.Items)
+        foreach (var item in IgnoresGear ? [] : Equipment.Items)
         {
             // A transfer can notify the source container before it removes the item from its list.
             if (item is not EquipItem ei || ReferenceEquals(item, itemRemoved))

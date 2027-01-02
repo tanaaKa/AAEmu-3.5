@@ -22294,9 +22294,9 @@
     "UnitId": 1503,
     "Title": "Ancient Machine",
     "Position": {
-      "X": 7793.0,
-      "Y": 7858.0,
-      "Z": 185.9992,
+      "X": 8801.568,
+      "Y": 7849.336,
+      "Z": 202.2276,
       "Roll": 0.0,
       "Pitch": 0.0,
       "Yaw": -24.00128
@@ -127759,12 +127759,27 @@
     "UnitId": 4381,
     "Title": "Goldmane Tribe Still",
     "Position": {
-      "X": 10373.0,
-      "Y": 10847.0,
-      "Z": 185.9992,
+      "X": 10437.032,
+      "Y": 10920.762,
+      "Z": 217.0233,
       "Roll": 0.0,
       "Pitch": 0.0,
-      "Yaw": 169.987488
+      "Yaw": 130.0001
+    },
+    "funcGroupId": 0,
+    "Scale": 0.0
+  },
+  {
+    "Id": 0,
+    "UnitId": 5892,
+    "Title": "Magic Circle",
+    "Position": {
+      "X": 27329.096,
+      "Y": 5995.708,
+      "Z": 444.2477,
+      "Roll": 0.0,
+      "Pitch": 0.0,
+      "Yaw": 0.0
     },
     "funcGroupId": 0,
     "Scale": 0.0

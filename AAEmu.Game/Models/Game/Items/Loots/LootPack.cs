@@ -228,13 +228,16 @@ public class LootPack
                 {
                     var tmpSelectedItemsByGroup = new Dictionary<uint, List<Loot>>();
                     var tmpSelectedQuestItemsByGroup = new Dictionary<uint, List<Loot>>();
-                    var normalizedRate = 0u;
                     // Sort mixed quest / non-quest items
                     foreach (var loot in groupLootList)
                     {
                         var itemTemplate = ItemManager.Instance.GetTemplate(loot.ItemId);
+                        // An item this client does not have must not take the place of one that it has
+                        if (itemTemplate == null)
+                            continue;
+
                         // Check for questS itemS in group
-                        if (itemTemplate?.LootQuestId > 0 && checksQuests)
+                        if (itemTemplate.LootQuestId > 0 && checksQuests)
                         {
                             // Add item if player has quest
                             if (HasQuest(itemTemplate.LootQuestId))
@@ -269,29 +272,16 @@ public class LootPack
                                     continue;
                                 }
                             }
-                            normalizedRate += loot.AlwaysDrop ? 10_000_000 : loot.DropRate;
                             if (!tmpSelectedItemsByGroup.ContainsKey(groupNo))
                                 tmpSelectedItemsByGroup.Add(groupNo, []);
                             tmpSelectedItemsByGroup[groupNo].Add(loot);
                         }
                     }
-                    // Roll item (from best chance item to lower chance item) with cumulative rate
+                    // The group was rolled above, now one of its items is picked
                     if (tmpSelectedItemsByGroup.Count > 0)
                     {
-                        var cumulativeRate = 0f;
-                        var roll = (long)Random.Shared.Next(0, normalizedRate);
-                        foreach (var loot in tmpSelectedItemsByGroup[groupNo])
-                        {
-                            var itemRate = loot.DropRate > 1 ? loot.DropRate / (float)normalizedRate : 1f;
-                            cumulativeRate += (long)Math.Floor(normalizedRate * itemRate * lootDropRate * AppConfiguration.Instance.World.LootRate);
-                            if (roll < cumulativeRate)
-                            {
-                                if (!selectedItemsByGroup.ContainsKey(loot.Group))
-                                    selectedItemsByGroup.Add(loot.Group, []);
-                                selectedItemsByGroup[loot.Group].Add(loot);
-                                break;
-                            }
-                        }
+                        var loot = PickByRate(tmpSelectedItemsByGroup[groupNo], Random.Shared.NextDouble());
+                        selectedItemsByGroup.Add(loot.Group, [loot]);
                     }
                     // Merge quests items in selected items
                     if (tmpSelectedQuestItemsByGroup.Count > 0)
@@ -330,6 +320,28 @@ public class LootPack
             }
         }
         return items;
+    }
+
+    /// <summary>
+    /// Picks one item of a group. The drop rates are shares, in many groups every item has the rate 1.
+    /// </summary>
+    /// <param name="loots">The items of the group, at least one</param>
+    /// <param name="roll">A number from 0 up to but not including 1</param>
+    internal static Loot PickByRate(IReadOnlyList<Loot> loots, double roll)
+    {
+        var total = loots.Sum(loot => (double)loot.DropRate);
+        if (total <= 0)
+            return loots[(int)(roll * loots.Count)];
+
+        var rest = roll * total;
+        foreach (var loot in loots)
+        {
+            if (rest < loot.DropRate)
+                return loot;
+            rest -= loot.DropRate;
+        }
+
+        return loots[^1];
     }
 
     /// <summary>

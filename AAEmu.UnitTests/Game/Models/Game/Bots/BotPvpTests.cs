@@ -16,6 +16,19 @@ public class BotPvpTests
     }
 
     [Test]
+    [Arguments(true, false, ZoneConflictType.Tension, true)]
+    [Arguments(false, true, ZoneConflictType.War, true)]
+    [Arguments(false, true, ZoneConflictType.Conflict, true)]
+    [Arguments(false, true, ZoneConflictType.Crisis, false)]
+    [Arguments(false, true, ZoneConflictType.Peace, false)]
+    [Arguments(false, true, null, false)]
+    [Arguments(false, false, ZoneConflictType.War, false)]
+    public async Task LooksForPrey_BotOnItsWay_StopsForEnemiesOnlyInOpenWar(bool hunting, bool mayStop, ZoneConflictType? state, bool expected)
+    {
+        await Assert.That(BotPvp.LooksForPrey(hunting, mayStop, state)).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task MayAttackPlayer_HostilePlayerInConflictZone_Attacks()
     {
         await Assert.That(May(s_rules)).IsTrue();

@@ -68,6 +68,11 @@ public class WorldTemplate
     // public virtual bool[,] LoadedCells { get; set; }
 
     /// <summary>
+    /// False for dungeons and arenas
+    /// </summary>
+    public bool IsMainWorld => Name == "main_world";
+
+    /// <summary>
     /// Collection of ZoneKeys per Region
     /// </summary>
     public uint[,] ZoneKeyByRegions { get; set; }

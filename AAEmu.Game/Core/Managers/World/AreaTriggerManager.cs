@@ -76,6 +76,15 @@ public class AreaTriggerManager : Singleton<AreaTriggerManager>, IAreaTriggerMan
             RemoveAreaTrigger(trigger);
     }
 
+    /// <summary>
+    /// The areas an object has made
+    /// </summary>
+    public List<AreaTrigger> GetAreaTriggersOf(Doodad source)
+    {
+        lock (_attachLock)
+            return [.. source.AttachAreaTriggers];
+    }
+
     public void Tick(TimeSpan delta)
     {
         try

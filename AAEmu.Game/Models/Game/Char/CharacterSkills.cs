@@ -84,7 +84,7 @@ public partial class CharacterSkills
         {
             Id = template.Id,
             Template = template,
-            Level = template.LevelStep > 0 ? (byte)((Owner.GetAbLevel(template.AbilityId) - template.AbilityLevel) / template.LevelStep + 1) : (byte)1
+            Level = template.LevelStep > 0 ? (byte)((Owner.GetTrainedAbLevel(template.AbilityId) - template.AbilityLevel) / template.LevelStep + 1) : (byte)1
         };
         lock (_skillsLock)
             Skills.Add(skill.Id, skill);

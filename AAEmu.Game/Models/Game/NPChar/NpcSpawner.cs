@@ -153,6 +153,13 @@ public class NpcSpawner : Spawner<Npc>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool StaysDead { get; set; }
 
+    /// <summary>
+    /// Set in the spawn file for a place that several NPCs take turns at, such as a boss and its rare version.
+    /// The id of the spawner in the game data that lists them with their weights.
+    /// </summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public uint PickFromSpawnerId { get; set; }
+
     /// <summary>Changes a new npc before anybody sees it</summary>
     [JsonIgnore]
     public Action<Npc> Prepare { get; set; }

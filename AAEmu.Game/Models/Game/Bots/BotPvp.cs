@@ -198,6 +198,17 @@ public class BotPvp(Bot bot)
     }
 
     /// <summary>
+    /// Whether a bot looks for enemies. While there is open war it also does so on its way to something else.
+    /// </summary>
+    /// <param name="hunting">The bot is out hunting</param>
+    /// <param name="mayStop">The bot is on its way somewhere or goes with other bots, and could stop for a fight</param>
+    /// <param name="state">The conflict state of the zone the bot is in, null for a zone that has none</param>
+    public static bool LooksForPrey(bool hunting, bool mayStop, ZoneConflictType? state)
+    {
+        return hunting || (mayStop && BotBattleRules.IsOpenWar(state));
+    }
+
+    /// <summary>
     /// Whether a bot starts a fight with a player on its own. Self-defence is not decided here, see <see cref="ShouldDefend"/>.
     /// </summary>
     /// <param name="rules">The server's settings</param>
@@ -433,12 +444,13 @@ public class BotPvp(Bot bot)
     /// </summary>
     /// <param name="character">The bot's character</param>
     /// <param name="hunting">The bot is out hunting and free to start a fight: not resting, gathering or following orders</param>
+    /// <param name="mayStop">The bot does something else that it could stop for a fight, see <see cref="LooksForPrey"/></param>
     /// <returns>Null when there is nobody, which is the usual case</returns>
-    public Character FindPrey(Character character, bool hunting)
+    public Character FindPrey(Character character, bool hunting, bool mayStop)
     {
         try
         {
-            if (!Config.Pvp || !hunting || character.IsInDuel)
+            if (!Config.Pvp || character.IsInDuel || !LooksForPrey(hunting, mayStop, BotWarZone.StateAt(character.Transform.ZoneId, out _)))
                 return null;
             if (!IsAggressive(bot.Name, Config.PvpAggressionPercent) || character.Hpp < Config.PvpMinHealthPercent)
                 return null;

@@ -6,6 +6,8 @@ public class Battlefield
     public uint ZoneKey { get; set; }
     public BattlefieldSpawns Spawns { get; set; }
     public GameRuleSet RuleSet { get; set; }
+    /// <summary>The level everybody fights with, 0 when the own level and gear count</summary>
+    internal byte BalanceLevel { get; set; }
     internal HashSet<uint> PickBuffIds { get; } = [];
     internal uint ParticipationRewardItemId { get; set; }
 }

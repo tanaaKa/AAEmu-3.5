@@ -348,6 +348,8 @@ public class ResurrectionOfferTests
         });
         character.CurrentInstantGame = match;
         SetField(SkillManager.Instance, "_taggedSkills", new Dictionary<uint, List<uint>>());
+        SetField(SkillManager.Instance, "_taggedBuffs", new Dictionary<uint, List<uint>>());
+        Install(new ItemManager(null, null, null, null, null, null));
         SetField(SkillManager.Instance, "_buffs", new Dictionary<uint, BuffTemplate>
         {
             [protection] = new() { Id = protection, Duration = 1500, Kind = BuffKind.Good, SaveRuleId = 1 }

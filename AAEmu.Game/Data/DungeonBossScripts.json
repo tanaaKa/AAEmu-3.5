@@ -12,6 +12,12 @@
     "Opens": [ { "DoodadId": 5601, "Phase": 14418 } ]
   },
   {
+    "Name": "Greater Burnt Castle Armory, Hieronimus",
+    "ZoneGroupId": 84,
+    "NpcId": 15690,
+    "Opens": [ { "DoodadId": 9539, "Phase": 26636 } ]
+  },
+  {
     "Name": "Greater Howling Abyss, Godfrey",
     "ZoneGroupId": 58,
     "NpcId": 12761,

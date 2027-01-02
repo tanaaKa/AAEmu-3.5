@@ -113,6 +113,10 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
             }
         }
 
+        // The rooms of a dungeon hang high above the terrain, which is no floor there
+        if (onTerrain && !template.IsMainWorld && reference - terrain > FarBelowMetres)
+            return UndergroundFloor(template, zoneKey, x, y, reference, navHeight, out onBrush);
+
         var meshZ = navHeight?.Invoke();
         // Порядок как у Zones GroundResolver.BrushOrTerrain: рельеф, если юнит на нём или навмеш далеко от ног.
         if (onTerrain)
@@ -155,7 +159,7 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
             return near;
         // Some stretches of a tunnel have no surface in the client files, but the points the client walks along know their height
         var place = new System.Numerics.Vector3(x, y, reference);
-        if (template.GeoData != null && !(TerrainHeight(template, x, y, out var terrain) && terrain - reference < DeepMetres)
+        if (template.GeoData != null && !(TerrainHeight(template, x, y, out var terrain) && terrain - reference is < DeepMetres and > -FarBelowMetres)
             && template.GetBaiByPos(place)?.Nav.IndoorFloor(place, IndoorPointMetres) is { } indoor
             && IsUsableHeight(indoor) && MathF.Abs(indoor - reference) <= NearBandMetres)
             return indoor;
@@ -170,6 +174,9 @@ public sealed class NpcGroundResolver(StaticGeometryManager geometry)
 
     /// <summary>With less ground above it a unit may only stand beside a steep hill</summary>
     private const float DeepMetres = 10f;
+
+    /// <summary>Terrain this far below a unit in a dungeon is not the floor of its room</summary>
+    internal const float FarBelowMetres = 20f;
 
     /// <summary>
     /// The rock of a tunnel can rise by more than <see cref="StepUpMetres"/> in one step

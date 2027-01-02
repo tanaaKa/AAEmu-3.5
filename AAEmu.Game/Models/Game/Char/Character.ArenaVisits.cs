@@ -33,8 +33,7 @@ public partial class Character
             if (count == 0)
                 return;
 
-            if (AdvanceArenaVisitDay(day))
-                SendPacket(new SCDailyResetInstanceVisitsPacket());
+            AdvanceArenaVisitDay(day);
             _arenaVisits[(zone, field)] = count;
             SendPacket(new SCInstanceVisitCountChangePacket(new VisitCountItem { ZoneId = zone, Data = field, Count = count }));
         }
@@ -43,7 +42,8 @@ public partial class Character
     internal void SendArenaVisitCounts()
     {
         lock (_arenaVisitsLock)
-            SendPacket(new SCInstanceVisitCountsPacket(GetArenaVisitCounts(DateTime.UtcNow)));
+            foreach (var visit in GetArenaVisitCounts(DateTime.UtcNow))
+                SendPacket(new SCInstanceVisitCountChangePacket(visit));
     }
 
     internal VisitCountItem[] GetArenaVisitCounts(DateTime utcNow)
@@ -55,19 +55,19 @@ public partial class Character
     internal void ResetArenaVisits(DateTime utcNow)
     {
         lock (_arenaVisitsLock)
-            if (AdvanceArenaVisitDay(utcNow.Date))
-                SendPacket(new SCDailyResetInstanceVisitsPacket());
+            AdvanceArenaVisitDay(utcNow.Date);
     }
 
-    private bool AdvanceArenaVisitDay(DateTime utcDay)
+    private void AdvanceArenaVisitDay(DateTime utcDay)
     {
         if (utcDay <= _arenaVisitDay)
-            return false;
+            return;
 
-        var hadVisits = _arenaVisits.Count > 0;
+        // The reset packet of the client would clear the entries of dungeons too
+        foreach (var (zone, field) in _arenaVisits.Keys)
+            SendPacket(new SCInstanceVisitCountChangePacket(new VisitCountItem { ZoneId = zone, Data = field }));
         _arenaVisits.Clear();
         _arenaVisitDay = utcDay;
-        return hadVisits;
     }
 
     private VisitCountItem[] CopyArenaVisitCounts()

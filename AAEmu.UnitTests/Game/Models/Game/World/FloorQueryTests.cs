@@ -35,6 +35,17 @@ public class FloorQueryTests
     }
 
     [Test]
+    public async Task GetFloor_FarAboveTheTerrainOfADungeon_KeepsTheHeight()
+    {
+        var template = FlatWorld(50f);
+        template.Name = "instance_howling_abyss";
+        var floor = new FloorQuery(template);
+
+        await Assert.That(floor.GetFloor(100f, 100f, 127f)).IsEqualTo(127f);
+        await Assert.That(floor.GetFloor(100f, 100f, 65f)).IsEqualTo(50f).Within(0.01f);
+    }
+
+    [Test]
     public async Task GetFloor_OutsideTheMap_KeepsTheHeight()
     {
         var floor = new FloorQuery(FlatWorld(50f));

@@ -101,8 +101,9 @@ public enum BotStyle
 /// <param name="Heal">For a heal, whom it is for</param>
 /// <param name="Worth">How early the bot learns it</param>
 /// <param name="Leaps">Takes the bot to its enemy, an archer or a mage only uses it on one that is next to it already</param>
+/// <param name="PlayersOnly">Only used on players and other bots, never on monsters</param>
 public readonly record struct BotSkillRule(string Name, BotSkillUse Use, int Priority = 50, int RecastSeconds = 25, BotHealKind Heal = BotHealKind.Direct,
-    BotWorth Worth = BotWorth.Good, bool Leaps = false);
+    BotWorth Worth = BotWorth.Good, bool Leaps = false, bool PlayersOnly = false);
 
 /// <summary>
 /// A passive that is worth more than most, or that only some bots have a use for
@@ -208,7 +209,8 @@ public static class BotRotations
         new("Charged Bolt", BotSkillUse.Attack, 22, Worth: BotWorth.Core),
         new("Piercing Shot", BotSkillUse.Attack, 26, Worth: BotWorth.Core),
         new("Concussive Arrow", BotSkillUse.Attack, 30, Worth: BotWorth.Core),
-        new("Boneyard", BotSkillUse.Attack, 34),
+        // Its ring of bones stands around the enemy and blocks the view of everybody outside, the tank and its party included
+        new("Boneyard", BotSkillUse.Attack, 34, PlayersOnly: true),
         new("Missile Rain", BotSkillUse.AttackGround, 36),
         new("Endless Arrows", BotSkillUse.Attack, 60, Worth: BotWorth.Filler),
         new("Double Recurve", BotSkillUse.SelfBuff, RecastSeconds: 0, Worth: BotWorth.Core),

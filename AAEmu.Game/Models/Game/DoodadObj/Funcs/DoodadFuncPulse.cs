@@ -13,7 +13,7 @@ public class DoodadFuncPulse : DoodadPhaseFuncTemplate
     {
         Logger.Trace($"DoodadFuncPulse: Flag {Flag}");
 
-        if (caster is not null)
+        if (caster is not null && (!Flag || IsWholeGroupPressed(owner, WorldManager.GetAround<Doodad>(owner))))
         {
             var aroundDoodads = WorldManager.GetAround<Doodad>(caster);
             var doodads = new List<Doodad>();
@@ -50,4 +50,22 @@ public class DoodadFuncPulse : DoodadPhaseFuncTemplate
         }
         return false;
     }
+
+    /// <summary>
+    /// Several plates of one kind open their door together, so each of them has to be pressed
+    /// </summary>
+    internal static bool IsWholeGroupPressed(Doodad owner, IEnumerable<Doodad> around)
+    {
+        if (owner?.Spawner?.RelatedIds is not { Count: > 0 } related || !HasFamily(owner))
+            return true;
+
+        return around.All(other => other == owner || other.TemplateId != owner.TemplateId ||
+            other.Spawner?.RelatedIds?.Any(related.Contains) != true || IsPressed(other));
+    }
+
+    private static bool HasFamily(Doodad doodad) => DoodadManager.Instance.GetPhaseFunc(doodad.FuncGroupId)
+        .Any(func => func.FuncType == nameof(DoodadFuncLogicFamilyProvider));
+
+    private static bool IsPressed(Doodad doodad) => DoodadManager.Instance.GetPhaseFunc(doodad.FuncGroupId)
+        .Any(func => DoodadManager.Instance.GetPhaseFuncTemplate(func.FuncId, func.FuncType) is DoodadFuncPulse { Flag: true });
 }

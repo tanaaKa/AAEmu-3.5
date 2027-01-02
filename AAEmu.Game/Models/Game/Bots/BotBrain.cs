@@ -120,6 +120,7 @@ public class BotBrain(Bot bot)
     private readonly BotTrader _trader = new(bot);
     private readonly BotRider _rider = new(bot);
     private readonly BotFlee _flee = new(bot);
+    private readonly BotShelter _shelter = new(bot);
     private readonly BotErrands _errands = new(bot);
     private readonly BotCrafter _crafter = new(bot);
     private readonly BotLand _land = new(bot);
@@ -219,7 +220,7 @@ public class BotBrain(Bot bot)
 
     /// <summary>A learned skill and how the bot uses it</summary>
     private readonly record struct BotKitSkill(Skills.Templates.SkillTemplate Template, BotSkillUse Use, int Priority, int RecastSeconds, BotHealKind Heal,
-        bool Leaps, BotSkillFacts Facts);
+        bool Leaps, BotSkillFacts Facts, bool PlayersOnly = false);
 
     // The next cast of each chain the bot has begun, by the skill it begins with
     private readonly Dictionary<uint, Skills.Templates.SkillTemplate> _followUps = [];
@@ -818,6 +819,14 @@ public class BotBrain(Bot bot)
 
             Step("loot");
             Loot(now);
+
+            // Nothing else helps against a cast that kills everybody around
+            Step("shelter");
+            if (_shelter.TryShelter(character, _target, now))
+            {
+                UpdateSprint(character, now);
+                return;
+            }
 
             // Running from a lost fight comes before everything else
             Step("flee");
@@ -1593,7 +1602,7 @@ public class BotBrain(Bot bot)
         foreach (var tree in trees)
         {
             if (tree != AbilityType.None)
-                progress += character.GetAbLevel(tree);
+                progress += character.GetTrainedAbLevel(tree);
         }
 
         if (_skillsLearnedAtLevel == progress)
@@ -1626,7 +1635,7 @@ public class BotBrain(Bot bot)
         var learned = character.Skills;
         var others = learned.Skills.Values.Where(skill => skill.Template != null && !known.Contains(skill.Template.AbilityId)).Sum(skill => skill.Template.SkillPoints);
         var points = ExperienceManager.Instance.GetSkillPointsForLevel(character.Level) - others;
-        var plan = BotBuildRules.Plan(role, known, lessons, known.ToDictionary(tree => tree, tree => (int)character.GetAbLevel(tree)), points);
+        var plan = BotBuildRules.Plan(role, known, lessons, known.ToDictionary(tree => tree, tree => character.GetTrainedAbLevel(tree)), points);
         var missing = plan.Where(lesson => !(lesson.Passive ? learned.PassiveBuffs.ContainsKey(lesson.Id) : learned.Skills.ContainsKey(lesson.Id))).ToList();
         if (missing.Count == 0)
             return;
@@ -1821,7 +1830,7 @@ public class BotBrain(Bot bot)
         var pullRange = 0f;
         foreach (var skill in _kit)
         {
-            if (skill is { Use: BotSkillUse.Attack, Leaps: false } && skill.Template.MaxRange > pullRange)
+            if (skill is { Use: BotSkillUse.Attack, Leaps: false } && BotCombatRules.SuitsEnemy(skill.PlayersOnly, target is Character) && skill.Template.MaxRange > pullRange)
                 pullRange = skill.Template.MaxRange;
         }
 
@@ -1862,6 +1871,10 @@ public class BotBrain(Bot bot)
         var aroundCaster = cast.TargetSelection == SkillTargetSelection.Source && cast.TargetAreaRadius > 0;
         if (!BotTacticsRules.ShouldDodge(Config.DodgeCasts, bot.Party.Role(character), aroundCaster, castMs, Config.TacticMinCastMs,
                 cast.Id, rule?.RunFromSkillIds))
+            return false;
+
+        // There is no way out of an area this large, the bot fights on until a shelter shows up
+        if (rule == null && !BotShelterRules.CanOutrun(character.GetDistanceTo(target), cast.TargetAreaRadius, castMs, Config.RunSpeed * character.MoveSpeedMul))
             return false;
 
         var distance = rule is { RunDistance: > 0 } ? rule.RunDistance : MathF.Max(Config.DodgeDistance, cast.TargetAreaRadius + 3f);
@@ -2021,7 +2034,7 @@ public class BotBrain(Bot bot)
             var isAttack = BotRotations.IsAttack(use);
             if (isAttack && (savesMana || (holdsBack ??= inParty && bot.Party.HoldsBack(character, _target)) == true))
                 continue;
-            if (!BotCombatRules.IsWorthStanding(use, entry.Facts.CastMs, preferArea))
+            if (!BotCombatRules.IsWorthStanding(use, entry.Facts.CastMs, preferArea) || !BotCombatRules.SuitsEnemy(entry.PlayersOnly, _target is Character))
                 continue;
 
             // Somebody else in the party this skill goes to, in place of the bot itself or its enemy
@@ -2309,7 +2322,7 @@ public class BotBrain(Bot bot)
         }
 
         var heal = use == BotSkillUse.SelfHeal && rule.Heal != BotHealKind.Area && !CanAimAtOthers(template) ? BotHealKind.Own : rule.Heal;
-        var skills = new List<BotKitSkill> { new(template, use, rule.Priority, rule.RecastSeconds, heal, leaps, facts) };
+        var skills = new List<BotKitSkill> { new(template, use, rule.Priority, rule.RecastSeconds, heal, leaps, facts, rule.PlayersOnly) };
 
         // A heal that hurts an enemy it is cast on is what a healer fights with
         if (use == BotSkillUse.SelfHeal && CanAim(template, BotSkillUse.Attack) && facts.DealsDamage)
@@ -2536,7 +2549,7 @@ public class BotBrain(Bot bot)
         }
 
         // What the quest asks for comes before whatever happens to be closest
-        var picked = (Unit)attacker ?? (Unit)_pvp.FindPrey(character, hunting) ?? questPrey ?? prey;
+        var picked = (Unit)attacker ?? (Unit)_pvp.FindPrey(character, hunting, MayStopForFight) ?? questPrey ?? prey;
         _foundAdds = ReferenceEquals(picked, prey) ? preyAdds : 0;
         return picked;
     }
@@ -2564,8 +2577,14 @@ public class BotBrain(Bot bot)
             }
         }
 
-        return attacker ?? (_resting ? null : task.FindPrey(character, nearby));
+        return attacker ?? (Unit)_pvp.FindPrey(character, false, MayStopForFight) ?? (_resting ? null : task.FindPrey(character, nearby));
     }
+
+    /// <summary>
+    /// True while the bot could stop what it does for an enemy it meets. One that goes with a player waits for the player.
+    /// </summary>
+    private bool MayStopForFight => !_resting && !_gatherer.IsBusy && !_packRunner.IsCarrying && !_land.IsCarrying && !bot.Dungeon.IsInside
+        && (bot.Social.Leader is { } leader ? BotManager.IsBot(leader) : Grind);
 
     /// <summary>How many mobs would come along when the bot attacks this one</summary>
     private static int CountAdds(Character character, Npc target, IEnumerable<Npc> nearby)

@@ -87,6 +87,11 @@ public static class BotCombatRules
         return preferArea || castMs <= LongestLoneCastMs || !BotRotations.IsArea(use);
     }
 
+    /// <summary>Whether a skill is meant for this kind of enemy</summary>
+    /// <param name="playersOnly">The skill gets in the way of a party that fights monsters</param>
+    /// <param name="enemyIsPlayer">The enemy is a player or another bot</param>
+    public static bool SuitsEnemy(bool playersOnly, bool enemyIsPlayer) => !playersOnly || enemyIsPlayer;
+
     /// <summary>An enemy this close is hit by every skill that strikes around the bot, in meters</summary>
     public const float NearAttackReach = 4f;
 

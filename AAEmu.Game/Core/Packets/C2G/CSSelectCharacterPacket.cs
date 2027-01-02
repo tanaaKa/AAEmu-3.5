@@ -103,8 +103,6 @@ public class CSSelectCharacterPacket() : GamePacket(CSOffsets.CSSelectCharacterP
                 Connection.SendPacket(new SCConflictZoneStatePacket(conflict.ZoneGroupId, conflict.CurrentZoneState, conflict.NextStateTime));
             }
 
-            character.SendArenaVisitCounts();
-
             FactionManager.Instance.SendFactions(Connection.ActiveChar);
             FactionManager.Instance.SendRelations(Connection.ActiveChar);
             ExpeditionManager.Instance.Reconcile(Connection.ActiveChar);

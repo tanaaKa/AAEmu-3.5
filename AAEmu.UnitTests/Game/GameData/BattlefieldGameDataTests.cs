@@ -36,6 +36,18 @@ public class BattlefieldGameDataTests
     }
 
     [Test]
+    [Arguments(7u, 55)]
+    [Arguments(11u, 55)]
+    [Arguments(13u, 0)]
+    public async Task ArenasWithRolesLendTheSameLevelToEverybody(uint fieldId, int level)
+    {
+        var battlefield = LoadBattlefields().GetBattlefield(fieldId);
+
+        await Assert.That((int)battlefield.BalanceLevel).IsEqualTo(level);
+        await Assert.That(battlefield.PickBuffIds.Count > 0).IsEqualTo(level > 0);
+    }
+
+    [Test]
     [Arguments(7u)]
     [Arguments(13u)]
     public async Task SoloArenaLoadsItsAuthoredGateOpening(uint fieldId)

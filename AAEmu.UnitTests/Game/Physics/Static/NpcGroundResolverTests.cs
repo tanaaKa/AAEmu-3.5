@@ -364,6 +364,24 @@ public class NpcGroundResolverTests
         await Assert.That(z).IsEqualTo(11f).Within(0.01f);
     }
 
+    /// <summary>The boss of Howling Abyss fell 77 m when it stepped beside the floor of its room</summary>
+    [Test]
+    [Arguments("instance_howling_abyss", 60f, 60f)]
+    [Arguments("instance_howling_abyss", 25f, 13.06f)] // ground outside a building
+    [Arguments("main_world", 60f, 13.06f)]
+    public async Task Ground_TerrainFarBelow_IsNoFloorInADungeon(string world, float foot, float expected)
+    {
+        var template = TemplateWithTerrainAt(13f);
+        template.Name = world;
+        template.OceanLevel = 0f;
+        var geometry = new StaticGeometryManager(new MemoryFiles(new Dictionary<string, byte[]>()));
+        await geometry.EnsureZoneAsync(template, 137);
+
+        var z = new NpcGroundResolver(geometry).Ground(template, 137, 100f, 100f, foot);
+
+        await Assert.That(z).IsEqualTo(expected).Within(0.02f);
+    }
+
     /// <summary>The brush floor of these tests is at 11 m and the terrain covers it at 13 m.</summary>
     [Test]
     [Arguments(13.02f, 13.06f)]

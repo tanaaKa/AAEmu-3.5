@@ -9,6 +9,7 @@ using AAEmu.Game.Models.Game;
 using AAEmu.Game.Models.Game.Char;
 using AAEmu.Game.Models.Game.DoodadObj;
 using AAEmu.Game.Models.Game.DoodadObj.Static;
+using AAEmu.Game.Models.Game.Items;
 using AAEmu.Game.Models.Game.Skills;
 using AAEmu.Game.Models.Game.Skills.Effects;
 using AAEmu.Game.Models.Game.Skills.SkillControllers;
@@ -76,6 +77,10 @@ public class CSStartSkillPacket() : GamePacket(CSOffsets.CSStartSkillPacket, 5)
 
         player.LastPacketActivityTime = DateTime.UtcNow;
         Logger.Info("StartSkill: Id {0}, flag {1}, caster={2}, target={3}", skillId, flag, skillCaster.ObjId, skillCastTarget.ObjId);
+
+        // Skills on other items lock the slots of those items too, so they are left out
+        if (skillCaster is SkillItem usedItem && skillCastTarget is not SkillCastItemTarget && skillObject.Flag == SkillObjectType.None)
+            SlotLocks.ReleaseForgotten(player, usedItem.ItemId, DateTime.UtcNow);
 
         var skillManager = SkillManager.Instance;
         var template = skillManager.GetSkillTemplate(skillId);
